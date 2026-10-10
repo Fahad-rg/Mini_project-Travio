@@ -9,6 +9,11 @@ export type Category =
 
 export type TravelMode = 'walk' | 'bike' | 'auto' | 'cab';
 
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+}
+
 export interface Place {
   id: string;
   name: string;
@@ -94,4 +99,17 @@ export interface TripSummary {
   remainingBudget: number;
   warnings: Warning[];
   perDay: DaySummary[];
+}
+
+export interface ScoredPlace {
+  place: Place;
+  score: number;
+  matchPercent: number;
+}
+
+export interface OptimizationResult {
+  suggestedStops: Stop[];
+  originalDistanceKm: number;
+  optimizedDistanceKm: number;
+  savingsKm: number;
 }

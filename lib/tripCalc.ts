@@ -1,0 +1,236 @@
+import { COST_PER_KM, DEFAULT_FOOD_PER_DAY } from '@/constants/config';
+import { roadKm, travelCost, travelMins } from '@/lib/distance';
+import {
+  DaySummary,
+  Place,
+  Preferences,
+  ScheduledStop,
+  Stop,
+  TripSummary,
+  Warning,
+} from '@/types';
+
+/**
+ * Converts a 24-hour "HH:mm" time string to integer minutes from midnight (0..1439).
+ */
+export function timeStringToMinutes(timeStr: string): number {
+  const [hStr, mStr] = timeStr.split(':');
+  const h = parseInt(hStr ?? '0', 10);
+  const m = parseInt(mStr ?? '0', 10);
+  return h * 60 + m;
+}
+
+/**
+ * Converts minutes from midnight into a 24-hour "HH:mm" string.
+ */
+export function minutesToTimeString(minutes: number): string {
+  const normalized = Math.max(0, Math.floor(minutes));
+  const h = Math.floor(normalized / 60) % 24;
+  const m = normalized % 60;
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  return `${pad(h)}:${pad(m)}`;
+}
+
+export interface RouteOverrides {
+  customFoodPerDay?: number;
+  costPerKm?: number;
+  speedKmh?: number;
+}
+
+/**
+ * Pure calculation engine for evaluating a trip plan.
+ *
+ * Computes:
+ * - entryCost: Sum of entry fees across all stops
+ * - travelCost: Travel cost based on roadKm * costPerKm between consecutive stops within each day
+ * - foodCost: foodPerDay * number of days that have planned stops
+ * - time: Visit minutes (with customVisitMins support) + travel minutes
+ * - Clock arrival and departure times per stop beginning at dayStart
+ * - remainingBudget: budget - totalCost
+ * - Warnings:
+ *   - OVER_BUDGET
+ *   - DAY_TIME_EXCEEDED (departure past dayEnd)
+ *   - ARRIVES_AFTER_CLOSING (names the place)
+ *   - BEFORE_OPENING (includes waiting minutes)
+ */
+export function calculateTrip(
+  places: Place[],
+  stops: Stop[],
+  prefs: Preferences,
+  routeOverrides?: RouteOverrides
+): TripSummary {
+  const placesMap = new Map<string, Place>(places.map((p) => [p.id, p]));
+  const warnings: Warning[] = [];
+
+  // Determine total days to evaluate (at least prefs.days, or max stop day)
+  const maxStopDay = stops.reduce((max, s) => Math.max(max, s.day), 0);
+  const totalDays = Math.max(prefs.days, maxStopDay);
+
+  // Group stops by day, sorted by order
+  const stopsByDay = new Map<number, Stop[]>();
+  for (let d = 1; d <= totalDays; d++) {
+    stopsByDay.set(d, []);
+  }
+
+  for (const stop of stops) {
+    if (!stopsByDay.has(stop.day)) {
+      stopsByDay.set(stop.day, []);
+    }
+    stopsByDay.get(stop.day)!.push(stop);
+  }
+
+  let totalEntryCost = 0;
+  let totalTravelCost = 0;
+  let totalVisitMins = 0;
+  let totalTravelMins = 0;
+  let totalKm = 0;
+  let daysWithStopsCount = 0;
+
+  const perDay: DaySummary[] = [];
+
+  for (let d = 1; d <= totalDays; d++) {
+    const rawDayStops = stopsByDay.get(d) ?? [];
+    // Sort stops within day by order ascending
+    const dayStops = [...rawDayStops].sort((a, b) => a.order - b.order);
+
+    if (dayStops.length > 0) {
+      daysWithStopsCount++;
+    }
+
+    let currentTimeMins = timeStringToMinutes(prefs.dayStart);
+    let dayVisitMins = 0;
+    let dayTravelMins = 0;
+    let dayKm = 0;
+    let dayTravelCost = 0;
+    let dayEntryCost = 0;
+    const scheduledStops: ScheduledStop[] = [];
+
+    for (let i = 0; i < dayStops.length; i++) {
+      const stop = dayStops[i];
+      const place = placesMap.get(stop.placeId);
+
+      if (!place) {
+        continue;
+      }
+
+      // Travel from previous stop within the same day
+      if (i > 0) {
+        const prevStop = dayStops[i - 1];
+        const prevPlace = placesMap.get(prevStop.placeId);
+
+        if (prevPlace) {
+          const legDistance = roadKm(prevPlace, place);
+          const legMins = travelMins(legDistance, prefs.travelMode);
+          const legCost =
+            routeOverrides?.costPerKm !== undefined
+              ? Math.round(legDistance * routeOverrides.costPerKm)
+              : travelCost(legDistance, prefs.travelMode);
+
+          dayKm += legDistance;
+          dayTravelMins += legMins;
+          dayTravelCost += legCost;
+          currentTimeMins += legMins;
+        }
+      }
+
+      const arrivalMins = currentTimeMins;
+      const arrivalTimeStr = minutesToTimeString(arrivalMins);
+
+      // Check operating hours
+      const openTimeMins = timeStringToMinutes(place.openTime);
+      const closeTimeMins = timeStringToMinutes(place.closeTime);
+
+      let effectiveVisitStartMins = arrivalMins;
+
+      if (arrivalMins < openTimeMins) {
+        const waitingMinutes = openTimeMins - arrivalMins;
+        warnings.push({
+          type: 'BEFORE_OPENING',
+          message: `Arrival at ${place.name} (${arrivalTimeStr}) is before opening time (${place.openTime}). Waiting ${waitingMinutes} min.`,
+          placeId: place.id,
+          day: d,
+        });
+        // Tourist waits until opening time before starting visit
+        effectiveVisitStartMins = openTimeMins;
+      }
+
+      if (arrivalMins >= closeTimeMins) {
+        warnings.push({
+          type: 'ARRIVES_AFTER_CLOSING',
+          message: `Arrival at ${place.name} (${arrivalTimeStr}) is after closing time (${place.closeTime}).`,
+          placeId: place.id,
+          day: d,
+        });
+      }
+
+      const visitDuration = stop.customVisitMins ?? place.avgVisitMins;
+      const departureMins = effectiveVisitStartMins + visitDuration;
+      const departureTimeStr = minutesToTimeString(departureMins);
+
+      currentTimeMins = departureMins;
+      dayVisitMins += visitDuration;
+      dayEntryCost += place.entryFee;
+
+      scheduledStops.push({
+        placeId: place.id,
+        arrival: arrivalTimeStr,
+        departure: departureTimeStr,
+      });
+    }
+
+    // Check if day schedule exceeds target dayEnd
+    const dayEndMins = timeStringToMinutes(prefs.dayEnd);
+    if (dayStops.length > 0 && currentTimeMins > dayEndMins) {
+      warnings.push({
+        type: 'DAY_TIME_EXCEEDED',
+        message: `Day ${d} finishes at ${minutesToTimeString(currentTimeMins)}, exceeding target end time ${prefs.dayEnd}.`,
+        day: d,
+      });
+    }
+
+    totalEntryCost += dayEntryCost;
+    totalTravelCost += dayTravelCost;
+    totalVisitMins += dayVisitMins;
+    totalTravelMins += dayTravelMins;
+    totalKm += dayKm;
+
+    perDay.push({
+      day: d,
+      visitMins: dayVisitMins,
+      travelMins: dayTravelMins,
+      km: Number(dayKm.toFixed(2)),
+      cost: dayEntryCost + dayTravelCost,
+      stops: scheduledStops,
+    });
+  }
+
+  // foodCost = foodPerDay * number of days that have stops
+  const effectiveFoodPerDay =
+    routeOverrides?.customFoodPerDay ?? prefs.foodPerDay ?? DEFAULT_FOOD_PER_DAY;
+  const foodCost = effectiveFoodPerDay * daysWithStopsCount;
+
+  const totalCost = totalEntryCost + totalTravelCost + foodCost;
+  const remainingBudget = prefs.budget - totalCost;
+
+  if (totalCost > prefs.budget) {
+    warnings.unshift({
+      type: 'OVER_BUDGET',
+      message: `Total trip cost (₹${totalCost}) exceeds budget (₹${prefs.budget}) by ₹${totalCost - prefs.budget}.`,
+    });
+  }
+
+  return {
+    totalCost,
+    entryCost: totalEntryCost,
+    travelCost: totalTravelCost,
+    foodCost,
+    totalMins: totalVisitMins + totalTravelMins,
+    visitMins: totalVisitMins,
+    travelMins: totalTravelMins,
+    totalKm: Number(totalKm.toFixed(2)),
+    placeCount: stops.length,
+    remainingBudget,
+    warnings,
+    perDay,
+  };
+}

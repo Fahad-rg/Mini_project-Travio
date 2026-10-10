@@ -8,14 +8,19 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import placesData from '@/data/places.json';
+import { useTripSummary } from '@/lib/hooks';
 import { useTripStore } from '@/store/tripStore';
-import { TravelMode } from '@/types';
+import { Place, TravelMode } from '@/types';
+
+const allPlaces = placesData as Place[];
 
 export default function HomeScreen() {
-  const { preferences, stops, allPlaces, setPreferences, getTripSummary } =
-    useTripStore();
+  const preferences = useTripStore((state) => state.preferences);
+  const stops = useTripStore((state) => state.stops);
+  const setPreferences = useTripStore((state) => state.setPreferences);
 
-  const summary = getTripSummary();
+  const summary = useTripSummary();
 
   const travelModes: { mode: TravelMode; label: string; icon: string }[] = [
     { mode: 'auto', label: 'Auto', icon: '🛺' },
