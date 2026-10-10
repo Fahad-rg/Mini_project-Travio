@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
+  GestureResponderEvent,
   Image,
+  Pressable,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -46,11 +47,13 @@ export function PlaceCard({
   const formattedFee = place.entryFee === 0 ? 'Free' : `₹${place.entryFee}`;
 
   return (
-    <TouchableOpacity
-      style={styles.card}
+    <Pressable
+      style={({ pressed }) => [
+        styles.card,
+        pressed && styles.cardPressed,
+      ]}
       onPress={onPress}
-      activeOpacity={0.9}
-      accessibilityRole="button"
+      accessibilityRole="none"
       accessibilityLabel={`${place.name}, ${place.category}, ${formattedFee}, ${matchPercent}% match. Tap for details.`}
     >
       {/* Top Image & Overlays */}
@@ -137,14 +140,17 @@ export function PlaceCard({
             Open {place.openTime} – {place.closeTime}
           </Text>
 
-          <TouchableOpacity
-            style={[styles.addButton, isAdded && styles.addedButton]}
-            onPress={(e) => {
+          <Pressable
+            style={({ pressed }) => [
+              styles.addButton,
+              isAdded && styles.addedButton,
+              pressed && styles.addButtonPressed,
+            ]}
+            onPress={(e: GestureResponderEvent) => {
               e.stopPropagation();
               triggerHaptic(isAdded ? 'light' : 'medium');
               onToggleAdd();
             }}
-            activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel={
               isAdded
@@ -160,10 +166,10 @@ export function PlaceCard({
             <Text style={[styles.addButtonText, isAdded && styles.addedButtonText]}>
               {isAdded ? 'Added' : 'Add to Trip'}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -180,6 +186,12 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
     marginBottom: Spacing.md,
+  },
+  cardPressed: {
+    opacity: 0.95,
+  },
+  addButtonPressed: {
+    opacity: 0.8,
   },
   imageContainer: {
     height: 140,
