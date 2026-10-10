@@ -1,23 +1,45 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
 import React from 'react';
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 
 export default function TabLayout() {
   const router = useRouter();
 
-  const renderEditPreferencesBtn = () => (
-    <TouchableOpacity
-      style={styles.headerBtn}
-      onPress={() => router.push('/preferences')}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel="Edit travel preferences"
-    >
-      <Ionicons name="options-outline" size={22} color={Colors.light.text} />
-    </TouchableOpacity>
+  const renderHeaderRightBtns = () => (
+    <View style={styles.headerBtnGroup}>
+      <TouchableOpacity
+        style={styles.headerBtn}
+        onPress={() => router.push('/analytics')}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="View trip analytics"
+      >
+        <Ionicons name="bar-chart-outline" size={19} color={Colors.light.text} />
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.headerBtn}
+        onPress={() => router.push('/saved')}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="View saved trips"
+      >
+        <Ionicons name="bookmark-outline" size={19} color={Colors.light.text} />
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.headerBtn}
+        onPress={() => router.push('/preferences')}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="Edit travel preferences"
+      >
+        <Ionicons name="options-outline" size={19} color={Colors.light.text} />
+      </TouchableOpacity>
+    </View>
   );
 
   return (
@@ -34,7 +56,7 @@ export default function TabLayout() {
           fontSize: 18,
         },
         headerTintColor: Colors.light.primary,
-        headerRight: renderEditPreferencesBtn,
+        headerRight: renderHeaderRightBtns,
         tabBarActiveTintColor: Colors.light.primary,
         tabBarInactiveTintColor: Colors.light.textMuted,
         tabBarStyle: {
@@ -96,10 +118,15 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
+  headerBtnGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: Spacing.md,
+    gap: 6,
+  },
   headerBtn: {
-    marginRight: Spacing.lg,
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     borderRadius: Radius.full,
     backgroundColor: Colors.light.backgroundAlt,
     justifyContent: 'center',

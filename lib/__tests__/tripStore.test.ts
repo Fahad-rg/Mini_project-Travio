@@ -190,6 +190,32 @@ describe('Zustand Trip Store Actions & Reducers (store/tripStore.ts)', () => {
     expect(useTripStore.getState().savedTrips.length).toBe(0);
   });
 
+  test('renameTrip updates title of targeted saved trip', () => {
+    const store = useTripStore.getState();
+    store.addStop('mysore-palace', 1);
+
+    const saved = store.saveTrip('Initial Title');
+    expect(saved.title).toBe('Initial Title');
+
+    store.renameTrip(saved.id, 'Updated Grand Tour');
+    expect(useTripStore.getState().savedTrips[0].title).toBe('Updated Grand Tour');
+  });
+
+  test('duplicateTrip clones trip with Copy of prefix and independent id', () => {
+    const store = useTripStore.getState();
+    store.addStop('mysore-palace', 1);
+    store.addStop('chamundi-hill', 1);
+
+    const original = store.saveTrip('Heritage Tour');
+    const duplicate = store.duplicateTrip(original.id);
+
+    expect(duplicate).toBeDefined();
+    expect(duplicate?.id).not.toBe(original.id);
+    expect(duplicate?.title).toBe('Copy of Heritage Tour');
+    expect(duplicate?.stops.length).toBe(2);
+    expect(useTripStore.getState().savedTrips.length).toBe(2);
+  });
+
   test('applyOptimizedOrder applies suggested stops and ensures contiguous order', () => {
     const store = useTripStore.getState();
     store.addStop('mysore-palace', 1);

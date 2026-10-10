@@ -47,6 +47,20 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="saved"
+            options={{
+              title: 'Saved Trips',
+              headerBackTitle: 'Back',
+            }}
+          />
+          <Stack.Screen
+            name="analytics"
+            options={{
+              title: 'Trip Analytics',
+              headerBackTitle: 'Back',
+            }}
+          />
+          <Stack.Screen
             name="place-detail"
             options={{
               title: 'Place Details',

@@ -55,6 +55,8 @@ export interface TripState {
   saveTrip: (title?: string) => Trip;
   loadTrip: (tripId: string) => void;
   deleteTrip: (tripId: string) => void;
+  renameTrip: (tripId: string, newTitle: string) => void;
+  duplicateTrip: (tripId: string) => Trip | null;
   applyOptimizedOrder: (day: number, optimizedStops: Stop[]) => void;
 }
 
@@ -217,6 +219,34 @@ export const useTripStore = create<TripState>()(
         set((state) => ({
           savedTrips: state.savedTrips.filter((t) => t.id !== tripId),
         }));
+      },
+
+      renameTrip: (tripId, newTitle) => {
+        set((state) => ({
+          savedTrips: state.savedTrips.map((t) =>
+            t.id === tripId ? { ...t, title: newTitle.trim() || t.title } : t
+          ),
+        }));
+      },
+
+      duplicateTrip: (tripId) => {
+        const state = get();
+        const found = state.savedTrips.find((t) => t.id === tripId);
+        if (!found) return null;
+
+        const duplicated: Trip = {
+          id: `trip_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+          title: `Copy of ${found.title}`,
+          preferences: { ...found.preferences },
+          stops: reindexContiguous([...found.stops]),
+          createdAt: new Date().toISOString(),
+        };
+
+        set({
+          savedTrips: [duplicated, ...state.savedTrips],
+        });
+
+        return duplicated;
       },
 
       applyOptimizedOrder: (day, optimizedStops) => {
