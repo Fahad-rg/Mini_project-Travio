@@ -231,4 +231,65 @@ describe('Zustand Trip Store Actions & Reducers (store/tripStore.ts)', () => {
     expect(day2.map((s) => s.placeId)).toEqual(['d2_p1', 'd2_p2']);
     expect(day2.map((s) => s.order)).toEqual([0, 1]);
   });
+
+  test('full end-to-end flow: add 4 places -> reorder -> optimize -> verify summary update -> save trip', () => {
+    const placesData = require('@/data/places.json');
+    const { calculateTrip } = require('@/lib/tripCalc');
+    const { nearestNeighbourOrder } = require('@/lib/optimize');
+
+    const store = useTripStore.getState();
+    const prefs = store.preferences;
+
+    // 1. Add 4 places to Day 1
+    store.addStop('mysore-palace', 1);
+    store.addStop('chamundi-hill', 1);
+    store.addStop('devaraja-market', 1);
+    store.addStop('st-philomenas-church', 1);
+
+    expect(useTripStore.getState().stops.length).toBe(4);
+
+    // 2. Simulate dragging / manual reordering
+    const currentDay1Stops = useTripStore.getState().stops.filter((s) => s.day === 1);
+    const draggedOrder: Stop[] = [
+      currentDay1Stops[3], // st-philomenas-church
+      currentDay1Stops[1], // chamundi-hill
+      currentDay1Stops[0], // mysore-palace
+      currentDay1Stops[2], // devaraja-market
+    ].map((stop, idx) => ({ ...stop, order: idx }));
+
+    store.reorderStops(1, draggedOrder);
+
+    // 3. Calculate summary before optimization
+    const stopsBeforeOpt = useTripStore.getState().stops;
+    const summaryBeforeOpt = calculateTrip(placesData, stopsBeforeOpt, prefs);
+    expect(summaryBeforeOpt.placeCount).toBe(4);
+    expect(summaryBeforeOpt.perDay.length).toBe(prefs.days);
+    expect(summaryBeforeOpt.perDay[0].stops.length).toBe(4);
+    expect(summaryBeforeOpt.totalKm).toBeGreaterThan(0);
+
+    // 4. Run optimization algorithm (pure function, does NOT mutate store)
+    const day1Stops = stopsBeforeOpt.filter((s) => s.day === 1);
+    const optResult = nearestNeighbourOrder(day1Stops, placesData);
+    expect(optResult.suggestedStops.length).toBe(4);
+    expect(useTripStore.getState().stops).toEqual(stopsBeforeOpt); // User agency: store unmutated!
+
+    // 5. User explicitly applies optimized order
+    store.applyOptimizedOrder(1, optResult.suggestedStops);
+    const stopsAfterOpt = useTripStore.getState().stops;
+    assertContiguousOrders(stopsAfterOpt);
+
+    // 6. Verify summary updates with optimized metrics
+    const summaryAfterOpt = calculateTrip(placesData, stopsAfterOpt, prefs);
+    expect(summaryAfterOpt.totalKm).toBeLessThanOrEqual(summaryBeforeOpt.totalKm);
+    expect(summaryAfterOpt.travelCost).toBeLessThanOrEqual(summaryBeforeOpt.travelCost);
+    expect(summaryAfterOpt.placeCount).toBe(4);
+
+    // 7. Save trip
+    const saved = store.saveTrip('Optimized 4-Place Heritage Tour');
+    expect(saved.id).toBeDefined();
+    expect(saved.title).toBe('Optimized 4-Place Heritage Tour');
+    expect(saved.stops.length).toBe(4);
+    expect(useTripStore.getState().savedTrips.length).toBe(1);
+    expect(useTripStore.getState().savedTrips[0].id).toBe(saved.id);
+  });
 });

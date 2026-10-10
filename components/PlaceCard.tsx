@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { triggerHaptic } from '@/lib/haptics';
 import { Place } from '@/types';
 
 interface PlaceCardProps {
@@ -140,6 +141,7 @@ export function PlaceCard({
             style={[styles.addButton, isAdded && styles.addedButton]}
             onPress={(e) => {
               e.stopPropagation();
+              triggerHaptic(isAdded ? 'light' : 'medium');
               onToggleAdd();
             }}
             activeOpacity={0.8}

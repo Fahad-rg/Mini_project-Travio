@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import placesData from '@/data/places.json';
+import { triggerHaptic } from '@/lib/haptics';
 import { scorePlace } from '@/lib/scoring';
 import { useTripStore } from '@/store/tripStore';
 import { Place } from '@/types';
@@ -53,6 +54,7 @@ export default function PlaceDetailModal() {
   const formattedFee = place.entryFee === 0 ? 'Free Entry' : `₹${place.entryFee}`;
 
   const handleToggle = () => {
+    triggerHaptic(isAdded ? 'light' : 'medium');
     if (isAdded) {
       removeStop(place.id, 1);
     } else {
