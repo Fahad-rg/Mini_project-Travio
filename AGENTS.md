@@ -1,41 +1,72 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# AGENTS.md — Trip Planner Project Guidelines
 
-## Expo has changed — do not trust your training data
+This file defines the project instructions, architectural boundaries, and coding standards for "Trip Planner". Read this document before starting any task.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+---
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+## 1. Project Goal
+**Trip Planner** (Customizable Tourism Trip Planner) is a college mini project mobile app.
+- The tourist chooses places; the app calculates cost, time, distance, and remaining budget live.
+- **The user stays in control**: The system only calculates, suggests, and visualizes.
+- **Strict principle**: Never change the user's plan without an explicit user action.
 
-## Commands
+---
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+## 2. Technology Stack (Do Not Substitute)
+- **Framework**: Expo (latest stable SDK), React Native
+- **Language**: TypeScript strict (`strict: true`, no `any`)
+- **Navigation & Routing**: Expo Router (file-based routing in `app/`)
+- **State Management**: Zustand with `persist` middleware backed by `@react-native-async-storage/async-storage`
+- **Interactive UI**: `react-native-draggable-flatlist` (+ `react-native-gesture-handler`, `react-native-reanimated`)
+- **Testing**: Jest via `jest-expo`
+- **Backend & APIs**: No backend, no paid APIs, no API keys (all local calculations & static data)
 
-```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+---
+
+## 3. Folder Structure
+```
+mini_project/
+├── app/              # Expo Router screens and layouts (app/_layout.tsx, app/index.tsx, etc.)
+├── components/       # Reusable, small, functional UI components
+├── constants/        # Fixed configurations (travel speeds, costs per km, roadFactor, theme)
+├── data/             # Tourism places JSON data and metadata documentation
+├── lib/              # ALL calculation algorithms (pure functions: distance, time, cost, scoring, optimization)
+│   └── __tests__/    # Jest unit tests for pure calculation logic
+├── store/            # Zustand stores with AsyncStorage persistence
+├── types/            # TypeScript domain models, interfaces, and shared types
+├── assets/           # App icons, splash screens, and images
+├── AGENTS.md         # This specification and coding guidelines
+├── README.md         # Architecture and system documentation
+└── package.json      # Dependencies and scripts
 ```
 
-Run lint and typecheck before declaring any task done.
+---
 
-## Navigation & Routing
+## 4. Architectural Rules & Coding Standards
+1. **TypeScript Strict**:
+   - `noImplicitAny: true`, strict null checks.
+   - Absolutely no `any`. Use `unknown` or explicit generic types if dynamic data is encountered.
+2. **Component Architecture**:
+   - Functional components with React hooks exclusively.
+   - Small, single-responsibility, modular components.
+   - Separate presentational logic from calculation logic.
+3. **Calculation Isolation**:
+   - **ALL calculations MUST reside inside `lib/`**.
+   - UI components and Zustand stores must only invoke pure calculation functions from `lib/`.
+   - Never write inline math or ad-hoc calculation routines inside components, hooks, or stores.
+4. **User Agency Principle**:
+   - **Never change the user's plan without an explicit user action**.
+   - The user selects and orders stops. The system provides real-time warnings, budgets, travel times, and suggestions, but does not overwrite or mutate user choices automatically.
+5. **Expo / React Native Best Practices**:
+   - Mobile-first patterns, responsive layouts, smooth performance.
+   - Use `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
+   - Do not edit generated native directories manually (use `app.json` config plugins).
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+---
 
-## Building with EAS
-
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
-
-## Rules
-
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+## 5. Definition of Done Checklist
+Before declaring any task done, verify:
+- [ ] TypeScript check passes: `npx tsc --noEmit` exits with 0 errors.
+- [ ] Test suite passes: `npm test` runs cleanly and all tests pass.
+- [ ] App boots cleanly: Expo compiles without bundling or runtime errors.
+- [ ] Code follows the rules: No `any`, calculations in `lib/`, user plan unmutated.
