@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Modal,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,16 +17,26 @@ import DraggableFlatList, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StopItem } from '@/components/StopItem';
+import { SuggestionsCard } from '@/components/SuggestionsCard';
 import { SummaryBar } from '@/components/SummaryBar';
 import { WarningBanner } from '@/components/WarningBanner';
+import { WeatherChip } from '@/components/WeatherChip';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import placesData from '@/data/places.json';
+import { roadKm, travelMins } from '@/lib/distance';
 import { triggerHaptic } from '@/lib/haptics';
 import { useTripSummary } from '@/lib/hooks';
 import { nearestNeighbourOrder } from '@/lib/optimize';
-import { roadKm, travelMins } from '@/lib/distance';
+import { generateSuggestions } from '@/lib/suggestions';
+import { fetchCityWeather } from '@/lib/weather';
 import { useTripStore } from '@/store/tripStore';
-import { OptimizationResult, Place, Stop } from '@/types';
+import {
+  DayWeather,
+  OptimizationResult,
+  Place,
+  Stop,
+  TripSuggestion,
+} from '@/types';
 
 const allPlaces = placesData as Place[];
 const placesMap = new Map<string, Place>(allPlaces.map((p) => [p.id, p]));
@@ -36,6 +47,7 @@ export default function ItineraryScreen() {
 
   const stops = useTripStore((state) => state.stops);
   const preferences = useTripStore((state) => state.preferences);
+  const addStop = useTripStore((state) => state.addStop);
   const reorderStops = useTripStore((state) => state.reorderStops);
   const removeStop = useTripStore((state) => state.removeStop);
   const moveStopToDay = useTripStore((state) => state.moveStopToDay);
@@ -47,6 +59,9 @@ export default function ItineraryScreen() {
   const [activeDay, setActiveDay] = useState(1);
   const [optimizationResult, setOptimizationResult] =
     useState<OptimizationResult | null>(null);
+  const [weatherByDay, setWeatherByDay] = useState<Record<number, DayWeather>>({});
+  const [refreshing, setRefreshing] = useState(false);
+  const [dismissedSuggestionIds, setDismissedSuggestionIds] = useState<string[]>([]);
 
   // Total days in trip
   const totalDays = Math.max(
@@ -65,6 +80,90 @@ export default function ItineraryScreen() {
   const activeDaySummary = useMemo(() => {
     return summary.perDay.find((d) => d.day === activeDay);
   }, [summary, activeDay]);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetchCityWeather(preferences.city, totalDays)
+      .then((data) => {
+        if (isMounted) {
+          setWeatherByDay(data);
+        }
+      })
+      .catch(() => {
+        // Fail silently per requirements
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [preferences.city, totalDays]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const data = await fetchCityWeather(preferences.city, totalDays, true);
+      setWeatherByDay(data);
+    } catch {
+      // Fail silently
+    } finally {
+      setRefreshing(false);
+    }
+  }, [preferences.city, totalDays]);
+
+  // Generate rule-based assist suggestions live from trip summary
+  const allSuggestions = useMemo(() => {
+    return generateSuggestions(
+      allPlaces,
+      stops,
+      preferences,
+      summary,
+      weatherByDay
+    );
+  }, [stops, preferences, summary, weatherByDay]);
+
+  const visibleSuggestions = useMemo(() => {
+    return allSuggestions.filter((s) => !dismissedSuggestionIds.includes(s.id));
+  }, [allSuggestions, dismissedSuggestionIds]);
+
+  const handleApplySuggestion = useCallback(
+    (suggestion: TripSuggestion) => {
+      triggerHaptic('success');
+      if (suggestion.type === 'REMOVE_LOW_VALUE') {
+        const placeId = suggestion.placeId ?? suggestion.targetPlaceId;
+        if (placeId) {
+          removeStop(placeId, suggestion.day ?? activeDay);
+        }
+      } else if (suggestion.type === 'ADD_RECOMMENDED_PLACE') {
+        const placeId = suggestion.targetPlaceId ?? suggestion.placeId;
+        if (placeId) {
+          addStop(placeId, suggestion.day ?? activeDay);
+        }
+      } else if (suggestion.type === 'SWAP_ORDER') {
+        const day = suggestion.day ?? activeDay;
+        const placeId = suggestion.placeId ?? suggestion.targetPlaceId;
+        const dayStops = stops
+          .filter((s) => s.day === day)
+          .sort((a, b) => a.order - b.order);
+        const idx = dayStops.findIndex((s) => s.placeId === placeId);
+        if (idx > 0) {
+          const reordered = [...dayStops];
+          const temp = reordered[idx];
+          reordered[idx] = reordered[idx - 1];
+          reordered[idx - 1] = temp;
+          reorderStops(day, reordered);
+        }
+      } else if (suggestion.type === 'RAIN_INDOOR') {
+        router.push('/(tabs)/discover');
+      }
+
+      setDismissedSuggestionIds((prev) => [...prev, suggestion.id]);
+    },
+    [activeDay, addStop, removeStop, reorderStops, router, stops]
+  );
+
+  const handleDismissSuggestion = useCallback((id: string) => {
+    triggerHaptic('light');
+    setDismissedSuggestionIds((prev) => [...prev, id]);
+  }, []);
 
   // Compute optimization recommendation
   const handleOpenOptimization = () => {
@@ -191,49 +290,94 @@ export default function ItineraryScreen() {
 
       {/* Main Draggable List / Empty View */}
       {stops.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Ionicons
-            name="map-outline"
-            size={56}
-            color={Colors.light.textMuted}
-          />
-          <Text style={styles.emptyTitle}>No Stops Planned</Text>
-          <Text style={styles.emptyText}>
-            You haven't added any attractions to your itinerary yet. Explore
-            places and add your favorites to build your custom schedule.
-          </Text>
-          <TouchableOpacity
-            style={styles.discoverBtn}
-            onPress={() => router.push('/(tabs)/discover')}
-            accessibilityRole="button"
-            accessibilityLabel="Discover attractions"
-          >
-            <Ionicons name="compass" size={18} color="#FFFFFF" />
-            <Text style={styles.discoverBtnText}>Explore Places</Text>
-          </TouchableOpacity>
-        </View>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.emptyScrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[Colors.light.primary]}
+              tintColor={Colors.light.primary}
+            />
+          }
+        >
+          {visibleSuggestions.length > 0 && (
+            <View style={styles.suggestionsWrapper}>
+              <SuggestionsCard
+                suggestions={visibleSuggestions}
+                onApplySuggestion={handleApplySuggestion}
+                onDismissSuggestion={handleDismissSuggestion}
+              />
+            </View>
+          )}
+          <View style={styles.emptyContainer}>
+            <Ionicons
+              name="map-outline"
+              size={56}
+              color={Colors.light.textMuted}
+            />
+            <Text style={styles.emptyTitle}>No Stops Planned</Text>
+            <Text style={styles.emptyText}>
+              You haven't added any attractions to your itinerary yet. Explore
+              places and add your favorites to build your custom schedule.
+            </Text>
+            <TouchableOpacity
+              style={styles.discoverBtn}
+              onPress={() => router.push('/(tabs)/discover')}
+              accessibilityRole="button"
+              accessibilityLabel="Discover attractions"
+            >
+              <Ionicons name="compass" size={18} color="#FFFFFF" />
+              <Text style={styles.discoverBtnText}>Explore Places</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
       ) : activeDayStops.length === 0 ? (
-        <View style={styles.emptyDayContainer}>
-          <Ionicons
-            name="calendar-outline"
-            size={48}
-            color={Colors.light.textMuted}
-          />
-          <Text style={styles.emptyTitle}>Day {activeDay} is Empty</Text>
-          <Text style={styles.emptyText}>
-            Add places from Discover or move stops from other days to schedule
-            Day {activeDay}.
-          </Text>
-          <TouchableOpacity
-            style={styles.discoverBtn}
-            onPress={() => router.push('/(tabs)/discover')}
-            accessibilityRole="button"
-            accessibilityLabel="Add places to Day"
-          >
-            <Ionicons name="add" size={18} color="#FFFFFF" />
-            <Text style={styles.discoverBtnText}>Add Stops</Text>
-          </TouchableOpacity>
-        </View>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.emptyScrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[Colors.light.primary]}
+              tintColor={Colors.light.primary}
+            />
+          }
+        >
+          {visibleSuggestions.length > 0 && (
+            <View style={styles.suggestionsWrapper}>
+              <SuggestionsCard
+                suggestions={visibleSuggestions}
+                onApplySuggestion={handleApplySuggestion}
+                onDismissSuggestion={handleDismissSuggestion}
+              />
+            </View>
+          )}
+          <View style={styles.emptyDayContainer}>
+            <WeatherChip weather={weatherByDay[activeDay]} day={activeDay} />
+            <Ionicons
+              name="calendar-outline"
+              size={48}
+              color={Colors.light.textMuted}
+            />
+            <Text style={styles.emptyTitle}>Day {activeDay} is Empty</Text>
+            <Text style={styles.emptyText}>
+              Add places from Discover or move stops from other days to schedule
+              Day {activeDay}.
+            </Text>
+            <TouchableOpacity
+              style={styles.discoverBtn}
+              onPress={() => router.push('/(tabs)/discover')}
+              accessibilityRole="button"
+              accessibilityLabel="Add places to Day"
+            >
+              <Ionicons name="add" size={18} color="#FFFFFF" />
+              <Text style={styles.discoverBtnText}>Add Stops</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
       ) : (
         <DraggableFlatList
           data={activeDayStops}
@@ -245,31 +389,54 @@ export default function ItineraryScreen() {
           renderItem={renderStopItem}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[Colors.light.primary]}
+              tintColor={Colors.light.primary}
+            />
+          }
           ListHeaderComponent={
-            <View style={styles.dayHeaderRow}>
-              <View>
-                <Text style={styles.dayHeading}>Day {activeDay} Route</Text>
-                <Text style={styles.daySubheading}>
-                  Drag handle to reorder stops •{' '}
-                  {activeDaySummary ? `${activeDaySummary.km} km total` : ''}
-                </Text>
-              </View>
-
-              {activeDayStops.length > 1 ? (
-                <TouchableOpacity
-                  style={styles.optimizeBtn}
-                  onPress={handleOpenOptimization}
-                  accessibilityRole="button"
-                  accessibilityLabel="Optimize stops route order"
-                >
-                  <Ionicons
-                    name="sparkles"
-                    size={15}
-                    color={Colors.light.primary}
+            <View>
+              {visibleSuggestions.length > 0 && (
+                <View style={styles.suggestionsWrapper}>
+                  <SuggestionsCard
+                    suggestions={visibleSuggestions}
+                    onApplySuggestion={handleApplySuggestion}
+                    onDismissSuggestion={handleDismissSuggestion}
                   />
-                  <Text style={styles.optimizeBtnText}>Optimize</Text>
-                </TouchableOpacity>
-              ) : null}
+                </View>
+              )}
+
+              <View style={styles.dayHeaderRow}>
+                <View style={styles.dayTitleGroup}>
+                  <View style={styles.dayHeadingWithChip}>
+                    <Text style={styles.dayHeading}>Day {activeDay} Route</Text>
+                    <WeatherChip weather={weatherByDay[activeDay]} day={activeDay} />
+                  </View>
+                  <Text style={styles.daySubheading}>
+                    Drag handle to reorder stops •{' '}
+                    {activeDaySummary ? `${activeDaySummary.km} km total` : ''}
+                  </Text>
+                </View>
+
+                {activeDayStops.length > 1 ? (
+                  <TouchableOpacity
+                    style={styles.optimizeBtn}
+                    onPress={handleOpenOptimization}
+                    accessibilityRole="button"
+                    accessibilityLabel="Optimize stops route order"
+                  >
+                    <Ionicons
+                      name="sparkles"
+                      size={15}
+                      color={Colors.light.primary}
+                    />
+                    <Text style={styles.optimizeBtnText}>Optimize</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
             </View>
           }
         />
@@ -470,6 +637,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.sm,
     marginTop: Spacing.xs,
+  },
+  dayTitleGroup: {
+    flex: 1,
+    marginRight: Spacing.sm,
+    gap: 2,
+  },
+  dayHeadingWithChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  suggestionsWrapper: {
+    marginBottom: Spacing.sm,
+  },
+  emptyScrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: 120,
   },
   dayHeading: {
     ...Typography.title2,

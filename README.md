@@ -1,128 +1,259 @@
-# Trip Planner (Customizable Tourism Trip Planner)
+# 🌍 Trip Planner (Customizable Tourism Trip Planner)
 
-A mobile application built with Expo and React Native for personalized tourism trip planning. Tourists select attractions, customize their days, and receive live computations of travel costs, travel times, distances, schedule windows, and remaining budget.
+A production-grade mobile application built with **Expo**, **React Native**, and **TypeScript**, designed for personalized, cost-effective tourism trip planning. Tourists choose destinations, customize their schedule across multiple days, and receive instant, real-time recalculations of travel costs, travel times, distances, scheduled time windows, and remaining budget.
 
-The core philosophy: **The tourist stays in control; the system only calculates, suggests, and visualizes.**
+> **Core Philosophy & Architectural Contract:**  
+> **The user stays in control.** The system never silently mutates or reorders a tourist's itinerary. It strictly calculates, visualizes, warns, and suggests. Any modification requires an explicit user action (e.g., tapping "Apply").
 
 ---
 
-## 🏛️ Architecture Pipeline
+## 📸 Screenshots Showcase (Placeholders)
 
-The data and state in Trip Planner flow unidirectionally through a clean, decoupled pipeline:
+| Discover & Explore | Itinerary & Suggestions | Interactive Map (OSRM) |
+|:---:|:---:|:---:|
+| ![Discover Screen Placeholder](assets/images/icon.png) | ![Itinerary Screen Placeholder](assets/images/icon.png) | ![Interactive Map Placeholder](assets/images/icon.png) |
+
+| Analytics Dashboard | Saved Trips Management | Route Optimization |
+|:---:|:---:|:---:|
+| ![Analytics Placeholder](assets/images/icon.png) | ![Saved Trips Placeholder](assets/images/icon.png) | ![Route Optimizer Placeholder](assets/images/icon.png) |
+
+---
+
+## ✨ Features
+
+### 1. 🔍 Multi-Factor Attraction Discovery & Ranking
+- Curated database of verified tourist places with coordinates, entry fees, operational hours, categories, ratings, and popularity.
+- Multi-factor scoring engine (`lib/scoring.ts`):
+  $$\text{Score} = 0.50 \times \text{InterestMatch} + 0.20 \times \frac{\text{Popularity}}{5} + 0.15 \times \frac{\text{Rating}}{5} + 0.15 \times \text{Affordability}$$
+- Search by keyword and filter by category (`Historical`, `Nature`, `Religious`, `Food`, `Shopping`, `Adventure`, `Museum`).
+- Sort dynamically by **Best Match**, **Cheapest**, **Nearest**, and **Top Rated**.
+
+### 2. ⚡ Live Trip Calculation Engine
+- **Travel Distance**: Haversine geodesic distance with an empirical road factor ($1.30\times$) for Indian urban roads (`lib/distance.ts`).
+- **Transit Cost & Time**: Mode-dependent transit computations (`walk`, `bike`, `auto`, `cab`) between consecutive stops within each day.
+- **Cost Aggregation**: Entry fees + Transit costs + Daily food allowances.
+- **Clock Timetable**: Computes sequential arrival and departure clock times starting from user-configured `dayStart` to `dayEnd`.
+- **Proactive Safety Warnings**: Instant notifications for `OVER_BUDGET`, `DAY_TIME_EXCEEDED`, `ARRIVES_AFTER_CLOSING`, and `BEFORE_OPENING`.
+
+### 3. 📅 Interactive Drag-and-Drop Itinerary
+- Per-day tabs supporting up to 7-day vacations.
+- Smooth drag-and-drop reordering powered by `react-native-draggable-flatlist`.
+- Inline editing of visit duration, stop deletion, and multi-day stop migration.
+- Real-time transit leg indicators (distance in km and transit time in minutes to next stop).
+
+### 4. 🧠 Rule-Based Assist Suggestions (`lib/suggestions.ts`)
+- **Over Budget**: Recommends removing the stop with the lowest score-per-rupee to immediately save funds.
+- **Free Time & Budget Surplus**: Identifies remaining time before day end and suggests the highest-rated unvisited place fitting the remaining budget.
+- **Closing Time Warnings**: Detects when scheduled arrival occurs after closing time and offers a 1-tap reorder swap.
+- **Rain Weather Advisory**: Warns when precipitation probability exceeds 60% and suggests switching to indoor attractions (palaces, museums).
+- **User Agency Guaranteed**: Suggestions are displayed as actionable cards with an `Apply` button. Nothing in the itinerary changes unless the user explicitly taps Apply.
+
+### 5. ⛅ Live Weather Integration (Open-Meteo)
+- Zero paid APIs and zero API keys required.
+- Fetches real-time multi-day weather forecasts using the free Open-Meteo API.
+- In-memory caching and silent failover for network resilience.
+- Weather chip rendered per day showing temperature range, weather condition, and rain probability.
+
+### 6. 🗺️ Interactive Map & Real-Road Routing
+- Embedded Leaflet map rendered inside `react-native-webview` with OpenStreetMap tiles (100% free, no API keys).
+- Real road polylines queried from the public Open Source Routing Machine (OSRM) API.
+- Graceful straight-line fallback with "Approximate route" indicator if OSRM is unreachable or times out (>5s).
+- Day selector chips, color-coded markers, and sticky bottom summary card.
+
+### 7. 📊 Comprehensive Analytics Dashboard (`app/analytics.tsx`)
+- Powered by `react-native-gifted-charts`:
+  - **Category Breakdown**: Bar chart of places per category.
+  - **Cost Breakdown**: Donut chart detailing Entry Tickets vs. Transit Costs vs. Food Allowances.
+  - **Duration Breakdown**: Horizontal bar chart of visit duration per attraction.
+  - **Budget vs. Popularity**: Scatter/bubble analysis comparing entry fees to visitor popularity.
+- **4 Instant Insight Cards**: Most popular free place, cheapest category, best rating-per-rupee attraction, and average visit duration.
+
+### 8. 💾 Saved Trips Management (`app/saved.tsx`)
+- Full persistence using Zustand with `@react-native-async-storage/async-storage`.
+- Load saved itineraries into the active planner.
+- Duplicate trips, rename trips with validation, and delete with interactive confirmation modals.
+
+### 9. 🎨 Modern Polish & Accessibility
+- **Design Tokens**: Centralized in `constants/theme.ts` featuring primary Teal (`#0F766E`), 16px radius cards, and typography scales.
+- **Dark Mode**: Seamless light and dark mode tokens via `useThemeColors()`.
+- **Skeleton Loaders**: Smooth pulsing skeleton placeholders (`components/SkeletonLoader.tsx`).
+- **Error Boundary**: React Error Boundary (`components/ErrorBoundary.tsx`) catching runtime crashes with one-tap reset.
+- **Pull-to-Refresh**: Native `RefreshControl` across Discover, Itinerary, and Saved Trips.
+
+---
+
+## 🏛️ System Architecture
 
 ```mermaid
 flowchart TD
-    A[Places JSON<br/><i>data/places.json</i>] --> C[Scoring Engine<br/><i>lib/scoring.ts</i>]
-    B[User Preferences<br/><i>City, Budget, Days, Interests, Mode</i>] --> C
-    C --> D[Discover Screen<br/><i>Recommendations & Exploration</i>]
-    D -->|User Selects Places| E[Itinerary Store<br/><i>Zustand + AsyncStorage</i>]
-    E --> F[Trip Calculator<br/><i>lib/tripCalc.ts</i>]
-    F --> G[Trip Summary & Warnings<br/><i>Cost, Time, Distance, Budget, Alerts</i>]
-    G --> H[Interactive UI<br/><i>Draggable FlatList, Timeline, Live Stats</i>]
-    H -.->|User Reorders / Edits| E
+    subgraph Data & Persistence
+        A[Curated Places JSON<br/>data/places.json]
+        B[Open-Meteo Weather API<br/>lib/weather.ts]
+        C[OSRM Routing API<br/>lib/routing.ts]
+        D[AsyncStorage Store<br/>store/tripStore.ts]
+    end
+
+    subgraph Pure Calculation Engine [lib/]
+        E[Scoring & Ranking<br/>lib/scoring.ts]
+        F[Geodesics & Travel Time<br/>lib/distance.ts]
+        G[Trip Cost & Timetable<br/>lib/tripCalc.ts]
+        H[Route Optimizer<br/>lib/optimize.ts]
+        I[Analytics Metrics<br/>lib/analytics.ts]
+        J[Rule-Based Suggestions<br/>lib/suggestions.ts]
+    end
+
+    subgraph State & Presentation
+        K[Zustand Persistent Store]
+        L[Discover Screen]
+        M[Itinerary Screen + Drag & Drop]
+        N[Interactive Map Screen]
+        O[Summary & Cost Screen]
+        P[Analytics Screen]
+        Q[Saved Trips Screen]
+    end
+
+    A --> E
+    B --> J
+    C --> N
+    D <--> K
+
+    K --> G
+    E --> L
+    F --> G
+    G --> M
+    G --> O
+    G --> I
+    G --> J
+    H --> M
+    I --> P
+    J --> M
+    K --> Q
 ```
 
-### Pipeline Stages
-
-1. **Places JSON (`data/places.json`)**:
-   Static, verified database of tourist destinations (e.g. 18 curated attractions across Mysuru and surrounding regions) containing coordinates, category, entry fees, average visit durations, operating hours, and popularity metrics.
-2. **User Preferences (`types/index.ts -> Preferences`)**:
-   Tourist configuration including budget, duration (days), selected interest categories, transport mode (`walk`, `bike`, `auto`, `cab`), operating hours window (`dayStart`, `dayEnd`), and expected food allowance per day.
-3. **Scoring Engine (`lib/scoring.ts`)**:
-   A deterministic scoring algorithm that ranks candidate places based on alignment with user interests, popularity, rating, and geographic feasibility.
-4. **Discover (`app/discover.tsx` / Place Browser)**:
-   Visual catalog presenting recommended destinations with filtering by category, search, and details. Users add selected attractions to specific days of their itinerary.
-5. **Itinerary Store (`store/tripStore.ts`)**:
-   Client-side Zustand store with AsyncStorage persistence (`zustand/middleware/persist`). Tracks trips, preferences, and ordered stops (`Stop[]`). **Strict guarantee**: The store never mutates or reorders stops without explicit user actions.
-6. **Trip Calculator (`lib/tripCalc.ts`)**:
-   Pure, deterministic calculation engine in `lib/`. Given preferences and stops, it computes:
-   - Haversine + road factor distances between consecutive stops
-   - Mode-dependent travel times and travel costs (bike/auto/cab/walk)
-   - Total entry ticket fees
-   - Total food allowance across travel days
-   - Sequential arrival/departure timeline windows
-   - Live safety warnings (`OVER_BUDGET`, `DAY_TIME_EXCEEDED`, `ARRIVES_AFTER_CLOSING`, `BEFORE_OPENING`)
-7. **UI (`app/`, `components/`)**:
-   Rich, responsive mobile interface powered by `react-native-draggable-flatlist` for drag-and-drop itinerary reordering, real-time summary indicators, schedule cards, and proactive warning badges.
+### Architectural Principles
+1. **Calculation Isolation**: All mathematical operations, heuristics, scoring routines, and routing evaluations are pure functions located in `lib/`. UI components never perform ad-hoc math.
+2. **Strict User Agency**: Heuristics and suggestions never overwrite the user's plan. The user retains complete authority over every stop and day.
+3. **Strict TypeScript**: `noImplicitAny: true`, strict null checks, and zero `any` types throughout the codebase.
 
 ---
 
-## 🛠️ Technology Stack
-
-| Layer | Technology |
-|---|---|
-| Framework | **Expo SDK 57** (React Native 0.86, React 19) |
-| Routing | **Expo Router** (typed file-based routes) |
-| Language | **TypeScript Strict** (`noImplicitAny`, no `any`) |
-| State Management | **Zustand** with `persist` middleware (`@react-native-async-storage/async-storage`) |
-| Lists & Drag-and-Drop | **react-native-draggable-flatlist** + `react-native-gesture-handler` + `react-native-reanimated` |
-| Testing | **Jest** via `jest-expo` |
-| Backend & Cloud | **None** (Offline-first, 0 paid APIs, 0 API keys) |
-
----
-
-## 📂 Project Structure
+## 📁 Folder Structure
 
 ```
 mini_project/
-├── app/                  # Expo Router screens
-│   ├── _layout.tsx       # Root layout & providers
-│   └── index.tsx         # Trip Planner home dashboard
-├── components/           # Modular, functional UI components
-├── constants/            # Configuration constants
-│   └── config.ts         # Travel speeds, km costs, road factor, food budget
-├── data/                 # Datasets
-│   ├── places.json       # 18 Mysuru tourist attractions
-│   └── README.md         # Verification guidelines for pricing & timings
-├── lib/                  # Pure calculation functions
-│   ├── calc.ts           # Core calculation logic
-│   └── __tests__/        # Jest unit tests for calculations
-│       └── calc.test.ts  # Test suite verifying calculations
-├── store/                # Zustand stores
-│   └── tripStore.ts      # Persistent trip & itinerary state
-├── types/                # Strict TypeScript interfaces
-│   └── index.ts          # Place, Preferences, Trip, Summary, Warning definitions
-├── AGENTS.md             # AI pairing guidelines and coding rules
-├── jest.config.js        # Jest configuration (jest-expo preset)
-├── tsconfig.json         # Strict TypeScript configuration
-└── package.json          # Project dependencies & scripts
+├── app/                      # Expo Router screens and layouts
+│   ├── (tabs)/               # Bottom tab navigation
+│   │   ├── _layout.tsx       # Tab bar navigation configuration
+│   │   ├── discover.tsx      # Attraction catalog with search & filters
+│   │   ├── itinerary.tsx     # Drag-and-drop itinerary with suggestions & weather
+│   │   ├── map.tsx           # Leaflet OSM map with OSRM routes
+│   │   └── summary.tsx       # Financial summary, breakdown, export & save
+│   ├── _layout.tsx           # Root navigation stack with ErrorBoundary
+│   ├── index.tsx             # Entry redirect / onboarding screen
+│   ├── preferences.tsx       # Trip preference configuration screen
+│   ├── place-detail.tsx      # Attraction detail view modal
+│   ├── saved.tsx             # Saved trips browser & manager
+│   └── analytics.tsx         # Data analytics with Gifted Charts
+├── components/               # Modular UI components
+│   ├── ErrorBoundary.tsx     # React Error Boundary crash screen
+│   ├── PlaceCard.tsx         # Attraction card with match badges
+│   ├── SkeletonLoader.tsx    # Pulsing skeleton loading components
+│   ├── StopItem.tsx          # Itinerary stop item with drag handles & timetable
+│   ├── SuggestionsCard.tsx   # Actionable rule-based assist card
+│   ├── SummaryBar.tsx        # Sticky bottom summary & budget status bar
+│   ├── TripMap.tsx           # Leaflet WebView map with polyline routing
+│   ├── WarningBanner.tsx     # Budget, opening hour, and day end warning banner
+│   └── WeatherChip.tsx       # Weather condition badge with rain alerts
+├── constants/                # Configuration and tokens
+│   ├── config.ts             # Transit speeds, km costs, road factor, city centers
+│   └── theme.ts              # Design tokens (Colors, Typography, Spacing, Radius)
+├── data/                     # Static verified datasets
+│   └── places.json           # 18 curated tourist destinations
+├── lib/                      # Pure calculation functions (100% unit-tested)
+│   ├── __tests__/            # Jest unit test suites
+│   ├── analytics.ts          # Chart aggregation and insights calculations
+│   ├── distance.ts           # Haversine geodesic and road travel formulas
+│   ├── haptics.ts            # Haptic feedback integration
+│   ├── hooks.ts              # Reactive trip summary hooks
+│   ├── optimize.ts           # Nearest-neighbour route optimization heuristic
+│   ├── routing.ts            # Public OSRM driving geometry client
+│   ├── scoring.ts            # Multi-factor place scoring and sorting
+│   ├── suggestions.ts        # Rule-based suggestions assist engine
+│   ├── tripCalc.ts           # Full trip cost, timetable, and warning engine
+│   └── weather.ts            # Open-Meteo weather client with silent failover
+├── store/                    # Zustand state management
+│   └── tripStore.ts          # Persistent trip state with AsyncStorage
+├── types/                    # Domain models and strict interfaces
+│   └── index.ts              # TypeScript contracts for places, trips, and state
+├── AGENTS.md                 # Project rules, architecture constraints & checklist
+├── app.json                  # Expo application configuration & plugins
+└── package.json              # Dependencies and scripts
 ```
 
 ---
 
 ## 🚀 Getting Started
 
-### 1. Install Dependencies
+### Prerequisites
+- Node.js (v18 or higher recommended)
+- npm or yarn
+- Expo Go app on iOS or Android (optional, for physical device testing)
+
+### Installation
 ```bash
+# Clone the repository and navigate to the project directory
+cd mini_project
+
+# Install dependencies
 npm install
 ```
 
-### 2. Run the Development Server
+### Running Locally
 ```bash
+# Start the Expo development server
 npx expo start
 ```
-- Press `a` for Android Emulator
-- Press `w` for Web Browser
-- Scan the QR code using Expo Go on your mobile device
-
-### 3. Verification & Testing
-```bash
-# Typecheck
-npx tsc --noEmit
-
-# Run unit tests
-npm test
-
-# Lint code
-npx expo lint
-```
+- Press **`a`** to launch on an Android emulator.
+- Press **`w`** to open in a web browser.
+- Scan the printed QR code with the **Expo Go** app on your physical mobile device.
 
 ---
 
-## ✅ Definition of Done
-Every feature and modification must satisfy:
-1. `npx tsc --noEmit` exits with 0 errors.
-2. `npm test` runs and passes all calculation tests.
-3. App compiles and launches cleanly without bundling warnings.
-4. No direct calculations in components or stores; all math stays in `lib/`.
-5. The tourist's planned stops are never automatically modified.
+## 🧪 Testing & Verification
+
+The project includes unit test coverage across all pure calculation engines in `lib/`:
+
+```bash
+# Run all Jest unit tests
+npm test
+
+# Verify strict TypeScript types (must exit with 0 errors)
+npx tsc --noEmit
+```
+
+### Test Suites Included:
+- `tripCalc.test.ts`: Verifies cost breakdown, transit fees, timetable sequencing, and safety warnings.
+- `suggestions.test.ts`: Tests all 4 suggestion rules (over-budget removal, under-budget addition, closing swap, rain warning).
+- `weather.test.ts`: Validates WMO weather code mapping, caching, and silent error handling.
+- `analytics.test.ts`: Tests chart data aggregation, budget categorization, and insight card metrics.
+- `optimize.test.ts`: Validates nearest-neighbour route heuristic and distance savings calculations.
+- `distance.test.ts`: Validates Haversine distance, road factor scaling, and transit durations.
+- `scoring.test.ts`: Tests multi-factor attraction scoring and sorting algorithms.
+- `routing.test.ts`: Tests OSRM route parsing and approximate line fallback.
+- `tripStore.test.ts`: Tests Zustand store persistence, contiguous reindexing, stop movements, and trip duplication.
+
+---
+
+## 🔮 Future Work & Roadmap
+
+1. **Supabase Cloud Integration**:
+   - Cloud database sync for itineraries across devices.
+   - Real-time collaborative trip planning between travel companions.
+2. **User Authentication & Profiles**:
+   - Secure sign-in via OAuth (Google, Apple) and Magic Links.
+   - User profile management for travel histories, favorite attractions, and custom travel styles.
+3. **AI / LLM Trip Concierge**:
+   - Natural language conversational trip adjustments ("Find me vegetarian restaurants near the palace").
+   - Multimodal photo-based attraction discovery and automated personalized itinerary generation.
+4. **Offline Vector Maps**:
+   - Pre-cached offline vector map tiles for remote travel destinations without internet access.

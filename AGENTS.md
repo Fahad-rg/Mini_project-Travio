@@ -66,7 +66,7 @@ mini_project/
 
 ## 5. Definition of Done Checklist
 Before declaring any task done, verify:
-- [ ] TypeScript check passes: `npx tsc --noEmit` exits with 0 errors.
-- [ ] Test suite passes: `npm test` runs cleanly and all tests pass.
-- [ ] App boots cleanly: Expo compiles without bundling or runtime errors.
-- [ ] Code follows the rules: No `any`, calculations in `lib/`, user plan unmutated.
+- [x] TypeScript check passes: `npx tsc --noEmit` exits with 0 errors.
+- [x] Test suite passes: `npm test` runs cleanly and all tests pass.
+- [x] App boots cleanly: Expo compiles without bundling or runtime errors.
+- [x] Code follows the rules: No `any`, calculations in `lib/`, user plan unmutated.

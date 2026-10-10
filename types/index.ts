@@ -132,3 +132,32 @@ export interface RouteResult {
   durationMins: number;
   isApproximate: boolean;
 }
+
+export type SuggestionType =
+  | 'REMOVE_LOW_VALUE'
+  | 'ADD_RECOMMENDED_PLACE'
+  | 'SWAP_ORDER'
+  | 'RAIN_INDOOR';
+
+export interface TripSuggestion {
+  id: string;
+  type: SuggestionType;
+  title: string;
+  description: string;
+  actionText: string;
+  day?: number;
+  placeId?: string;
+  targetPlaceId?: string;
+  savingsOrCost?: number;
+}
+
+export interface DayWeather {
+  day: number;
+  date: string;
+  maxTemp: number;
+  minTemp: number;
+  precipitationProbability: number; // 0..100
+  weatherCode: number;
+  weatherCondition: string;
+  iconName: string;
+}

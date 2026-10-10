@@ -1,3 +1,5 @@
+import { useColorScheme } from 'react-native';
+
 /**
  * Application Theme Tokens
  * Primary: Teal (#0F766E)
@@ -155,3 +157,19 @@ export const DAY_COLORS: Record<number, string> = {
 export function getDayColor(day: number): string {
   return DAY_COLORS[day] ?? '#0F766E';
 }
+
+export type ColorPalette = {
+  [K in keyof typeof Colors.light]: string;
+};
+
+/**
+ * Returns the active color palette based on system color scheme.
+ * Supports light and dark modes seamlessly.
+ */
+export function useThemeColors(): ColorPalette {
+  const scheme = useColorScheme();
+  return scheme === 'dark' ? Colors.dark : Colors.light;
+}
+
+export const Theme = Colors.light;
+

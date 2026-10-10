@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
   FlatList,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -50,6 +51,14 @@ export default function DiscoverScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<Category | 'all'>('all');
   const [sortBy, setSortBy] = useState<SortOption>('match');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    setTimeout(() => {
+      setRefreshing(false);
+    }, 400);
+  };
 
   // Filter and rank places
   const displayedPlaces: ScoredPlace[] = useMemo(() => {
@@ -191,7 +200,7 @@ export default function DiscoverScreen() {
                   accessibilityLabel={`Sort by ${opt.label}`}
                 >
                   <Ionicons
-                    name={opt.icon as any}
+                    name={opt.icon as keyof typeof Ionicons.glyphMap}
                     size={13}
                     color={isSelected ? '#FFFFFF' : Colors.light.textSecondary}
                   />
@@ -216,6 +225,14 @@ export default function DiscoverScreen() {
         keyExtractor={(item) => item.place.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[Colors.light.primary]}
+            tintColor={Colors.light.primary}
+          />
+        }
         renderItem={({ item }) => {
           const isAdded = stops.some((s) => s.placeId === item.place.id);
           return (

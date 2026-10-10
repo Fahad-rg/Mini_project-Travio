@@ -6,6 +6,7 @@ import {
   FlatList,
   Modal,
   Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
   TextInput,
@@ -37,6 +38,14 @@ export default function SavedTripsScreen() {
 
   // Delete confirmation modal state
   const [deletingTrip, setDeletingTrip] = useState<Trip | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    setTimeout(() => {
+      setRefreshing(false);
+    }, 400);
+  };
 
   const handleOpenTrip = (trip: Trip) => {
     triggerHaptic('success');
@@ -100,6 +109,14 @@ export default function SavedTripsScreen() {
           data={savedTrips}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[Colors.light.primary]}
+              tintColor={Colors.light.primary}
+            />
+          }
           renderItem={({ item }) => {
             const summary = calculateTrip(allPlaces, item.stops, item.preferences);
             const dateStr = new Date(item.createdAt).toLocaleDateString('en-IN', {
