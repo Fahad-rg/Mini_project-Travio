@@ -5,30 +5,53 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Colors } from '@/constants/theme';
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.container}>
       <SafeAreaProvider>
-        <StatusBar style="auto" />
+        <StatusBar style="dark" />
         <Stack
           screenOptions={{
             headerStyle: {
-              backgroundColor: '#0F172A',
+              backgroundColor: Colors.light.surface,
             },
-            headerTintColor: '#F8FAFC',
+            headerTintColor: Colors.light.primary,
             headerTitleStyle: {
               fontWeight: '700',
+              color: Colors.light.text,
             },
             contentStyle: {
-              backgroundColor: '#0B0F19',
+              backgroundColor: Colors.light.background,
             },
           }}
         >
           <Stack.Screen
             name="index"
             options={{
-              title: 'Trip Planner',
-              headerTitleAlign: 'center',
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="(tabs)"
+            options={{
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="preferences"
+            options={{
+              title: 'Trip Preferences',
+              headerBackTitle: 'Back',
+            }}
+          />
+          <Stack.Screen
+            name="place-detail"
+            options={{
+              title: 'Place Details',
+              presentation: 'modal',
+              headerShown: false, // We render a custom modal header
             }}
           />
         </Stack>
@@ -40,5 +63,6 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.light.background,
   },
 });

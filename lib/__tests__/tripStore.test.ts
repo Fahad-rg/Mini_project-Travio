@@ -34,6 +34,7 @@ describe('Zustand Trip Store Actions & Reducers (store/tripStore.ts)', () => {
       },
       stops: [],
       savedTrips: [],
+      hasConfiguredPreferences: false,
     });
   });
 

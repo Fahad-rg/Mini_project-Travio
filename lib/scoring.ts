@@ -51,3 +51,35 @@ export function rankPlaces(
 
   return scored.sort((a, b) => b.score - a.score);
 }
+
+export type SortOption = 'match' | 'cheapest' | 'nearest' | 'rated';
+
+/**
+ * Sorts ranked places according to user-selected sort option.
+ */
+export function sortRankedPlaces(
+  ranked: ScoredPlace[],
+  sortBy: SortOption,
+  referencePoint?: { lat: number; lng: number }
+): ScoredPlace[] {
+  const cloned = [...ranked];
+  switch (sortBy) {
+    case 'cheapest':
+      return cloned.sort((a, b) => a.place.entryFee - b.place.entryFee);
+    case 'rated':
+      return cloned.sort((a, b) => b.place.rating - a.place.rating);
+    case 'nearest':
+      if (!referencePoint) return cloned;
+      return cloned.sort((a, b) => {
+        const dLatA = Math.abs(a.place.lat - referencePoint.lat);
+        const dLonA = Math.abs(a.place.lng - referencePoint.lng);
+        const dLatB = Math.abs(b.place.lat - referencePoint.lat);
+        const dLonB = Math.abs(b.place.lng - referencePoint.lng);
+        return dLatA + dLonA - (dLatB + dLonB);
+      });
+    case 'match':
+    default:
+      return cloned.sort((a, b) => b.score - a.score);
+  }
+}
+

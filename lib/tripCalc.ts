@@ -31,6 +31,38 @@ export function minutesToTimeString(minutes: number): string {
   return `${pad(h)}:${pad(m)}`;
 }
 
+/**
+ * Returns remaining budget category based on percentage of original budget remaining.
+ * - 'green': >= 30% remaining
+ * - 'amber': > 0% and < 30% remaining
+ * - 'red': <= 0% remaining (over budget)
+ */
+export function getBudgetStatus(
+  remainingBudget: number,
+  totalBudget: number
+): 'green' | 'amber' | 'red' {
+  if (totalBudget <= 0 || remainingBudget <= 0) {
+    return 'red';
+  }
+  const percent = (remainingBudget / totalBudget) * 100;
+  if (percent >= 30) {
+    return 'green';
+  }
+  return 'amber';
+}
+
+/**
+ * Formats total minutes into a human-readable duration string e.g. "5h 49m" or "45m".
+ */
+export function formatDurationMins(totalMins: number): string {
+  if (totalMins <= 0) return '0m';
+  const hours = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  if (hours === 0) return `${mins}m`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
+}
+
 export interface RouteOverrides {
   customFoodPerDay?: number;
   costPerKm?: number;

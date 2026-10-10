@@ -37,9 +37,11 @@ export interface TripState {
   preferences: Preferences;
   stops: Stop[];
   savedTrips: Trip[];
+  hasConfiguredPreferences: boolean;
 
   // Actions
   setPreferences: (partial: Partial<Preferences>) => void;
+  setHasConfiguredPreferences: (configured: boolean) => void;
   addStop: (placeId: string, day?: number) => void;
   removeStop: (placeId: string, day: number) => void;
   reorderStops: (day: number, reorderedDayStops: Stop[]) => void;
@@ -62,11 +64,16 @@ export const useTripStore = create<TripState>()(
         { placeId: 'chamundi-hill', day: 1, order: 2 },
       ],
       savedTrips: [],
+      hasConfiguredPreferences: false,
 
       setPreferences: (partial) => {
         set((state) => ({
           preferences: { ...state.preferences, ...partial },
         }));
+      },
+
+      setHasConfiguredPreferences: (configured) => {
+        set({ hasConfiguredPreferences: configured });
       },
 
       addStop: (placeId, day = 1) => {
@@ -220,6 +227,7 @@ export const useTripStore = create<TripState>()(
         preferences: state.preferences,
         stops: state.stops,
         savedTrips: state.savedTrips,
+        hasConfiguredPreferences: state.hasConfiguredPreferences,
       }),
     }
   )
