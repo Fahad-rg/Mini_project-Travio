@@ -177,4 +177,59 @@ describe('Trip Calculator Engine (lib/tripCalc.ts)', () => {
     expect(summary.remainingBudget).toBe(workedPrefs.budget - summary.totalCost);
     expect(summary.remainingBudget).toBeGreaterThan(0);
   });
+
+  test('applies routeOverrides.legs to substitute real road distances and durations', () => {
+    const stops: Stop[] = [
+      { placeId: 'mysore-palace', day: 1, order: 0 },
+      { placeId: 'chamundi-hill', day: 1, order: 1 },
+    ];
+
+    // Standard baseline calculation without overrides
+    const baseline = calculateTrip(places, stops, basePreferences);
+
+    // Provide OSRM road override
+    const overrides = {
+      legs: {
+        'mysore-palace->chamundi-hill': {
+          distanceKm: 8.5,
+          durationMins: 22,
+        },
+      },
+    };
+
+    const overridden = calculateTrip(places, stops, basePreferences, overrides);
+
+    expect(overridden.totalKm).toBe(8.5);
+    expect(overridden.perDay[0].km).toBe(8.5);
+    expect(overridden.perDay[0].travelMins).toBe(22);
+    // Cost for auto at ₹15/km for 8.5 km = Math.round(8.5 * 15) = 128
+    expect(overridden.travelCost).toBe(128);
+
+    // Mysore Palace opens at 10:00. Tourist waits until 10:00, visits for 120 mins until 12:00, then travels 22 mins -> arrival at Chamundi Hill is 12:22
+    expect(overridden.perDay[0].stops[1].arrival).toBe('12:22');
+  });
+
+  test('applies routeOverrides custom costPerKm and foodPerDay', () => {
+    const stops: Stop[] = [
+      { placeId: 'mysore-palace', day: 1, order: 0 },
+      { placeId: 'chamundi-hill', day: 1, order: 1 },
+    ];
+
+    const overrides = {
+      costPerKm: 20,
+      customFoodPerDay: 500,
+      legs: {
+        'mysore-palace->chamundi-hill': {
+          distanceKm: 10,
+          durationMins: 25,
+        },
+      },
+    };
+
+    const summary = calculateTrip(places, stops, basePreferences, overrides);
+
+    expect(summary.totalKm).toBe(10);
+    expect(summary.travelCost).toBe(200); // 10 km * 20
+    expect(summary.foodCost).toBe(500);
+  });
 });

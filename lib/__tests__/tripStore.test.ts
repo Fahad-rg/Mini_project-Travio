@@ -292,4 +292,29 @@ describe('Zustand Trip Store Actions & Reducers (store/tripStore.ts)', () => {
     expect(useTripStore.getState().savedTrips.length).toBe(1);
     expect(useTripStore.getState().savedTrips[0].id).toBe(saved.id);
   });
+
+  test('useRoadRoutes defaults to true and setUseRoadRoutes toggles it', () => {
+    expect(useTripStore.getState().useRoadRoutes).toBe(true);
+
+    useTripStore.getState().setUseRoadRoutes(false);
+    expect(useTripStore.getState().useRoadRoutes).toBe(false);
+
+    useTripStore.getState().setUseRoadRoutes(true);
+    expect(useTripStore.getState().useRoadRoutes).toBe(true);
+  });
+
+  test('setRouteOverrides sets and clears route overrides', () => {
+    expect(useTripStore.getState().routeOverrides).toBeUndefined();
+
+    useTripStore.getState().setRouteOverrides({
+      legs: {
+        'p1->p2': { distanceKm: 7.2, durationMins: 18 },
+      },
+    });
+
+    expect(useTripStore.getState().routeOverrides?.legs?.['p1->p2'].distanceKm).toBe(7.2);
+
+    useTripStore.getState().setRouteOverrides(undefined);
+    expect(useTripStore.getState().routeOverrides).toBeUndefined();
+  });
 });

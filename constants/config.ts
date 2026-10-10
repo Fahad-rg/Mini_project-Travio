@@ -30,3 +30,14 @@ export const ROAD_FACTOR = 1.3;
  * Default estimated food expense allowance per day (in INR)
  */
 export const DEFAULT_FOOD_PER_DAY = 300;
+
+/**
+ * Default city center coordinates for centering map when no stops are planned.
+ */
+export const CITY_CENTERS: Record<string, { lat: number; lng: number }> = {
+  Mysuru: { lat: 12.3051, lng: 76.6552 },
+  Bengaluru: { lat: 12.9716, lng: 77.5946 },
+  Coorg: { lat: 12.4244, lng: 75.7382 },
+  Ooty: { lat: 11.4102, lng: 76.695 },
+  Wayanad: { lat: 11.6854, lng: 76.132 },
+};

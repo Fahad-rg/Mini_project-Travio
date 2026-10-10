@@ -138,3 +138,20 @@ export const Typography = {
     lineHeight: 14,
   },
 } as const;
+
+/**
+ * Palette of colors assigned to distinct days for map pins, timeline items, and badges.
+ */
+export const DAY_COLORS: Record<number, string> = {
+  1: '#0F766E', // Primary Teal
+  2: '#2563EB', // Blue
+  3: '#7C3AED', // Purple
+  4: '#D97706', // Amber
+  5: '#E11D48', // Rose
+  6: '#059669', // Emerald
+  7: '#4F46E5', // Indigo
+};
+
+export function getDayColor(day: number): string {
+  return DAY_COLORS[day] ?? '#0F766E';
+}

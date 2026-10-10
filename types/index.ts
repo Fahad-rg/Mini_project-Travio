@@ -113,3 +113,22 @@ export interface OptimizationResult {
   optimizedDistanceKm: number;
   savingsKm: number;
 }
+
+export interface LegOverride {
+  distanceKm: number;
+  durationMins: number;
+}
+
+export interface RouteOverrides {
+  customFoodPerDay?: number;
+  costPerKm?: number;
+  speedKmh?: number;
+  legs?: Record<string, LegOverride>; // key: `${fromPlaceId}->${toPlaceId}`
+}
+
+export interface RouteResult {
+  geometry: [number, number][]; // [lat, lng] coordinates for Leaflet polyline
+  distanceKm: number;
+  durationMins: number;
+  isApproximate: boolean;
+}

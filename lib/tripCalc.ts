@@ -4,11 +4,14 @@ import {
   DaySummary,
   Place,
   Preferences,
+  RouteOverrides,
   ScheduledStop,
   Stop,
   TripSummary,
   Warning,
 } from '@/types';
+
+export { RouteOverrides };
 
 /**
  * Converts a 24-hour "HH:mm" time string to integer minutes from midnight (0..1439).
@@ -63,11 +66,6 @@ export function formatDurationMins(totalMins: number): string {
   return `${hours}h ${mins}m`;
 }
 
-export interface RouteOverrides {
-  customFoodPerDay?: number;
-  costPerKm?: number;
-  speedKmh?: number;
-}
 
 /**
  * Pure calculation engine for evaluating a trip plan.
@@ -151,8 +149,14 @@ export function calculateTrip(
         const prevPlace = placesMap.get(prevStop.placeId);
 
         if (prevPlace) {
-          const legDistance = roadKm(prevPlace, place);
-          const legMins = travelMins(legDistance, prefs.travelMode);
+          const legKey = `${prevPlace.id}->${place.id}`;
+          const legOverride = routeOverrides?.legs?.[legKey];
+
+          const legDistance = legOverride !== undefined ? legOverride.distanceKm : roadKm(prevPlace, place);
+          const legMins =
+            legOverride !== undefined
+              ? legOverride.durationMins
+              : travelMins(legDistance, prefs.travelMode);
           const legCost =
             routeOverrides?.costPerKm !== undefined
               ? Math.round(legDistance * routeOverrides.costPerKm)

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { DEFAULT_FOOD_PER_DAY } from '@/constants/config';
-import { Preferences, Stop, Trip } from '@/types';
+import { Preferences, RouteOverrides, Stop, Trip } from '@/types';
 
 export const initialPreferences: Preferences = {
   city: 'Mysuru',
@@ -38,10 +38,14 @@ export interface TripState {
   stops: Stop[];
   savedTrips: Trip[];
   hasConfiguredPreferences: boolean;
+  useRoadRoutes: boolean;
+  routeOverrides?: RouteOverrides;
 
   // Actions
   setPreferences: (partial: Partial<Preferences>) => void;
   setHasConfiguredPreferences: (configured: boolean) => void;
+  setUseRoadRoutes: (enabled: boolean) => void;
+  setRouteOverrides: (overrides: RouteOverrides | undefined) => void;
   addStop: (placeId: string, day?: number) => void;
   removeStop: (placeId: string, day: number) => void;
   reorderStops: (day: number, reorderedDayStops: Stop[]) => void;
@@ -65,6 +69,8 @@ export const useTripStore = create<TripState>()(
       ],
       savedTrips: [],
       hasConfiguredPreferences: false,
+      useRoadRoutes: true,
+      routeOverrides: undefined,
 
       setPreferences: (partial) => {
         set((state) => ({
@@ -74,6 +80,14 @@ export const useTripStore = create<TripState>()(
 
       setHasConfiguredPreferences: (configured) => {
         set({ hasConfiguredPreferences: configured });
+      },
+
+      setUseRoadRoutes: (enabled) => {
+        set({ useRoadRoutes: enabled });
+      },
+
+      setRouteOverrides: (overrides) => {
+        set({ routeOverrides: overrides });
       },
 
       addStop: (placeId, day = 1) => {
