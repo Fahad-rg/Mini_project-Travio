@@ -1,9 +1,10 @@
 import React, { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { Platform, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, ViewStyle } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import { CITY_CENTERS } from '@/constants/config';
-import { DAY_COLORS, Radius, Spacing, Typography, useThemeColors } from '@/constants/theme';
+import { getDayColor, useThemeColors } from '@/constants/theme';
+import { formatINR } from '@/lib/format';
 import { Place, Stop } from '@/types';
 
 export interface TripMapRef {
@@ -14,13 +15,40 @@ export interface TripMapProps {
   stops: Stop[];
   places: Place[];
   city: string;
+  /** City centre coordinates (used for destinations not in CITY_CENTERS). */
+  center?: { lat: number; lng: number };
   selectedDay?: number | null; // null or undefined means 'All Days'
   routeGeometry: [number, number][]; // [lat, lng] points for polyline
   isApproximateRoute?: boolean;
   activeStopId?: string | null;
-  currencySymbol?: string;
   onSelectStop?: (placeId: string, day: number) => void;
   style?: ViewStyle;
+}
+
+interface MapMessage {
+  type?: string;
+  placeId?: string;
+  day?: number;
+}
+
+const DEFAULT_CENTER = { lat: 12.3051, lng: 76.6552 };
+
+/** Safely embeds JSON inside an inline <script> block. */
+function toScriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
+}
+
+function parseMapMessage(raw: unknown): MapMessage | null {
+  if (typeof raw !== 'string') return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      return parsed as MapMessage;
+    }
+  } catch {
+    // ignore non-JSON messages
+  }
+  return null;
 }
 
 /**
@@ -29,13 +57,11 @@ export interface TripMapProps {
 function buildLeafletHtml(
   stops: Stop[],
   places: Place[],
-  city: string,
+  cityCenter: { lat: number; lng: number },
   routeGeometry: [number, number][],
-  isApproximateRoute: boolean,
-  currencySymbol: string = '₹'
+  isApproximateRoute: boolean
 ): string {
   const placesMap = new Map<string, Place>(places.map((p) => [p.id, p]));
-  const cityCenter = CITY_CENTERS[city] ?? { lat: 12.3051, lng: 76.6552 };
 
   const markerData = stops
     .map((s) => {
@@ -48,16 +74,15 @@ function buildLeafletHtml(
         name: place.name,
         lat: place.lat,
         lng: place.lng,
-        fee: place.entryFee,
+        feeLabel: place.entryFee > 0 ? formatINR(place.entryFee) : 'Free',
         durationMins: s.customVisitMins ?? place.avgVisitMins,
-        color: DAY_COLORS[s.day] ?? '#0F766E',
+        color: getDayColor(s.day),
       };
     })
-    .filter(Boolean);
+    .filter((m): m is NonNullable<typeof m> => m !== null);
 
-  const initialPayload = JSON.stringify({
+  const initialPayload = toScriptJson({
     cityCenter,
-    currencySymbol,
     markers: markerData,
     route: routeGeometry,
     isApproximate: isApproximateRoute,
@@ -73,176 +98,124 @@ function buildLeafletHtml(
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <style>
     * { box-sizing: border-box; }
-    html, body, #map {
-      height: 100%;
-      width: 100%;
-      margin: 0;
-      padding: 0;
-      background-color: #F8FAFC;
-    }
-    .leaflet-container {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    .custom-map-pin {
-      background: transparent;
-      border: none;
-    }
+    html, body, #map { height: 100%; width: 100%; margin: 0; padding: 0; background-color: #F8FAFC; }
+    .leaflet-container { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .custom-map-pin { background: transparent; border: none; }
     .pin-circle {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      color: #FFFFFF;
-      font-size: 13px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 2.5px solid #FFFFFF;
-      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
-      transition: transform 0.2s ease;
+      width: 32px; height: 32px; border-radius: 50%; color: #FFFFFF; font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; border: 2.5px solid #FFFFFF;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35); transition: transform 0.2s ease;
     }
-    .pin-circle:active {
-      transform: scale(1.15);
-    }
-    .leaflet-popup-content-wrapper {
-      border-radius: 12px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18);
-      border: 1px solid #E2E8F0;
-    }
-    .leaflet-popup-content {
-      margin: 10px 14px;
-      line-height: 1.4;
-    }
-    .popup-title {
-      font-weight: 700;
-      font-size: 14px;
-      color: #0F172A;
-      margin-bottom: 2px;
-    }
-    .popup-sub {
-      font-size: 12px;
-      color: #64748B;
-      margin-bottom: 4px;
-    }
-    .popup-meta {
-      font-size: 12px;
-      font-weight: 600;
-      color: #0F766E;
-    }
+    .pin-circle:active { transform: scale(1.15); }
+    .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18); border: 1px solid #E2E8F0; }
+    .leaflet-popup-content { margin: 10px 14px; line-height: 1.4; }
+    .popup-title { font-weight: 700; font-size: 14px; color: #0F172A; margin-bottom: 2px; }
+    .popup-sub { font-size: 12px; color: #64748B; margin-bottom: 4px; }
+    .popup-meta { font-size: 12px; font-weight: 600; color: #0F766E; }
+    .fallback { display:flex; height:100%; align-items:center; justify-content:center; color:#64748B; font-size:14px; padding:24px; text-align:center; }
   </style>
 </head>
 <body>
   <div id="map"></div>
   <script>
     var map;
-    var markersLayer = L.layerGroup();
-    var routeLayer = L.layerGroup();
+    var markersLayer;
+    var routeLayer;
     var markersMap = {};
 
-    function postToReactNative(data) {
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function postToHost(data) {
+      var msg = JSON.stringify(data);
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
-        window.ReactNativeWebView.postMessage(JSON.stringify(data));
-      } else if (window.parent && window.parent.postMessage) {
-        window.parent.postMessage(JSON.stringify(data), '*');
+        window.ReactNativeWebView.postMessage(msg);
+      } else if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, '*');
       }
     }
 
     function renderMap(data) {
+      if (typeof L === 'undefined') {
+        document.getElementById('map').innerHTML = '<div class="fallback">Map could not load. Check your internet connection.</div>';
+        return;
+      }
       if (!map) {
-        map = L.map('map', {
-          zoomControl: true,
-          attributionControl: true
-        }).setView([data.cityCenter.lat, data.cityCenter.lng], 13);
-
+        map = L.map('map', { zoomControl: true, attributionControl: true })
+          .setView([data.cityCenter.lat, data.cityCenter.lng], 13);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19,
-          attribution: '&copy; OpenStreetMap'
+          attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
-
-        markersLayer.addTo(map);
-        routeLayer.addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+        routeLayer = L.layerGroup().addTo(map);
       }
 
       markersLayer.clearLayers();
       routeLayer.clearLayers();
       markersMap = {};
-
       var boundsPoints = [];
 
-      // Add Stop Markers
-      if (data.markers && data.markers.length > 0) {
-        data.markers.forEach(function(m) {
-          var iconHtml = '<div class="pin-circle" style="background-color: ' + m.color + ';">' + (m.order + 1) + '</div>';
-          var customIcon = L.divIcon({
-            className: 'custom-map-pin',
-            html: iconHtml,
-            iconSize: [32, 32],
-            iconAnchor: [16, 16],
-            popupAnchor: [0, -18]
-          });
-
-          var marker = L.marker([m.lat, m.lng], { icon: customIcon });
-
-          var symbol = data.currencySymbol || '₹';
-          var popupContent = '<div class="popup-title">' + m.name + '</div>' +
-            '<div class="popup-sub">Day ' + m.day + ' • Stop ' + (m.order + 1) + '</div>' +
-            '<div class="popup-meta">' + (m.fee > 0 ? symbol + m.fee : 'Free') + ' • ' + m.durationMins + ' mins</div>';
-
-          marker.bindPopup(popupContent);
-
-          marker.on('click', function() {
-            postToReactNative({ type: 'MARKER_TAP', placeId: m.placeId, day: m.day });
-          });
-
-          markersLayer.addLayer(marker);
-          markersMap[m.placeId + '_' + m.day] = marker;
-          boundsPoints.push([m.lat, m.lng]);
+      (data.markers || []).forEach(function(m) {
+        var icon = L.divIcon({
+          className: 'custom-map-pin',
+          html: '<div class="pin-circle" style="background-color: ' + escapeHtml(m.color) + ';">' + (m.order + 1) + '</div>',
+          iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -18]
         });
-      }
+        var marker = L.marker([m.lat, m.lng], { icon: icon, title: m.name });
+        marker.bindPopup(
+          '<div class="popup-title">' + escapeHtml(m.name) + '</div>' +
+          '<div class="popup-sub">Day ' + m.day + ' • Stop ' + (m.order + 1) + '</div>' +
+          '<div class="popup-meta">' + escapeHtml(m.feeLabel) + ' • ' + m.durationMins + ' mins</div>'
+        );
+        marker.on('click', function() {
+          postToHost({ type: 'MARKER_TAP', placeId: m.placeId, day: m.day });
+        });
+        markersLayer.addLayer(marker);
+        markersMap[m.placeId + '_' + m.day] = marker;
+        boundsPoints.push([m.lat, m.lng]);
+      });
 
-      // Draw Route Polyline
       if (data.route && data.route.length >= 2) {
-        var polylineOptions = {
+        routeLayer.addLayer(L.polyline(data.route, {
           color: data.isApproximate ? '#64748B' : '#0F766E',
           weight: data.isApproximate ? 3.5 : 4.5,
           opacity: 0.85,
           dashArray: data.isApproximate ? '8, 8' : null,
           lineJoin: 'round'
-        };
-
-        var polyline = L.polyline(data.route, polylineOptions);
-        routeLayer.addLayer(polyline);
-
-        data.route.forEach(function(pt) {
-          boundsPoints.push(pt);
-        });
+        }));
+        data.route.forEach(function(pt) { boundsPoints.push(pt); });
       }
 
-      // Fit Bounds or Center
       if (boundsPoints.length > 0) {
-        var bounds = L.latLngBounds(boundsPoints);
-        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+        map.fitBounds(L.latLngBounds(boundsPoints), { padding: [40, 40], maxZoom: 15 });
       } else {
         map.setView([data.cityCenter.lat, data.cityCenter.lng], 12);
       }
     }
 
     window.focusStop = function(placeId, day) {
-      var key = placeId + '_' + day;
-      var marker = markersMap[key];
+      var marker = markersMap[placeId + '_' + day];
       if (marker && map) {
         map.flyTo(marker.getLatLng(), 15, { animate: true, duration: 0.7 });
         marker.openPopup();
       }
     };
 
-    window.updateMapData = function(data) {
-      renderMap(data);
-    };
+    // Web host (iframe) -> map messages
+    window.addEventListener('message', function(event) {
+      try {
+        var data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (data && data.type === 'FOCUS_STOP') {
+          window.focusStop(data.placeId, data.day);
+        }
+      } catch (e) {}
+    });
 
-    // Initial render
-    var initialData = ${initialPayload};
-    renderMap(initialData);
+    renderMap(${initialPayload});
   </script>
 </body>
 </html>`;
@@ -254,10 +227,10 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
       stops,
       places,
       city,
+      center,
       routeGeometry,
       isApproximateRoute = false,
       activeStopId,
-      currencySymbol = '₹',
       onSelectStop,
       style,
     },
@@ -265,76 +238,90 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
   ) => {
     const colors = useThemeColors();
     const webViewRef = useRef<WebView>(null);
+    const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
-    const htmlContent = useMemo(() => {
-      return buildLeafletHtml(
-        stops,
-        places,
-        city,
-        routeGeometry,
-        isApproximateRoute,
-        currencySymbol
+    const cityCenter = center ?? CITY_CENTERS[city] ?? DEFAULT_CENTER;
+    const centerLat = cityCenter.lat;
+    const centerLng = cityCenter.lng;
+
+    const htmlContent = useMemo(
+      () =>
+        buildLeafletHtml(
+          stops,
+          places,
+          { lat: centerLat, lng: centerLng },
+          routeGeometry,
+          isApproximateRoute
+        ),
+      [stops, places, centerLat, centerLng, routeGeometry, isApproximateRoute]
+    );
+
+    const sendFocus = (placeId: string, day: number) => {
+      if (Platform.OS === 'web') {
+        iframeRef.current?.contentWindow?.postMessage(
+          JSON.stringify({ type: 'FOCUS_STOP', placeId, day }),
+          '*'
+        );
+        return;
+      }
+      webViewRef.current?.injectJavaScript(
+        `window.focusStop && window.focusStop(${JSON.stringify(placeId)}, ${day}); true;`
       );
-    }, [stops, places, city, routeGeometry, isApproximateRoute, currencySymbol]);
+    };
 
-    useImperativeHandle(ref, () => ({
-      focusStop: (placeId: string, day: number) => {
-        const js = `window.focusStop && window.focusStop(${JSON.stringify(
-          placeId
-        )}, ${day}); true;`;
-        webViewRef.current?.injectJavaScript(js);
-      },
-    }));
+    useImperativeHandle(ref, () => ({ focusStop: sendFocus }));
 
     // Focus active stop if changed
     useEffect(() => {
-      if (activeStopId && stops.length > 0) {
-        const found = stops.find((s) => s.placeId === activeStopId);
-        if (found) {
-          const js = `window.focusStop && window.focusStop(${JSON.stringify(
-            found.placeId
-          )}, ${found.day}); true;`;
-          webViewRef.current?.injectJavaScript(js);
-        }
-      }
+      if (!activeStopId) return;
+      const found = stops.find((s) => s.placeId === activeStopId);
+      if (found) sendFocus(found.placeId, found.day);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeStopId, stops]);
 
-    const handleMessage = (event: WebViewMessageEvent) => {
-      try {
-        const data = JSON.parse(event.nativeEvent.data) as {
-          type?: string;
-          placeId?: string;
-          day?: number;
-        };
-
-        if (data.type === 'MARKER_TAP' && data.placeId && data.day !== undefined) {
-          onSelectStop?.(data.placeId, data.day);
-        }
-      } catch (e) {
-        // Ignore unparseable message
+    const handleData = (raw: unknown) => {
+      const data = parseMapMessage(raw);
+      if (data?.type === 'MARKER_TAP' && data.placeId && typeof data.day === 'number') {
+        onSelectStop?.(data.placeId, data.day);
       }
     };
 
-    // Web Platform Fallback / iFrame
+    // Web: listen for messages posted by the iframe
+    useEffect(() => {
+      if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+      const listener = (event: MessageEvent) => {
+        if (iframeRef.current && event.source === iframeRef.current.contentWindow) {
+          handleData(event.data);
+        }
+      };
+      window.addEventListener('message', listener);
+      return () => window.removeEventListener('message', listener);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [onSelectStop]);
+
     if (Platform.OS === 'web') {
       return (
         <View style={[styles.container, { backgroundColor: colors.background }, style]}>
           <iframe
+            ref={iframeRef}
             srcDoc={htmlContent}
-            style={{ width: '100%', height: '100%', border: 'none' } as unknown as React.CSSProperties}
-            title="Interactive Route Map"
+            style={{ width: '100%', height: '100%', border: 'none' }}
+            title="Interactive route map"
           />
         </View>
       );
     }
 
     return (
-      <View style={[styles.container, { backgroundColor: colors.background }, style]}>
+      <View
+        style={[styles.container, { backgroundColor: colors.background }, style]}
+        accessibilityLabel="Interactive route map"
+      >
         <WebView
           ref={webViewRef}
           originWhitelist={['*']}
           source={{ html: htmlContent }}
-          onMessage={handleMessage}
+          onMessage={(event: WebViewMessageEvent) => handleData(event.nativeEvent.data)}
           javaScriptEnabled
           domStorageEnabled
           scrollEnabled={false}

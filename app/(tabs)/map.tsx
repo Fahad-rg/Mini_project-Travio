@@ -43,6 +43,15 @@ export default function MapScreen() {
   const preferences = useTripStore((state) => state.preferences);
   const useRoadRoutes = useTripStore((state) => state.useRoadRoutes);
   const setRouteOverrides = useTripStore((state) => state.setRouteOverrides);
+  const routeOverrides = useTripStore((state) => state.routeOverrides);
+  const currentCity = useTripStore((state) => state.currentCity);
+  const mapCenter = useMemo(
+    () =>
+      currentCity && currentCity.lat && currentCity.lng
+        ? { lat: currentCity.lat, lng: currentCity.lng }
+        : undefined,
+    [currentCity]
+  );
 
   // Selected day: null = All Days, 1..N = specific day
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
@@ -56,7 +65,7 @@ export default function MapScreen() {
 
   const placesMap = useMemo(
     () => new Map<string, Place>(allPlaces.map((p) => [p.id, p])),
-    []
+    [allPlaces]
   );
 
   // Filter stops by selected day
@@ -139,8 +148,13 @@ export default function MapScreen() {
 
   // Compute live day summary for bottom sheet
   const daySummary = useMemo(() => {
-    return calculateTrip(allPlaces, visibleStops, preferences);
-  }, [visibleStops, preferences]);
+    return calculateTrip(
+      allPlaces,
+      visibleStops,
+      preferences,
+      useRoadRoutes ? routeOverrides : undefined
+    );
+  }, [allPlaces, visibleStops, preferences, useRoadRoutes, routeOverrides]);
 
   // Days list for filter chips (1..days)
   const dayTabs = useMemo(() => {
@@ -175,11 +189,11 @@ export default function MapScreen() {
         stops={visibleStops}
         places={allPlaces}
         city={preferences.city}
+        center={mapCenter}
         selectedDay={selectedDay}
         routeGeometry={routeGeometry}
         isApproximateRoute={isApproximateRoute}
         activeStopId={activeStopId}
-        currencySymbol="₹"
         onSelectStop={handleMarkerTap}
         style={StyleSheet.absoluteFill}
       />

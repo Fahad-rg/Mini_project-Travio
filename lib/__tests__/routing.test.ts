@@ -298,5 +298,60 @@ describe('Routing Engine (lib/routing.ts)', () => {
     expect(d2Result.totalDistanceKm).toBe(3);
     expect(d2Result.legs['d2_p1->d2_p2']).toBeDefined();
   });
+
+  test('caches results in memory keyed by coordinates (fetch called once)', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        code: 'Ok',
+        routes: [
+          {
+            distance: 2000,
+            duration: 300,
+            geometry: { type: 'LineString', coordinates: [[76.65, 12.3], [76.66, 12.31]] },
+          },
+        ],
+      }),
+    } as Response);
+    globalThis.fetch = fetchMock;
+
+    const coords: [number, number][] = [
+      [76.65, 12.3],
+      [76.66, 12.31],
+    ];
+    const first = await fetchRoute(coords, 'auto');
+    const second = await fetchRoute(coords, 'auto');
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(second).toEqual(first);
+    expect(first.distanceKm).toBe(2);
+    expect(first.durationMins).toBe(5);
+  });
+
+  test('falls back to approximate route when OSRM takes longer than 5 seconds', async () => {
+    jest.useFakeTimers();
+    try {
+      globalThis.fetch = jest.fn(
+        (_url: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          })
+      ) as typeof fetch;
+
+      const coords: [number, number][] = [
+        [76.6552, 12.3051],
+        [76.6703, 12.2753],
+      ];
+      const pending = fetchRoute(coords, 'auto');
+      jest.advanceTimersByTime(5001);
+      const res = await pending;
+
+      expect(res.isApproximate).toBe(true);
+      expect(res.distanceKm).toBeGreaterThan(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
+
 
