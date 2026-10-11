@@ -26,24 +26,24 @@ import {
   getDayColor,
   useThemeColors,
 } from '@/constants/theme';
-import placesData from '@/data/places.json';
 import { triggerHaptic } from '@/lib/haptics';
+import { useCurrentPlaces } from '@/lib/hooks';
 import { fetchTripDayRoutes } from '@/lib/routing';
-import { calculateTrip, formatDurationMins } from '@/lib/tripCalc';
+import { calculateTrip, formatDurationMins, getCurrencySymbol } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 import { LegOverride, Place, RouteOverrides, Stop } from '@/types';
-
-const allPlaces = placesData as Place[];
 
 export default function MapScreen() {
   const router = useRouter();
   const colors = useThemeColors();
   const mapRef = useRef<TripMapRef>(null);
+  const allPlaces = useCurrentPlaces();
 
   const stops = useTripStore((state) => state.stops);
   const preferences = useTripStore((state) => state.preferences);
   const useRoadRoutes = useTripStore((state) => state.useRoadRoutes);
   const setRouteOverrides = useTripStore((state) => state.setRouteOverrides);
+  const currencySymbol = getCurrencySymbol(preferences.currency);
 
   // Selected day: null = All Days, 1..N = specific day
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
@@ -180,6 +180,7 @@ export default function MapScreen() {
         routeGeometry={routeGeometry}
         isApproximateRoute={isApproximateRoute}
         activeStopId={activeStopId}
+        currencySymbol={currencySymbol}
         onSelectStop={handleMarkerTap}
         style={StyleSheet.absoluteFill}
       />

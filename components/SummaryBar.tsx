@@ -13,7 +13,7 @@ import {
   useThemeColors,
 } from '@/constants/theme';
 import { useTripSummary } from '@/lib/hooks';
-import { formatDurationMins, getBudgetStatus } from '@/lib/tripCalc';
+import { formatDurationMins, getBudgetStatus, getCurrencySymbol } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 
 export function SummaryBar() {
@@ -40,6 +40,7 @@ export function SummaryBar() {
 
   // Budget spent ratio
   const spentRatio = preferences.budget > 0 ? summary.totalCost / preferences.budget : 0;
+  const currencySymbol = getCurrencySymbol(preferences.currency);
 
   const handlePress = () => {
     router.push('/(tabs)/summary');
@@ -58,7 +59,7 @@ export function SummaryBar() {
       onPress={handlePress}
       activeOpacity={0.88}
       accessibilityRole="button"
-      accessibilityLabel={`Trip Summary: ${summary.placeCount} places, Total cost ₹${summary.totalCost}, Remaining budget ₹${summary.remainingBudget}. Tap to view summary.`}
+      accessibilityLabel={`Trip Summary: ${summary.placeCount} places, Total cost ${currencySymbol}${summary.totalCost}, Remaining budget ${currencySymbol}${summary.remainingBudget}. Tap to view summary.`}
     >
       {/* Top Stats Line */}
       <View style={styles.topRow}>
@@ -104,7 +105,7 @@ export function SummaryBar() {
             TOTAL COST
           </Text>
           <Text style={[Typography.title3, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
-            ₹{summary.totalCost}
+            {currencySymbol}{summary.totalCost}
           </Text>
         </View>
 
@@ -115,7 +116,7 @@ export function SummaryBar() {
             REMAINING
           </Text>
           <Text style={[Typography.title3, { color: statusColor, fontFamily: FontFamily.bold }]}>
-            ₹{summary.remainingBudget}
+            {currencySymbol}{summary.remainingBudget}
           </Text>
         </View>
 

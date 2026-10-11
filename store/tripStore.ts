@@ -3,10 +3,13 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { DEFAULT_FOOD_PER_DAY } from '@/constants/config';
-import { Preferences, RouteOverrides, Stop, Trip } from '@/types';
+import { bundledMysuruPlaces, MYSURU_CITY } from '@/lib/data/placesRepository';
+import { City, Place, Preferences, RouteOverrides, Stop, Trip } from '@/types';
 
 export const initialPreferences: Preferences = {
   city: 'Mysuru',
+  cityId: 'mysuru-karnataka-in',
+  currency: 'INR',
   budget: 3000,
   days: 1,
   interests: ['historical', 'nature', 'religious'],
@@ -40,12 +43,16 @@ export interface TripState {
   hasConfiguredPreferences: boolean;
   useRoadRoutes: boolean;
   routeOverrides?: RouteOverrides;
+  places: Place[];
+  currentCity: City | null;
 
   // Actions
   setPreferences: (partial: Partial<Preferences>) => void;
   setHasConfiguredPreferences: (configured: boolean) => void;
   setUseRoadRoutes: (enabled: boolean) => void;
   setRouteOverrides: (overrides: RouteOverrides | undefined) => void;
+  setPlaces: (places: Place[]) => void;
+  setCurrentCity: (city: City | null) => void;
   addStop: (placeId: string, day?: number) => void;
   removeStop: (placeId: string, day: number) => void;
   reorderStops: (day: number, reorderedDayStops: Stop[]) => void;
@@ -73,6 +80,8 @@ export const useTripStore = create<TripState>()(
       hasConfiguredPreferences: false,
       useRoadRoutes: true,
       routeOverrides: undefined,
+      places: bundledMysuruPlaces,
+      currentCity: MYSURU_CITY,
 
       setPreferences: (partial) => {
         set((state) => ({
@@ -90,6 +99,14 @@ export const useTripStore = create<TripState>()(
 
       setRouteOverrides: (overrides) => {
         set({ routeOverrides: overrides });
+      },
+
+      setPlaces: (places) => {
+        set({ places });
+      },
+
+      setCurrentCity: (currentCity) => {
+        set({ currentCity });
       },
 
       addStop: (placeId, day = 1) => {
@@ -272,6 +289,8 @@ export const useTripStore = create<TripState>()(
         stops: state.stops,
         savedTrips: state.savedTrips,
         hasConfiguredPreferences: state.hasConfiguredPreferences,
+        places: state.places,
+        currentCity: state.currentCity,
       }),
     }
   )

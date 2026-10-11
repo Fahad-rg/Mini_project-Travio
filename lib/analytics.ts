@@ -1,4 +1,5 @@
 import { getDayColor } from '@/constants/theme';
+import { getCurrencySymbol } from '@/lib/tripCalc';
 import { Category, Place, Stop, TripSummary } from '@/types';
 
 export const CATEGORY_COLORS: Record<string, string> = {
@@ -124,9 +125,11 @@ export function getFeeVsPopularityScatter(
  * Computes Cost Breakdown formatted for PieChart/Donut display.
  */
 export function getCostBreakdownDonut(
-  tripSummary: TripSummary
+  tripSummary: TripSummary,
+  currency?: string
 ): CostDonutItem[] {
   const { totalCost, entryCost, travelCost, foodCost } = tripSummary;
+  const symbol = getCurrencySymbol(currency);
 
   if (totalCost <= 0) {
     return [
@@ -135,7 +138,7 @@ export function getCostBreakdownDonut(
         color: '#E2E8F0',
         label: 'No expenses yet',
         percentage: 100,
-        text: '₹0',
+        text: `${symbol}0`,
       },
     ];
   }
@@ -148,7 +151,7 @@ export function getCostBreakdownDonut(
       color: '#0F766E', // Teal
       label: 'Entry Tickets',
       percentage: Math.round((entryCost / totalCost) * 100),
-      text: `₹${entryCost}`,
+      text: `${symbol}${entryCost}`,
     });
   }
 
@@ -158,7 +161,7 @@ export function getCostBreakdownDonut(
       color: '#2563EB', // Blue
       label: 'Travel',
       percentage: Math.round((travelCost / totalCost) * 100),
-      text: `₹${travelCost}`,
+      text: `${symbol}${travelCost}`,
     });
   }
 
@@ -168,7 +171,7 @@ export function getCostBreakdownDonut(
       color: '#D97706', // Amber
       label: 'Food Allowance',
       percentage: Math.round((foodCost / totalCost) * 100),
-      text: `₹${foodCost}`,
+      text: `${symbol}${foodCost}`,
     });
   }
 

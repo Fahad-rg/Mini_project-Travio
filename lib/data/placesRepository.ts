@@ -1,0 +1,532 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+
+import placesData from '@/data/places.json';
+import { City, Place, PlaceReport } from '@/types';
+
+export const CACHED_CITIES_KEY = '@travio/cached_cities';
+export const CACHED_PLACES_PREFIX = '@travio/cached_places_';
+export const RECENT_CITIES_KEY = '@travio/recent_cities';
+
+export const MYSURU_CITY: City = {
+  id: 'mysuru-karnataka-in',
+  slug: 'mysuru',
+  name: 'Mysuru',
+  region: 'Karnataka',
+  country: 'India',
+  lat: 12.2958,
+  lng: 76.6394,
+  currency: 'INR',
+  status: 'ready',
+  source: 'verified',
+  searchCount: 999,
+};
+
+export const bundledMysuruPlaces: Place[] = (placesData as Place[]).map((p) => ({
+  ...p,
+  cityId: 'mysuru-karnataka-in',
+  city: 'Mysuru',
+  source: 'verified',
+  confidence: 1.0,
+  needsVerification: false,
+}));
+
+export interface ResolveResult {
+  status: 'ready' | 'generating' | 'not_found' | 'rate_limited' | 'failed';
+  city?: City;
+  cityId?: string;
+  slug?: string;
+  name?: string;
+  estimatedSeconds?: number;
+  error?: string;
+}
+
+export interface PlacesRepository {
+  getCityBySlug(slug: string): Promise<City | null>;
+  getCityById(id: string): Promise<City | null>;
+  getPlaces(cityId: string): Promise<Place[]>;
+  resolveDestination(query: string): Promise<ResolveResult>;
+  getPopularCities(): Promise<City[]>;
+  getCachedCities(): Promise<City[]>;
+  getRecentCities(): Promise<City[]>;
+  addRecentCity(city: City): Promise<void>;
+  pollCityReady(cityIdOrSlug: string, maxSeconds?: number): Promise<City | null>;
+  submitPlaceReport(report: PlaceReport): Promise<{ success: boolean; error?: string }>;
+}
+
+export function mapDbCity(row: Record<string, unknown>): City {
+  return {
+    id: String(row.id ?? ''),
+    slug: String(row.slug ?? ''),
+    name: String(row.name ?? ''),
+    region: row.region ? String(row.region) : undefined,
+    country: String(row.country ?? 'India'),
+    lat: Number(row.lat ?? 0),
+    lng: Number(row.lng ?? 0),
+    currency: String(row.currency ?? 'INR'),
+    status: (row.status as City['status']) ?? 'ready',
+    source: (row.source as City['source']) ?? 'ai',
+    generatedAt: row.generated_at ? String(row.generated_at) : undefined,
+    lastRefreshedAt: row.last_refreshed_at ? String(row.last_refreshed_at) : undefined,
+    searchCount: typeof row.search_count === 'number' ? row.search_count : 0,
+    errorMessage: row.error_message ? String(row.error_message) : undefined,
+  };
+}
+
+export function mapDbPlace(row: Record<string, unknown>, cityName?: string): Place {
+  return {
+    id: String(row.id ?? ''),
+    name: String(row.name ?? ''),
+    city: cityName ?? '',
+    cityId: row.city_id ? String(row.city_id) : undefined,
+    category: (row.category as Place['category']) ?? 'historical',
+    lat: Number(row.lat ?? 0),
+    lng: Number(row.lng ?? 0),
+    description: String(row.description ?? ''),
+    entryFee: Number(row.entry_fee ?? 0),
+    avgVisitMins: Number(row.avg_visit_mins ?? 60),
+    openTime: String(row.open_time ?? '09:00'),
+    closeTime: String(row.close_time ?? '18:00'),
+    closedDays: Array.isArray(row.closed_days)
+      ? (row.closed_days as number[])
+      : undefined,
+    seasonalNote: row.seasonal_note ? String(row.seasonal_note) : undefined,
+    popularity: Number(row.popularity ?? 3),
+    rating: Number(row.rating ?? 4.0),
+    imageUrl: row.image_url ? String(row.image_url) : undefined,
+    source: (row.source as Place['source']) ?? 'verified',
+    confidence:
+      row.confidence !== null && row.confidence !== undefined
+        ? Number(row.confidence)
+        : undefined,
+    needsVerification: Boolean(row.needs_verification),
+  };
+}
+
+/**
+ * Creates a PlacesRepository instance.
+ * If supabaseClient is null or not provided, operates completely in local/offline mode.
+ */
+export function createPlacesRepository(supabaseClient?: SupabaseClient | null): PlacesRepository {
+  const getCachedCities = async (): Promise<City[]> => {
+    try {
+      const raw = await AsyncStorage.getItem(CACHED_CITIES_KEY);
+      if (!raw) return [MYSURU_CITY];
+      const parsed = JSON.parse(raw) as City[];
+      if (!Array.isArray(parsed)) return [MYSURU_CITY];
+      const hasMysuru = parsed.some((c) => c.slug === 'mysuru' || c.id === MYSURU_CITY.id);
+      return hasMysuru ? parsed : [MYSURU_CITY, ...parsed];
+    } catch {
+      return [MYSURU_CITY];
+    }
+  };
+
+  const saveCachedCity = async (city: City): Promise<void> => {
+    try {
+      const current = await getCachedCities();
+      const updated = [city, ...current.filter((c) => c.id !== city.id && c.slug !== city.slug)];
+      await AsyncStorage.setItem(CACHED_CITIES_KEY, JSON.stringify(updated));
+    } catch {
+      // Non-fatal cache failure
+    }
+  };
+
+  const getCachedPlaces = async (cityId: string): Promise<Place[] | null> => {
+    try {
+      const raw = await AsyncStorage.getItem(`${CACHED_PLACES_PREFIX}${cityId}`);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Place[];
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const saveCachedPlaces = async (cityId: string, places: Place[]): Promise<void> => {
+    try {
+      await AsyncStorage.setItem(
+        `${CACHED_PLACES_PREFIX}${cityId}`,
+        JSON.stringify(places)
+      );
+    } catch {
+      // Non-fatal cache failure
+    }
+  };
+
+  const getRecentCities = async (): Promise<City[]> => {
+    try {
+      const raw = await AsyncStorage.getItem(RECENT_CITIES_KEY);
+      if (!raw) return [MYSURU_CITY];
+      const parsed = JSON.parse(raw) as City[];
+      if (!Array.isArray(parsed) || parsed.length === 0) return [MYSURU_CITY];
+      return parsed;
+    } catch {
+      return [MYSURU_CITY];
+    }
+  };
+
+  const addRecentCity = async (city: City): Promise<void> => {
+    try {
+      const current = await getRecentCities();
+      const filtered = current.filter((c) => c.id !== city.id && c.slug !== city.slug);
+      const updated = [city, ...filtered].slice(0, 8);
+      await AsyncStorage.setItem(RECENT_CITIES_KEY, JSON.stringify(updated));
+    } catch {
+      // Non-fatal cache failure
+    }
+  };
+
+  const getCityById = async (id: string): Promise<City | null> => {
+    if (id === MYSURU_CITY.id || id === 'mysuru') {
+      return MYSURU_CITY;
+    }
+
+    // Try Supabase first if online
+    if (supabaseClient) {
+      try {
+        const { data, error } = await supabaseClient
+          .from('cities')
+          .select('*')
+          .eq('id', id)
+          .maybeSingle();
+
+        if (data && !error) {
+          const city = mapDbCity(data);
+          await saveCachedCity(city);
+          return city;
+        }
+      } catch {
+        // Fallback to cache
+      }
+    }
+
+    // Search cache
+    const cached = await getCachedCities();
+    return cached.find((c) => c.id === id) ?? null;
+  };
+
+  const getCityBySlug = async (slug: string): Promise<City | null> => {
+    const cleanSlug = slug.toLowerCase().trim();
+    if (cleanSlug === 'mysuru' || cleanSlug === 'mysore') {
+      return MYSURU_CITY;
+    }
+
+    // Try Supabase first if available
+    if (supabaseClient) {
+      try {
+        const { data, error } = await supabaseClient
+          .from('cities')
+          .select('*')
+          .eq('slug', cleanSlug)
+          .maybeSingle();
+
+        if (data && !error) {
+          const city = mapDbCity(data);
+          await saveCachedCity(city);
+          return city;
+        }
+      } catch {
+        // Fallback to cache
+      }
+    }
+
+    // Search cache
+    const cached = await getCachedCities();
+    return cached.find((c) => c.slug === cleanSlug) ?? null;
+  };
+
+  const getPlaces = async (cityId: string): Promise<Place[]> => {
+    // If Mysuru, check bundled first if network fails or offline
+    const isMysuru = cityId === MYSURU_CITY.id || cityId === 'mysuru';
+
+    // Try Supabase if available
+    if (supabaseClient) {
+      try {
+        const { data, error } = await supabaseClient
+          .from('places')
+          .select('*')
+          .eq('city_id', cityId)
+          .order('popularity', { ascending: false });
+
+        if (data && !error && data.length > 0) {
+          // Get city name for place objects
+          const cityObj = await getCityById(cityId);
+          const mapped = data.map((row) => mapDbPlace(row, cityObj?.name ?? ''));
+          await saveCachedPlaces(cityId, mapped);
+          return mapped;
+        }
+      } catch {
+        // Supabase error / offline - fallback to cache/local below
+      }
+    }
+
+    // Check AsyncStorage cache
+    const cachedPlaces = await getCachedPlaces(cityId);
+    if (cachedPlaces && cachedPlaces.length > 0) {
+      return cachedPlaces;
+    }
+
+    // Fallback for Mysuru
+    if (isMysuru) {
+      await saveCachedPlaces(MYSURU_CITY.id, bundledMysuruPlaces);
+      return bundledMysuruPlaces;
+    }
+
+    return [];
+  };
+
+  const resolveDestination = async (query: string): Promise<ResolveResult> => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      return { status: 'not_found', error: 'Please enter a destination name' };
+    }
+
+    const lower = trimmed.toLowerCase();
+
+    // Check Mysuru instant alias
+    if (lower === 'mysuru' || lower === 'mysore') {
+      await addRecentCity(MYSURU_CITY);
+      await saveCachedCity(MYSURU_CITY);
+      return {
+        status: 'ready',
+        city: MYSURU_CITY,
+        cityId: MYSURU_CITY.id,
+        slug: MYSURU_CITY.slug,
+        name: MYSURU_CITY.name,
+      };
+    }
+
+    // If Supabase client is available, invoke edge function
+    if (supabaseClient) {
+      try {
+        const { data, error } = await supabaseClient.functions.invoke(
+          'resolve-destination',
+          {
+            body: { query: trimmed },
+          }
+        );
+
+        if (error) {
+          throw error;
+        }
+
+        if (data) {
+          if (data.status === 'ready') {
+            let city: City | null = null;
+            if (data.cityId) {
+              city = await getCityById(data.cityId);
+            }
+            if (!city && data.slug) {
+              city = await getCityBySlug(data.slug);
+            }
+
+            if (!city) {
+              city = {
+                id: data.cityId || `city-${data.slug}`,
+                slug: data.slug || lower,
+                name: data.name || trimmed,
+                country: 'India',
+                currency: 'INR',
+                status: 'ready',
+                source: 'ai',
+                lat: 0,
+                lng: 0,
+              };
+            }
+
+            await saveCachedCity(city);
+            await addRecentCity(city);
+
+            return {
+              status: 'ready',
+              city,
+              cityId: city.id,
+              slug: city.slug,
+              name: city.name,
+            };
+          }
+
+          if (data.status === 'generating') {
+            return {
+              status: 'generating',
+              cityId: data.cityId,
+              slug: data.slug,
+              name: data.name ?? trimmed,
+              estimatedSeconds: data.estimated_seconds ?? 20,
+            };
+          }
+
+          if (data.status === 'rate_limited') {
+            return {
+              status: 'rate_limited',
+              error:
+                data.message ??
+                'Daily generation limit reached. Please try again tomorrow.',
+            };
+          }
+
+          if (data.status === 'not_found') {
+            return {
+              status: 'not_found',
+              error: "We couldn't find that place, check the spelling",
+            };
+          }
+
+          if (data.status === 'error' || data.status === 'failed') {
+            return {
+              status: 'failed',
+              error: data.error ?? 'Failed to build destination. Please try again.',
+            };
+          }
+        }
+      } catch (err: unknown) {
+        // If edge function/network throws, fallback to local/cached check
+        console.warn('Supabase resolveDestination failed, checking offline cache:', err);
+      }
+    }
+
+    // Offline / Fallback resolution: search cached cities
+    const cachedCities = await getCachedCities();
+    const matched = cachedCities.find(
+      (c) =>
+        c.name.toLowerCase().includes(lower) ||
+        c.slug.toLowerCase().includes(lower) ||
+        lower.includes(c.name.toLowerCase())
+    );
+
+    if (matched) {
+      await addRecentCity(matched);
+      return {
+        status: 'ready',
+        city: matched,
+        cityId: matched.id,
+        slug: matched.slug,
+        name: matched.name,
+      };
+    }
+
+    return {
+      status: 'not_found',
+      error: "We couldn't find that place, check the spelling",
+    };
+  };
+
+  const pollCityReady = async (
+    cityIdOrSlug: string,
+    maxSeconds = 90
+  ): Promise<City | null> => {
+    const startTime = Date.now();
+    const maxMs = maxSeconds * 1000;
+
+    while (Date.now() - startTime < maxMs) {
+      await new Promise((res) => setTimeout(res, 3000));
+
+      const city =
+        (await getCityById(cityIdOrSlug)) ?? (await getCityBySlug(cityIdOrSlug));
+
+      if (city) {
+        if (city.status === 'ready') {
+          await saveCachedCity(city);
+          await addRecentCity(city);
+          return city;
+        }
+        if (city.status === 'failed') {
+          return null;
+        }
+      }
+    }
+
+    return null;
+  };
+
+  const getPopularCities = async (): Promise<City[]> => {
+    if (supabaseClient) {
+      try {
+        const { data, error } = await supabaseClient
+          .from('cities')
+          .select('*')
+          .eq('status', 'ready')
+          .order('search_count', { ascending: false })
+          .limit(8);
+
+        if (data && !error && data.length > 0) {
+          const cities = data.map(mapDbCity);
+          // Ensure Mysuru is included and verified
+          const withoutMysuru = cities.filter(
+            (c) => c.slug !== 'mysuru' && c.id !== MYSURU_CITY.id
+          );
+          const result = [MYSURU_CITY, ...withoutMysuru];
+          for (const c of result) {
+            await saveCachedCity(c);
+          }
+          return result;
+        }
+      } catch {
+        // Fallback to cache
+      }
+    }
+
+    return getCachedCities();
+  };
+
+  const submitPlaceReport = async (
+    report: PlaceReport
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (supabaseClient) {
+      try {
+        const { error } = await supabaseClient.from('place_reports').insert({
+          place_id: report.placeId,
+          field: report.field,
+          note: report.note,
+        });
+
+        if (error) {
+          return { success: false, error: error.message };
+        }
+        return { success: true };
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { success: false, error: msg };
+      }
+    }
+
+    // Local / offline mode: accept report gracefully
+    return { success: true };
+  };
+
+  return {
+    getCityBySlug,
+    getCityById,
+    getPlaces,
+    resolveDestination,
+    getPopularCities,
+    getCachedCities,
+    getRecentCities,
+    addRecentCity,
+    pollCityReady,
+    submitPlaceReport,
+  };
+}
+
+// Default Supabase Client initialization
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
+
+let defaultSupabaseClient: SupabaseClient | null = null;
+if (supabaseUrl && supabaseAnonKey && supabaseUrl.startsWith('http')) {
+  try {
+    defaultSupabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        storage: AsyncStorage,
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    });
+  } catch (err) {
+    console.warn('Failed to initialize Supabase client:', err);
+  }
+}
+
+export const placesRepository = createPlacesRepository(defaultSupabaseClient);
+export default placesRepository;

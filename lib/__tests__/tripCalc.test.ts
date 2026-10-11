@@ -1,5 +1,5 @@
 import placesData from '@/data/places.json';
-import { calculateTrip } from '@/lib/tripCalc';
+import { calculateTrip, formatCurrency, getCurrencySymbol } from '@/lib/tripCalc';
 import { Place, Preferences, Stop } from '@/types';
 
 const places = placesData as Place[];
@@ -231,5 +231,68 @@ describe('Trip Calculator Engine (lib/tripCalc.ts)', () => {
     expect(summary.totalKm).toBe(10);
     expect(summary.travelCost).toBe(200); // 10 km * 20
     expect(summary.foodCost).toBe(500);
+  });
+
+  test('warning: CLOSED_ON_DAY is triggered when stop falls on closed day', () => {
+    // Railway Museum is typically closed on Mondays (1)
+    const customPlaces: Place[] = [
+      ...places,
+      {
+        id: 'test-museum',
+        name: 'Test Museum',
+        city: 'Mysuru',
+        category: 'museum',
+        lat: 12.31,
+        lng: 76.65,
+        description: 'Test place',
+        entryFee: 50,
+        avgVisitMins: 60,
+        openTime: '10:00',
+        closeTime: '17:00',
+        closedDays: [1], // Closed on Monday
+        popularity: 4,
+        rating: 4.5,
+      },
+    ];
+
+    // 2026-10-12 is a Monday (1)
+    const mondayPrefs: Preferences = {
+      ...basePreferences,
+      startDate: '2026-10-12',
+    };
+
+    const stops: Stop[] = [
+      { placeId: 'test-museum', day: 1, order: 0 },
+    ];
+
+    const summary = calculateTrip(customPlaces, stops, mondayPrefs);
+    const closedWarn = summary.warnings.find((w) => w.type === 'CLOSED_ON_DAY');
+
+    expect(closedWarn).toBeDefined();
+    expect(closedWarn?.message).toContain('Test Museum is usually closed on Monday (Day 1)');
+    expect(closedWarn?.placeId).toBe('test-museum');
+    expect(closedWarn?.day).toBe(1);
+
+    // Now test a Tuesday (2026-10-13) - should NOT trigger closed warning
+    const tuesdayPrefs: Preferences = {
+      ...basePreferences,
+      startDate: '2026-10-13',
+    };
+    const tuesdaySummary = calculateTrip(customPlaces, stops, tuesdayPrefs);
+    const noClosedWarn = tuesdaySummary.warnings.find((w) => w.type === 'CLOSED_ON_DAY');
+    expect(noClosedWarn).toBeUndefined();
+  });
+
+  test('currency helpers format symbols and amounts correctly', () => {
+    expect(getCurrencySymbol('INR')).toBe('₹');
+    expect(getCurrencySymbol('USD')).toBe('$');
+    expect(getCurrencySymbol('EUR')).toBe('€');
+    expect(getCurrencySymbol('GBP')).toBe('£');
+    expect(getCurrencySymbol('JPY')).toBe('¥');
+    expect(getCurrencySymbol(undefined)).toBe('₹');
+
+    expect(formatCurrency(1500, 'INR')).toBe('₹1,500');
+    expect(formatCurrency(250.7, 'USD')).toBe('$251');
+    expect(formatCurrency(45, 'EUR')).toBe('€45');
   });
 });

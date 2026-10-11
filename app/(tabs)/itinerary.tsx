@@ -24,12 +24,12 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { WarningBanner } from '@/components/WarningBanner';
 import { WeatherChip } from '@/components/WeatherChip';
 import { Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
-import placesData from '@/data/places.json';
 import { roadKm, travelMins } from '@/lib/distance';
 import { triggerHaptic } from '@/lib/haptics';
-import { useTripSummary } from '@/lib/hooks';
+import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
 import { nearestNeighbourOrder } from '@/lib/optimize';
 import { generateSuggestions } from '@/lib/suggestions';
+import { getCurrencySymbol } from '@/lib/tripCalc';
 import { fetchCityWeather } from '@/lib/weather';
 import { useTripStore } from '@/store/tripStore';
 import {
@@ -40,16 +40,19 @@ import {
   TripSuggestion,
 } from '@/types';
 
-const allPlaces = placesData as Place[];
-const placesMap = new Map<string, Place>(allPlaces.map((p) => [p.id, p]));
-
 export default function ItineraryScreen() {
   const router = useRouter();
   const colors = useThemeColors();
   const summary = useTripSummary();
+  const allPlaces = useCurrentPlaces();
+  const placesMap = useMemo(
+    () => new Map<string, Place>(allPlaces.map((p) => [p.id, p])),
+    [allPlaces]
+  );
 
   const stops = useTripStore((state) => state.stops);
   const preferences = useTripStore((state) => state.preferences);
+  const currencySymbol = getCurrencySymbol(preferences.currency);
   const addStop = useTripStore((state) => state.addStop);
   const reorderStops = useTripStore((state) => state.reorderStops);
   const removeStop = useTripStore((state) => state.removeStop);
@@ -274,7 +277,7 @@ export default function ItineraryScreen() {
                   setActiveDay(d);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`View Day ${d}, ${dayStopCount} stops, ₹${daySummaryItem?.cost ?? 0}`}
+                accessibilityLabel={`View Day ${d}, ${dayStopCount} stops, ${currencySymbol}${daySummaryItem?.cost ?? 0}`}
               >
                 <View style={styles.dayTabContent}>
                   <View style={styles.dayTabMainRow}>
@@ -318,7 +321,7 @@ export default function ItineraryScreen() {
                         },
                       ]}
                     >
-                      ₹{daySummaryItem?.cost ?? 0} • {dayHours}h
+                      {currencySymbol}{daySummaryItem?.cost ?? 0} • {dayHours}h
                     </Text>
                   )}
                 </View>

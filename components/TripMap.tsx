@@ -18,6 +18,7 @@ export interface TripMapProps {
   routeGeometry: [number, number][]; // [lat, lng] points for polyline
   isApproximateRoute?: boolean;
   activeStopId?: string | null;
+  currencySymbol?: string;
   onSelectStop?: (placeId: string, day: number) => void;
   style?: ViewStyle;
 }
@@ -30,7 +31,8 @@ function buildLeafletHtml(
   places: Place[],
   city: string,
   routeGeometry: [number, number][],
-  isApproximateRoute: boolean
+  isApproximateRoute: boolean,
+  currencySymbol: string = '₹'
 ): string {
   const placesMap = new Map<string, Place>(places.map((p) => [p.id, p]));
   const cityCenter = CITY_CENTERS[city] ?? { lat: 12.3051, lng: 76.6552 };
@@ -55,6 +57,7 @@ function buildLeafletHtml(
 
   const initialPayload = JSON.stringify({
     cityCenter,
+    currencySymbol,
     markers: markerData,
     route: routeGeometry,
     isApproximate: isApproximateRoute,
@@ -180,9 +183,10 @@ function buildLeafletHtml(
 
           var marker = L.marker([m.lat, m.lng], { icon: customIcon });
 
+          var symbol = data.currencySymbol || '₹';
           var popupContent = '<div class="popup-title">' + m.name + '</div>' +
             '<div class="popup-sub">Day ' + m.day + ' • Stop ' + (m.order + 1) + '</div>' +
-            '<div class="popup-meta">' + (m.fee > 0 ? '₹' + m.fee : 'Free') + ' • ' + m.durationMins + ' mins</div>';
+            '<div class="popup-meta">' + (m.fee > 0 ? symbol + m.fee : 'Free') + ' • ' + m.durationMins + ' mins</div>';
 
           marker.bindPopup(popupContent);
 
@@ -253,6 +257,7 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
       routeGeometry,
       isApproximateRoute = false,
       activeStopId,
+      currencySymbol = '₹',
       onSelectStop,
       style,
     },
@@ -267,9 +272,10 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
         places,
         city,
         routeGeometry,
-        isApproximateRoute
+        isApproximateRoute,
+        currencySymbol
       );
-    }, [stops, places, city, routeGeometry, isApproximateRoute]);
+    }, [stops, places, city, routeGeometry, isApproximateRoute, currencySymbol]);
 
     useImperativeHandle(ref, () => ({
       focusStop: (placeId: string, day: number) => {

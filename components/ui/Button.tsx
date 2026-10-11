@@ -12,11 +12,12 @@ import {
 
 import { FontFamily, Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps {
-  title: string;
+  title?: string;
+  label?: string;
   onPress: () => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -32,6 +33,7 @@ export interface ButtonProps {
 
 export function Button({
   title,
+  label,
   onPress,
   variant = 'primary',
   size = 'md',
@@ -45,6 +47,7 @@ export function Button({
   accessibilityHint,
 }: ButtonProps) {
   const colors = useThemeColors();
+  const displayTitle = title ?? label ?? '';
 
   // Variant styling
   let containerBg = colors.primary;
@@ -52,7 +55,7 @@ export function Button({
   let borderColor = 'transparent';
   let borderWidth = 0;
 
-  if (variant === 'secondary') {
+  if (variant === 'secondary' || variant === 'outline') {
     containerBg = colors.surface;
     textColor = colors.primary;
     borderColor = colors.border;
@@ -110,7 +113,7 @@ export function Button({
       disabled={disabled || loading}
       activeOpacity={0.8}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel || title}
+      accessibilityLabel={accessibilityLabel || displayTitle}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: disabled || loading }}
       style={[
@@ -145,7 +148,7 @@ export function Button({
               textStyle,
             ]}
           >
-            {title}
+            {displayTitle}
           </Text>
           {renderedIcon && iconPosition === 'right' ? (
             <View style={styles.iconRight}>{renderedIcon}</View>

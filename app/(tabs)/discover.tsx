@@ -24,12 +24,10 @@ import {
   Typography,
   useThemeColors,
 } from '@/constants/theme';
-import placesData from '@/data/places.json';
+import { useCurrentPlaces } from '@/lib/hooks';
 import { rankPlaces, SortOption, sortRankedPlaces } from '@/lib/scoring';
 import { useTripStore } from '@/store/tripStore';
 import { Category, Place, ScoredPlace } from '@/types';
-
-const allPlaces = placesData as Place[];
 
 const CATEGORIES: { id: Category | 'all'; label: string; icon: string }[] = [
   { id: 'all', label: 'All', icon: '✨' },
@@ -56,6 +54,7 @@ export default function DiscoverScreen() {
   const stops = useTripStore((state) => state.stops);
   const addStop = useTripStore((state) => state.addStop);
   const removeStop = useTripStore((state) => state.removeStop);
+  const allPlaces = useCurrentPlaces();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<Category | 'all'>('all');
@@ -99,7 +98,7 @@ export default function DiscoverScreen() {
         : undefined;
 
     return sortRankedPlaces(categorized, sortBy, refPoint);
-  }, [preferences, searchQuery, selectedCategory, sortBy]);
+  }, [allPlaces, preferences, searchQuery, selectedCategory, sortBy]);
 
   const handleToggleAdd = (placeId: string) => {
     const isAdded = stops.some((s) => s.placeId === placeId);

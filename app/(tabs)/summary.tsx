@@ -24,15 +24,11 @@ import {
   Typography,
   useThemeColors,
 } from '@/constants/theme';
-import placesData from '@/data/places.json';
 import { triggerHaptic } from '@/lib/haptics';
-import { useTripSummary } from '@/lib/hooks';
-import { formatDurationMins, getBudgetStatus } from '@/lib/tripCalc';
+import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
+import { formatDurationMins, getBudgetStatus, getCurrencySymbol } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 import { Place } from '@/types';
-
-const allPlaces = placesData as Place[];
-const placesMap = new Map<string, Place>(allPlaces.map((p) => [p.id, p]));
 
 export default function SummaryScreen() {
   const router = useRouter();
@@ -42,6 +38,13 @@ export default function SummaryScreen() {
   const stops = useTripStore((state) => state.stops);
   const saveTrip = useTripStore((state) => state.saveTrip);
   const clearTrip = useTripStore((state) => state.clearTrip);
+  const currentPlaces = useCurrentPlaces();
+
+  const placesMap = React.useMemo(
+    () => new Map<string, Place>(currentPlaces.map((p) => [p.id, p])),
+    [currentPlaces]
+  );
+  const currencySymbol = getCurrencySymbol(preferences.currency);
 
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [showNewTripConfirm, setShowNewTripConfirm] = useState(false);
@@ -94,7 +97,7 @@ export default function SummaryScreen() {
     triggerHaptic('light');
 
     let message = `🏛️ ${preferences.days}-Day ${preferences.city} Trip Itinerary\n`;
-    message += `💰 Budget: ₹${preferences.budget} | Total Cost: ₹${summary.totalCost} | Remaining: ₹${summary.remainingBudget}\n`;
+    message += `💰 Budget: ${currencySymbol}${preferences.budget} | Total Cost: ${currencySymbol}${summary.totalCost} | Remaining: ${currencySymbol}${summary.remainingBudget}\n`;
     message += `📍 Stops: ${summary.placeCount} places | Distance: ${summary.totalKm} km | Time: ${formatDurationMins(summary.totalMins)}\n\n`;
 
     summary.perDay.forEach((dayPlan) => {
@@ -105,7 +108,7 @@ export default function SummaryScreen() {
         dayPlan.stops.forEach((s, idx) => {
           const place = placesMap.get(s.placeId);
           const name = place ? place.name : s.placeId;
-          const fee = place ? (place.entryFee === 0 ? 'Free' : `₹${place.entryFee}`) : '';
+          const fee = place ? (place.entryFee === 0 ? 'Free' : `${currencySymbol}${place.entryFee}`) : '';
           message += `  ${idx + 1}. ${s.arrival} - ${s.departure}: ${name} (${fee})\n`;
         });
       }
@@ -206,7 +209,7 @@ export default function SummaryScreen() {
                 <Ionicons name="wallet-outline" size={16} color="#FFFFFF" />
                 <Text style={styles.heroMetricLabel}>Estimated Cost</Text>
               </View>
-              <Text style={styles.heroMetricVal}>₹{summary.totalCost.toLocaleString('en-IN')}</Text>
+              <Text style={styles.heroMetricVal}>{currencySymbol}{summary.totalCost.toLocaleString()}</Text>
             </View>
 
             <View style={styles.heroMetricBox}>
@@ -220,7 +223,7 @@ export default function SummaryScreen() {
                   budgetStatus === 'red' && { color: '#FCA5A5' },
                 ]}
               >
-                ₹{summary.remainingBudget.toLocaleString('en-IN')}
+                {currencySymbol}{summary.remainingBudget.toLocaleString()}
               </Text>
             </View>
 
@@ -303,7 +306,7 @@ export default function SummaryScreen() {
                 Entry Tickets
               </Text>
               <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
-                ₹{summary.entryCost.toLocaleString('en-IN')} ({entryPercent}%)
+                {currencySymbol}{summary.entryCost.toLocaleString()} ({entryPercent}%)
               </Text>
             </View>
 
@@ -315,7 +318,7 @@ export default function SummaryScreen() {
                 Travel Fare
               </Text>
               <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
-                ₹{summary.travelCost.toLocaleString('en-IN')} ({travelPercent}%)
+                {currencySymbol}{summary.travelCost.toLocaleString()} ({travelPercent}%)
               </Text>
             </View>
 
@@ -327,7 +330,7 @@ export default function SummaryScreen() {
                 Food Allowance
               </Text>
               <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
-                ₹{summary.foodCost.toLocaleString('en-IN')} ({foodPercent}%)
+                {currencySymbol}{summary.foodCost.toLocaleString()} ({foodPercent}%)
               </Text>
             </View>
           </View>
@@ -408,7 +411,7 @@ export default function SummaryScreen() {
                               {schedStop.arrival} – {schedStop.departure}
                             </Text>
                             <Badge
-                              label={place?.entryFee === 0 ? 'Free' : `₹${place?.entryFee ?? 0}`}
+                              label={place?.entryFee === 0 ? 'Free' : `${currencySymbol}${place?.entryFee ?? 0}`}
                               variant={place?.entryFee === 0 ? 'success' : 'neutral'}
                               size="sm"
                             />

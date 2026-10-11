@@ -10,6 +10,8 @@ import {
   Typography,
   useThemeColors,
 } from '@/constants/theme';
+import { getCurrencySymbol } from '@/lib/tripCalc';
+import { useTripStore } from '@/store/tripStore';
 import { TripSuggestion } from '@/types';
 
 export interface SuggestionsCardProps {
@@ -24,6 +26,8 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
   onDismissSuggestion,
 }) => {
   const colors = useThemeColors();
+  const currency = useTripStore((state) => state.preferences.currency);
+  const currencySymbol = getCurrencySymbol(currency);
 
   if (suggestions.length === 0) {
     return null;
@@ -138,7 +142,7 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
                         { color: colors.success, fontFamily: FontFamily.bold },
                       ]}
                     >
-                      {isOverBudget ? `Save ₹${suggestion.savingsOrCost}` : `₹${suggestion.savingsOrCost}`}
+                      {isOverBudget ? `Save ${currencySymbol}${suggestion.savingsOrCost}` : `${currencySymbol}${suggestion.savingsOrCost}`}
                     </Text>
                   </View>
                 ) : null}

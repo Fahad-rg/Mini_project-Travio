@@ -1,5 +1,5 @@
 import { scorePlace } from '@/lib/scoring';
-import { timeStringToMinutes } from '@/lib/tripCalc';
+import { getCurrencySymbol, timeStringToMinutes } from '@/lib/tripCalc';
 import {
   DayWeather,
   Place,
@@ -27,6 +27,7 @@ export function generateSuggestions(
   weatherByDay?: Record<number, DayWeather>
 ): TripSuggestion[] {
   const suggestions: TripSuggestion[] = [];
+  const symbol = getCurrencySymbol(preferences.currency);
   const placesMap = new Map<string, Place>(places.map((p) => [p.id, p]));
   const cityPlaces = places.filter((p) => p.city === preferences.city);
 
@@ -60,8 +61,8 @@ export function generateSuggestions(
         type: 'REMOVE_LOW_VALUE',
         day: worstStop.day,
         placeId: worstStop.placeId,
-        title: `Over Budget by ₹${overrun}`,
-        description: `Remove ${worstPlace.name} (lowest score-per-rupee in your plan) to save ₹${worstPlace.entryFee}.`,
+        title: `Over Budget by ${symbol}${overrun}`,
+        description: `Remove ${worstPlace.name} (lowest score-per-rupee in your plan) to save ${symbol}${worstPlace.entryFee}.`,
         actionText: `Remove ${worstPlace.name}`,
         savingsOrCost: worstPlace.entryFee,
       });
@@ -116,7 +117,7 @@ export function generateSuggestions(
           day: eligibleDay,
           targetPlaceId: topPick.id,
           title: `Free Time on Day ${eligibleDay}`,
-          description: `You have ${availableMinsInDay}m and ₹${tripSummary.remainingBudget} left. Add ${topPick.name} (${topPick.avgVisitMins}m, ₹${topPick.entryFee})!`,
+          description: `You have ${availableMinsInDay}m and ${symbol}${tripSummary.remainingBudget} left. Add ${topPick.name} (${topPick.avgVisitMins}m, ${symbol}${topPick.entryFee})!`,
           actionText: `Add to Day ${eligibleDay}`,
           savingsOrCost: topPick.entryFee,
         });

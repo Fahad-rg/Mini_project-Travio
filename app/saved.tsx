@@ -14,13 +14,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
-import placesData from '@/data/places.json';
 import { triggerHaptic } from '@/lib/haptics';
-import { calculateTrip } from '@/lib/tripCalc';
+import { useCurrentPlaces } from '@/lib/hooks';
+import { calculateTrip, getCurrencySymbol } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 import { Place, Trip } from '@/types';
-
-const allPlaces = placesData as Place[];
 
 export default function SavedTripsScreen() {
   const router = useRouter();
@@ -30,6 +28,7 @@ export default function SavedTripsScreen() {
   const deleteTrip = useTripStore((state) => state.deleteTrip);
   const renameTrip = useTripStore((state) => state.renameTrip);
   const duplicateTrip = useTripStore((state) => state.duplicateTrip);
+  const allPlaces = useCurrentPlaces();
 
   // Rename modal state
   const [editingTrip, setEditingTrip] = useState<Trip | null>(null);
@@ -158,7 +157,9 @@ export default function SavedTripsScreen() {
 
                   <View style={styles.metricItem}>
                     <Text style={styles.metricLabel}>Total Cost</Text>
-                    <Text style={styles.metricValuePrimary}>₹{summary.totalCost}</Text>
+                    <Text style={styles.metricValuePrimary}>
+                      {getCurrencySymbol(item.preferences.currency)}{summary.totalCost}
+                    </Text>
                   </View>
                 </View>
 

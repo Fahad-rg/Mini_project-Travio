@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import {
   GestureResponderEvent,
   Image,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -11,6 +12,8 @@ import {
   View,
 } from 'react-native';
 
+import { AiInfoModal } from '@/components/AiInfoModal';
+import { ReportModal } from '@/components/ReportModal';
 import { Badge } from '@/components/ui/Badge';
 import {
   FontFamily,
@@ -21,6 +24,8 @@ import {
   useThemeColors,
 } from '@/constants/theme';
 import { triggerHaptic } from '@/lib/haptics';
+import { formatCurrency } from '@/lib/tripCalc';
+import { useTripStore } from '@/store/tripStore';
 import { Category, Place } from '@/types';
 
 interface PlaceCardProps {
@@ -29,6 +34,7 @@ interface PlaceCardProps {
   isAdded: boolean;
   onPress: () => void;
   onToggleAdd: () => void;
+  currency?: string;
 }
 
 const CATEGORY_GRADIENTS: Record<Category, [string, string]> = {
@@ -57,11 +63,17 @@ export function PlaceCard({
   isAdded,
   onPress,
   onToggleAdd,
+  currency: propCurrency,
 }: PlaceCardProps) {
   const colors = useThemeColors();
+  const storeCurrency = useTripStore((state) => state.preferences.currency);
+  const currency = propCurrency ?? storeCurrency;
   const [imgError, setImgError] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
 
-  const formattedFee = place.entryFee === 0 ? 'Free' : `₹${place.entryFee}`;
+  const formattedFee =
+    place.entryFee === 0 ? 'Free' : formatCurrency(place.entryFee, currency);
   const isFree = place.entryFee === 0;
 
   const gradientColors =
@@ -69,6 +81,7 @@ export function PlaceCard({
   const categoryIcon = CATEGORY_ICONS[place.category] || 'location-outline';
 
   return (
+    <>
     <Pressable
       style={({ pressed }) => [
         styles.card,
@@ -81,7 +94,7 @@ export function PlaceCard({
         pressed && styles.cardPressed,
       ]}
       onPress={onPress}
-      accessibilityRole="button"
+      accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
       accessibilityLabel={`${place.name}, ${place.category}, ${formattedFee}, ${matchPercent}% match. Tap for details.`}
     >
       {/* Large Image Area with Overlays */}
@@ -136,12 +149,37 @@ export function PlaceCard({
             style={[
               Typography.title3,
               styles.name,
-              { color: colors.textPrimary, fontFamily: FontFamily.bold },
+              { color: colors.textPrimary, fontFamily: FontFamily.bold, flex: 1, marginRight: 8 },
             ]}
             numberOfLines={1}
           >
             {place.name}
           </Text>
+          {place.source === 'ai' ? (
+            <TouchableOpacity
+              onPress={(e) => {
+                e.stopPropagation();
+                setShowAiModal(true);
+              }}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="AI-estimated, verify before you travel. Tap for information."
+            >
+              <Badge
+                label="AI-estimated"
+                variant="warning"
+                size="sm"
+                icon={<Ionicons name="sparkles" size={11} color="#B45309" />}
+              />
+            </TouchableOpacity>
+          ) : (
+            <Badge
+              label="Verified"
+              variant="success"
+              size="sm"
+              icon={<Ionicons name="checkmark-circle" size={11} color="#059669" />}
+            />
+          )}
         </View>
 
         <Text
@@ -247,6 +285,17 @@ export function PlaceCard({
         </View>
       </View>
     </Pressable>
+    <AiInfoModal
+      visible={showAiModal}
+      onClose={() => setShowAiModal(false)}
+      onReport={() => setShowReportModal(true)}
+    />
+    <ReportModal
+      visible={showReportModal}
+      place={place}
+      onClose={() => setShowReportModal(false)}
+    />
+    </>
   );
 }
 

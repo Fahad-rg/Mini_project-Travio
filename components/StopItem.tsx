@@ -20,6 +20,8 @@ import {
   useThemeColors,
 } from '@/constants/theme';
 import { triggerHaptic } from '@/lib/haptics';
+import { formatCurrency } from '@/lib/tripCalc';
+import { useTripStore } from '@/store/tripStore';
 import { Place, Stop } from '@/types';
 
 interface StopItemProps {
@@ -62,7 +64,8 @@ export function StopItem({
 
   const currentDuration = stop.customVisitMins ?? place.avgVisitMins;
   const isCustomized = stop.customVisitMins !== undefined;
-  const formattedFee = place.entryFee === 0 ? 'Free' : `₹${place.entryFee}`;
+  const currency = useTripStore((state) => state.preferences.currency);
+  const formattedFee = place.entryFee === 0 ? 'Free' : formatCurrency(place.entryFee, currency);
 
   const handleSaveDuration = () => {
     const parsed = parseInt(customInputStr.trim(), 10);

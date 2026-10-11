@@ -14,33 +14,58 @@ export interface GeoPoint {
   lng: number;
 }
 
+export interface City {
+  id: string;
+  slug: string;
+  name: string;
+  region?: string;
+  country: string;
+  lat: number;
+  lng: number;
+  currency: string;
+  status: 'generating' | 'ready' | 'failed';
+  source: 'verified' | 'ai';
+  generatedAt?: string;
+  lastRefreshedAt?: string;
+  searchCount?: number;
+  errorMessage?: string;
+}
+
 export interface Place {
   id: string;
   name: string;
   city: string;
+  cityId?: string;
   category: Category;
   lat: number;
   lng: number;
   description: string;
-  entryFee: number; // in INR
+  entryFee: number; // in local currency
   avgVisitMins: number;
   openTime: string; // "HH:mm" (24-hour format)
   closeTime: string; // "HH:mm" (24-hour format)
+  closedDays?: number[]; // [0=Sun, 1=Mon, ..., 6=Sat]
+  seasonalNote?: string;
   popularity: number; // 1-5 scale
   rating: number; // 1-5 scale
   imageUrl?: string;
+  source?: 'verified' | 'ai';
+  confidence?: number; // 0.0 - 1.0
   needsVerification?: boolean;
 }
 
 export interface Preferences {
   city: string;
+  cityId?: string;
   budget: number;
   days: number;
+  startDate?: string; // Optional ISO string or YYYY-MM-DD
   interests: Category[];
   travelMode: TravelMode;
   dayStart: string; // "HH:mm"
   dayEnd: string; // "HH:mm"
   foodPerDay: number;
+  currency?: string; // e.g. "INR", "USD", etc.
 }
 
 export interface Stop {
@@ -62,13 +87,22 @@ export type WarningType =
   | 'OVER_BUDGET'
   | 'DAY_TIME_EXCEEDED'
   | 'ARRIVES_AFTER_CLOSING'
-  | 'BEFORE_OPENING';
+  | 'BEFORE_OPENING'
+  | 'CLOSED_ON_DAY';
 
 export interface Warning {
   type: WarningType;
   message: string;
   placeId?: string;
   day?: number;
+}
+
+export interface PlaceReport {
+  id?: string;
+  placeId: string;
+  field: string;
+  note: string;
+  createdAt?: string;
 }
 
 export interface ScheduledStop {

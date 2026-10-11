@@ -11,26 +11,32 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
-import placesData from '@/data/places.json';
+import { AiInfoModal } from '@/components/AiInfoModal';
+import { ReportModal } from '@/components/ReportModal';
+import { Badge } from '@/components/ui/Badge';
+import { Colors, Radius, Spacing, Typography, useThemeColors } from '@/constants/theme';
 import { triggerHaptic } from '@/lib/haptics';
+import { useCurrentPlaces } from '@/lib/hooks';
 import { scorePlace } from '@/lib/scoring';
+import { formatCurrency } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 import { Place } from '@/types';
 
-const allPlaces = placesData as Place[];
-
 export default function PlaceDetailModal() {
   const router = useRouter();
+  const colors = useThemeColors();
   const { placeId } = useLocalSearchParams<{ placeId?: string }>();
   const [imgError, setImgError] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
 
   const preferences = useTripStore((state) => state.preferences);
   const stops = useTripStore((state) => state.stops);
   const addStop = useTripStore((state) => state.addStop);
   const removeStop = useTripStore((state) => state.removeStop);
+  const currentPlaces = useCurrentPlaces();
 
-  const place = allPlaces.find((p) => p.id === placeId);
+  const place = currentPlaces.find((p) => p.id === placeId);
 
   if (!place) {
     return (
@@ -51,7 +57,10 @@ export default function PlaceDetailModal() {
   const isAdded = stops.some((s) => s.placeId === place.id);
   const score = scorePlace(place, preferences);
   const matchPercent = Math.round(score * 100);
-  const formattedFee = place.entryFee === 0 ? 'Free Entry' : `₹${place.entryFee}`;
+  const formattedFee =
+    place.entryFee === 0
+      ? 'Free Entry'
+      : formatCurrency(place.entryFee, preferences.currency);
 
   const handleToggle = () => {
     triggerHaptic(isAdded ? 'light' : 'medium');
@@ -111,6 +120,28 @@ export default function PlaceDetailModal() {
             <View style={styles.matchPill}>
               <Text style={styles.matchPillText}>{matchPercent}% Match</Text>
             </View>
+            {place.source === 'ai' ? (
+              <TouchableOpacity
+                onPress={() => setShowAiModal(true)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="AI-estimated badge"
+              >
+                <Badge
+                  label="AI-estimated"
+                  variant="warning"
+                  size="sm"
+                  icon={<Ionicons name="sparkles" size={12} color="#B45309" />}
+                />
+              </TouchableOpacity>
+            ) : (
+              <Badge
+                label="Verified"
+                variant="success"
+                size="sm"
+                icon={<Ionicons name="checkmark-circle" size={12} color="#059669" />}
+              />
+            )}
           </View>
         </View>
 
@@ -119,7 +150,7 @@ export default function PlaceDetailModal() {
           <Text style={styles.placeName}>{place.name}</Text>
           <Text style={styles.placeLocation}>
             <Ionicons name="location" size={14} color={Colors.light.primary} />{' '}
-            {place.city}, Karnataka
+            {place.city}
           </Text>
 
           <View style={styles.ratingRow}>
@@ -170,6 +201,30 @@ export default function PlaceDetailModal() {
               </Text>
             </View>
           </View>
+
+          {/* Closed Days Warning */}
+          {place.closedDays && place.closedDays.length > 0 ? (
+            <View style={styles.noticeBox}>
+              <Ionicons name="alert-circle-outline" size={18} color="#D97706" />
+              <Text style={styles.noticeText}>
+                Closed every{' '}
+                {place.closedDays
+                  .map(
+                    (d) =>
+                      ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d]
+                  )
+                  .join(', ')}
+              </Text>
+            </View>
+          ) : null}
+
+          {/* Seasonal Note */}
+          {place.seasonalNote ? (
+            <View style={styles.noticeBox}>
+              <Ionicons name="sunny-outline" size={18} color={Colors.light.primary} />
+              <Text style={styles.noticeText}>{place.seasonalNote}</Text>
+            </View>
+          ) : null}
         </View>
 
         {/* Description */}
@@ -190,6 +245,20 @@ export default function PlaceDetailModal() {
               </Text>
             </View>
           ) : null}
+
+          {/* Report Wrong Info Action */}
+          <TouchableOpacity
+            style={styles.reportBtn}
+            onPress={() => setShowReportModal(true)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Report wrong info"
+          >
+            <Ionicons name="flag-outline" size={16} color={colors.textSecondary} />
+            <Text style={[styles.reportBtnText, { color: colors.textSecondary }]}>
+              Report wrong info
+            </Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
 
@@ -214,6 +283,18 @@ export default function PlaceDetailModal() {
           </Text>
         </TouchableOpacity>
       </View>
+
+      <AiInfoModal
+        visible={showAiModal}
+        onClose={() => setShowAiModal(false)}
+        onReport={() => setShowReportModal(true)}
+      />
+
+      <ReportModal
+        visible={showReportModal}
+        place={place}
+        onClose={() => setShowReportModal(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -438,5 +519,32 @@ const styles = StyleSheet.create({
     ...Typography.bodyBold,
     color: '#FFFFFF',
     fontWeight: '700',
+  },
+  noticeBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.light.surfaceAlt,
+    padding: Spacing.sm,
+    borderRadius: Radius.md,
+    marginTop: Spacing.xs,
+  },
+  noticeText: {
+    ...Typography.caption,
+    color: Colors.light.textPrimary,
+    fontWeight: '600',
+    flex: 1,
+  },
+  reportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    marginTop: Spacing.md,
+  },
+  reportBtnText: {
+    ...Typography.caption,
+    fontWeight: '600',
   },
 });
