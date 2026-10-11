@@ -86,9 +86,16 @@ export default function ItineraryScreen() {
     return summary.perDay.find((d) => d.day === activeDay);
   }, [summary, activeDay]);
 
+  const currentCity = useTripStore((state) => state.currentCity);
+
   useEffect(() => {
     let isMounted = true;
-    fetchCityWeather(preferences.city, totalDays)
+    const cityCoords =
+      currentCity?.lat && currentCity?.lng
+        ? { lat: currentCity.lat, lng: currentCity.lng }
+        : undefined;
+
+    fetchCityWeather(preferences.city, totalDays, false, cityCoords)
       .then((data) => {
         if (isMounted) {
           setWeatherByDay(data);
@@ -100,19 +107,24 @@ export default function ItineraryScreen() {
     return () => {
       isMounted = false;
     };
-  }, [preferences.city, totalDays]);
+  }, [preferences.city, totalDays, currentCity]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      const data = await fetchCityWeather(preferences.city, totalDays, true);
+      const cityCoords =
+        currentCity?.lat && currentCity?.lng
+          ? { lat: currentCity.lat, lng: currentCity.lng }
+          : undefined;
+
+      const data = await fetchCityWeather(preferences.city, totalDays, true, cityCoords);
       setWeatherByDay(data);
     } catch {
       // Fail silently
     } finally {
       setRefreshing(false);
     }
-  }, [preferences.city, totalDays]);
+  }, [preferences.city, totalDays, currentCity]);
 
   // Generate rule-based assist suggestions live from trip summary
   const allSuggestions = useMemo(() => {

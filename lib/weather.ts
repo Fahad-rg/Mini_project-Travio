@@ -62,14 +62,15 @@ export function interpretWeatherCode(code: number): {
 export async function fetchCityWeather(
   city: string,
   daysCount: number = 3,
-  forceRefresh: boolean = false
+  forceRefresh: boolean = false,
+  customCoords?: { lat: number; lng: number }
 ): Promise<Record<number, DayWeather>> {
   const cacheKey = `${city.toLowerCase()}_${daysCount}`;
   if (!forceRefresh && weatherCache.has(cacheKey)) {
     return weatherCache.get(cacheKey)!;
   }
 
-  const coords = CITY_CENTERS[city] ?? { lat: 12.3051, lng: 76.6552 };
+  const coords = customCoords ?? CITY_CENTERS[city] ?? { lat: 12.3051, lng: 76.6552 };
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`;
 
   const controller = new AbortController();

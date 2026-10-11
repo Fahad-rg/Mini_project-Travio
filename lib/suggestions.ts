@@ -29,7 +29,10 @@ export function generateSuggestions(
 ): TripSuggestion[] {
   const suggestions: TripSuggestion[] = [];
   const placesMap = new Map<string, Place>(places.map((p) => [p.id, p]));
-  const cityPlaces = places.filter((p) => p.city === preferences.city);
+  const matchedCity = places.filter(
+    (p) => !p.city || p.city.toLowerCase() === preferences.city.toLowerCase()
+  );
+  const cityPlaces = matchedCity.length > 0 ? matchedCity : places;
 
   // -------------------------------------------------------------
   // Rule 1: Over Budget -> Suggest removing stop with lowest score per rupee

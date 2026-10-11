@@ -168,4 +168,54 @@ describe('Rule-Based Suggestions Engine (lib/suggestions.ts)', () => {
     expect(rainSuggestion?.title).toContain('Rain Alert for Day 1 (80%)');
     expect(rainSuggestion?.description).toContain('indoor attractions');
   });
+
+  test('generates suggestions for destinations with case differences or remote places', () => {
+    const manaliPlaces: Place[] = [
+      {
+        id: 'hadimba-temple',
+        name: 'Hadimba Temple',
+        city: 'Manali',
+        category: 'religious',
+        lat: 32.2498,
+        lng: 77.1706,
+        description: '',
+        entryFee: 50,
+        avgVisitMins: 45,
+        openTime: '08:00',
+        closeTime: '18:00',
+        popularity: 5,
+        rating: 4.7,
+      },
+      {
+        id: 'solang-valley',
+        name: 'Solang Valley',
+        city: 'manali', // lowercase
+        category: 'adventure',
+        lat: 32.3161,
+        lng: 77.1578,
+        description: '',
+        entryFee: 0,
+        avgVisitMins: 120,
+        openTime: '09:00',
+        closeTime: '18:00',
+        popularity: 5,
+        rating: 4.8,
+      },
+    ];
+
+    const manaliPrefs: Preferences = {
+      ...basePrefs,
+      city: 'Manali',
+      budget: 3000,
+    };
+
+    const stops: Stop[] = [{ placeId: 'hadimba-temple', day: 1, order: 0 }];
+    const summary = calculateTrip(manaliPlaces, stops, manaliPrefs);
+
+    const suggestions = generateSuggestions(manaliPlaces, stops, manaliPrefs, summary);
+    const addSuggestion = suggestions.find((s) => s.type === 'ADD_RECOMMENDED_PLACE');
+
+    expect(addSuggestion).toBeDefined();
+    expect(addSuggestion?.targetPlaceId).toBe('solang-valley');
+  });
 });

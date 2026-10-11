@@ -224,7 +224,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dismissBtn: {
-    padding: 4,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -10,
+    marginTop: -10,
   },
   itemDesc: {
     lineHeight: 18,
@@ -248,11 +253,12 @@ const styles = StyleSheet.create({
   applyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: Radius.full,
-    minHeight: 34,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   applyBtnText: {
     color: '#FFFFFF',
