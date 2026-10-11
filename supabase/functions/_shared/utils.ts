@@ -416,6 +416,9 @@ export interface NominatimRawItem {
   lng?: string | number;
   display_name?: string;
   name?: string;
+  class?: string;
+  type?: string;
+  importance?: number;
   address?: NominatimAddress;
 }
 
@@ -424,6 +427,21 @@ export interface AmbiguousOption {
   state: string;
   lat: number;
   lng: number;
+}
+
+export interface GeocodeResult {
+  success: boolean;
+  status: 'ok' | 'not_found' | 'geocoder_error';
+  results: NominatimRawItem[];
+  errorDetail?: string;
+  source?: 'nominatim' | 'photon';
+}
+
+export interface GeocodeOptions {
+  userAgent?: string;
+  referer?: string;
+  contact?: string;
+  timeoutMs?: number;
 }
 
 export function extractState(item: NominatimRawItem): string {
@@ -439,6 +457,266 @@ export function extractCanonicalName(item: NominatimRawItem, fallbackQuery: stri
     item.name ||
     fallbackQuery
   );
+}
+
+/**
+ * Geocodes an Indian destination query using OpenStreetMap Nominatim.
+ * Restricted to India (countrycodes=in), with identifying User-Agent and retry on 429/5xx.
+ */
+export async function geocodeWithNominatim(
+  query: string,
+  fetchFn: typeof fetch = fetch,
+  options?: GeocodeOptions
+): Promise<{ ok: boolean; status: number; data: NominatimRawItem[]; error?: string }> {
+  const q = `${query}, India`;
+  const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+    q
+  )}&format=json&limit=5&addressdetails=1&countrycodes=in`;
+
+  const userAgent =
+    options?.userAgent ||
+    'Travio-college-project/1.0 (contact: mohammedfahadsharif@gmail.com)';
+  const referer = options?.referer || 'https://travio.app';
+
+  const headers: Record<string, string> = {
+    'User-Agent': userAgent,
+    Referer: referer,
+    Accept: 'application/json',
+    'Accept-Language': 'en',
+  };
+
+  const doFetch = async () => {
+    return await fetchFn(nominatimUrl, {
+      headers,
+      signal: AbortSignal.timeout(options?.timeoutMs || 10000),
+    });
+  };
+
+  let res: Response;
+  try {
+    res = await doFetch();
+    // Retry once after 1 second on 429 (rate-limit) or 5xx (server error)
+    if (res.status === 429 || (res.status >= 500 && res.status <= 599)) {
+      console.log(`[Nominatim] Received ${res.status}, retrying once after 1s...`);
+      await new Promise((r) => setTimeout(r, 1000));
+      res = await doFetch();
+    }
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    console.log(`[Nominatim] URL: ${nominatimUrl} | Fetch Threw: ${errorMsg}`);
+    return { ok: false, status: 0, data: [], error: errorMsg };
+  }
+
+  console.log(`[Nominatim] URL: ${nominatimUrl} | Status: ${res.status}`);
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    const detail = `HTTP ${res.status}: ${text.slice(0, 200)}`;
+    console.log(`[Nominatim] Non-2xx response: ${detail}`);
+    return { ok: false, status: res.status, data: [], error: detail };
+  }
+
+  let json: unknown;
+  try {
+    json = await res.json();
+  } catch {
+    return { ok: false, status: res.status, data: [], error: 'Invalid JSON response from Nominatim' };
+  }
+
+  if (!Array.isArray(json)) {
+    return { ok: false, status: res.status, data: [], error: 'Unexpected response shape from Nominatim' };
+  }
+
+  const items = json as NominatimRawItem[];
+  console.log(`[Nominatim] Results count: ${items.length}`);
+
+  // Prefer results whose class is 'place' or 'boundary' (cities, towns, villages, administrative areas, tourist places)
+  const sorted = [...items].sort((a, b) => {
+    const aPref = a.class === 'place' || a.class === 'boundary' ? 1 : 0;
+    const bPref = b.class === 'place' || b.class === 'boundary' ? 1 : 0;
+    return bPref - aPref;
+  });
+
+  return { ok: true, status: res.status, data: sorted };
+}
+
+/**
+ * Fallback geocoder using Photon (https://photon.komoot.io) restricted to India.
+ * Maps results to standard NominatimRawItem shape.
+ */
+export async function geocodeWithPhoton(
+  query: string,
+  fetchFn: typeof fetch = fetch,
+  options?: { timeoutMs?: number }
+): Promise<{ ok: boolean; status: number; data: NominatimRawItem[]; error?: string }> {
+  const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(
+    `${query}, India`
+  )}&limit=5&lang=en`;
+
+  let res: Response;
+  try {
+    res = await fetchFn(photonUrl, {
+      headers: {
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(options?.timeoutMs || 10000),
+    });
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    console.log(`[Photon] URL: ${photonUrl} | Fetch Threw: ${errorMsg}`);
+    return { ok: false, status: 0, data: [], error: errorMsg };
+  }
+
+  console.log(`[Photon] URL: ${photonUrl} | Status: ${res.status}`);
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    const detail = `HTTP ${res.status}: ${text.slice(0, 200)}`;
+    console.log(`[Photon] Non-2xx response: ${detail}`);
+    return { ok: false, status: res.status, data: [], error: detail };
+  }
+
+  let json: unknown;
+  try {
+    json = await res.json();
+  } catch {
+    return { ok: false, status: res.status, data: [], error: 'Invalid JSON response from Photon' };
+  }
+
+  const features = (json as { features?: unknown[] })?.features;
+  if (!Array.isArray(features)) {
+    return { ok: false, status: res.status, data: [], error: 'Unexpected response shape from Photon' };
+  }
+
+  console.log(`[Photon] Features count: ${features.length}`);
+
+  const mapped: NominatimRawItem[] = [];
+
+  for (const f of features) {
+    if (!f || typeof f !== 'object') continue;
+    const feat = f as {
+      geometry?: { coordinates?: [number, number] };
+      properties?: {
+        osm_id?: number | string;
+        osm_key?: string;
+        osm_value?: string;
+        type?: string;
+        name?: string;
+        country?: string;
+        countrycode?: string;
+        state?: string;
+        city?: string;
+        town?: string;
+        village?: string;
+        county?: string;
+      };
+    };
+
+    const coords = feat.geometry?.coordinates;
+    if (!coords || !Array.isArray(coords) || coords.length < 2) continue;
+    const lng = Number(coords[0]);
+    const lat = Number(coords[1]);
+
+    const props = feat.properties || {};
+    const countryCode = (props.countrycode || '').toLowerCase();
+    const country = props.country || '';
+
+    // Filter to India bounding box and country code
+    if (countryCode !== 'in' && country.toLowerCase() !== 'india' && !isWithinIndia(lat, lng)) {
+      continue;
+    }
+
+    const name = props.name || query;
+    const state = props.state || '';
+    const town = props.town || (props.type === 'town' || props.osm_value === 'town' ? name : undefined);
+    const city = props.city || (props.type === 'city' || props.osm_value === 'city' ? name : undefined);
+
+    const displayNameParts = [name, city || town || props.county, state, 'India'].filter(Boolean);
+
+    mapped.push({
+      place_id: props.osm_id || `${lat},${lng}`,
+      lat,
+      lon: lng,
+      lng,
+      display_name: displayNameParts.join(', '),
+      name,
+      class: props.osm_key || 'place',
+      type: props.osm_value || props.type || 'town',
+      address: {
+        city,
+        town,
+        village: props.village,
+        county: props.county,
+        state,
+        country: 'India',
+        country_code: 'in',
+      },
+    });
+  }
+
+  // Prefer results whose class is 'place' or 'boundary'
+  const sorted = [...mapped].sort((a, b) => {
+    const aPref = a.class === 'place' || a.class === 'boundary' ? 1 : 0;
+    const bPref = b.class === 'place' || b.class === 'boundary' ? 1 : 0;
+    return bPref - aPref;
+  });
+
+  return { ok: true, status: res.status, data: sorted };
+}
+
+/**
+ * Resolves destination geocoding using Nominatim with Photon fallback.
+ * Distinguishes failures (geocoder_error vs not_found).
+ */
+export async function resolveGeocode(
+  query: string,
+  fetchFn: typeof fetch = fetch,
+  options?: GeocodeOptions
+): Promise<GeocodeResult> {
+  // 1. Primary: Nominatim
+  const nomResult = await geocodeWithNominatim(query, fetchFn, options);
+
+  if (nomResult.ok && nomResult.data.length > 0) {
+    return {
+      success: true,
+      status: 'ok',
+      results: nomResult.data,
+      source: 'nominatim',
+    };
+  }
+
+  // 2. Fallback to Photon if Nominatim returned 0 results or failed
+  console.log(
+    `[Geocode] Nominatim returned ${nomResult.ok ? '0 results' : `error (${nomResult.error})`}, trying Photon fallback...`
+  );
+  const photonResult = await geocodeWithPhoton(query, fetchFn, options);
+
+  if (photonResult.ok && photonResult.data.length > 0) {
+    return {
+      success: true,
+      status: 'ok',
+      results: photonResult.data,
+      source: 'photon',
+    };
+  }
+
+  // 3. Distinguish between not_found and geocoder_error:
+  // If Nominatim succeeded with 200 OK and an empty list (and Photon also returned 0 results) -> not_found
+  if (nomResult.ok && nomResult.data.length === 0) {
+    return {
+      success: false,
+      status: 'not_found',
+      results: [],
+    };
+  }
+
+  // If Nominatim failed with non-2xx or threw -> geocoder_error
+  return {
+    success: false,
+    status: 'geocoder_error',
+    results: [],
+    errorDetail: nomResult.error || photonResult.error || 'Geocoding service unavailable.',
+  };
 }
 
 /**

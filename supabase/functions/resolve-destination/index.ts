@@ -11,6 +11,7 @@ import {
   extractState,
   isWithinIndia,
   NominatimRawItem,
+  resolveGeocode,
   sanitizeQuery,
   validateAndCleanPlaces,
 } from '../_shared/utils.ts';
@@ -98,37 +99,33 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // 5. Geocode with Nominatim restricted to India (countrycodes=in)
-    const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-      query
-    )}&format=json&limit=10&addressdetails=1&countrycodes=in`;
+    // 5. Geocode with Nominatim (with retry, logging, and Photon fallback)
+    const geocodeResult = await resolveGeocode(query, fetch, {
+      userAgent: 'Travio-college-project/1.0 (contact: mohammedfahadsharif@gmail.com)',
+      referer: 'https://travio.app',
+    });
 
-    let geocodeResults: NominatimRawItem[] = [];
-    try {
-      const geoRes = await fetch(nominatimUrl, {
-        headers: {
-          'User-Agent':
-            'Travio-Tourism-Planner/1.0 (mini-project-backend; travel-planner@travio.app)',
-          Accept: 'application/json',
-        },
-        signal: AbortSignal.timeout(10000), // 10s timeout
-      });
-
-      if (geoRes.ok) {
-        geocodeResults = await geoRes.json();
-      }
-    } catch (geoErr) {
-      console.warn(
+    if (geocodeResult.status === 'geocoder_error') {
+      console.error(
         JSON.stringify({
-          level: 'warn',
-          event: 'nominatim_fetch_failed',
-          message: geoErr instanceof Error ? geoErr.message : String(geoErr),
+          level: 'error',
+          event: 'geocoder_error',
+          query,
+          detail: geocodeResult.errorDetail,
         })
+      );
+      return new Response(
+        JSON.stringify({
+          status: 'geocoder_error',
+          query,
+          error: 'Geocoding service error. Please try again shortly.',
+          detail: geocodeResult.errorDetail,
+        }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // If nothing found in India, return not_found WITHOUT calling Gemini
-    if (!geocodeResults || geocodeResults.length === 0) {
+    if (geocodeResult.status === 'not_found' || geocodeResult.results.length === 0) {
       console.log(
         JSON.stringify({
           level: 'info',
@@ -145,6 +142,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    const geocodeResults = geocodeResult.results;
 
     // 6. Check if results span multiple states for the same name
     const ambiguity = checkAmbiguousStates(geocodeResults, query, selectedState);

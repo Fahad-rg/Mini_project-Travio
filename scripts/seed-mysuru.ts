@@ -1,13 +1,14 @@
 /**
  * Seed Script: seed-mysuru.ts
  * Loads data/places.json into Supabase cities and places tables as source 'verified'.
+ * Uses dollar quoting ($$...$$) for all SQL string literals to guarantee apostrophe safety.
  *
  * Usage:
  *   1. Direct API seed (requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY):
- *      $ npx ts-node scripts/seed-mysuru.ts
+ *      $ npx tsx scripts/seed-mysuru.ts
  *
  *   2. Generate SQL seed file (supabase/seed.sql):
- *      $ npx ts-node scripts/seed-mysuru.ts --sql
+ *      $ npx tsx scripts/seed-mysuru.ts --sql
  */
 
 import * as fs from 'fs';
@@ -38,56 +39,169 @@ interface CityMeta {
   country: string;
   lat: number;
   lng: number;
-  currency: string;
+  bestTimeToVisit: string;
+  typicalDailyBudgetHint: number;
+}
+
+interface PlaceEnrichment {
+  foreignerFee?: number | null;
+  closedDays?: number[];
+  seasonalNote?: string | null;
 }
 
 const CITY_METADATA: Record<string, CityMeta> = {
   Mysuru: {
-    slug: 'mysuru-in',
+    slug: 'mysuru-karnataka',
     name: 'Mysuru',
     region: 'Karnataka',
     country: 'India',
     lat: 12.2958,
     lng: 76.6394,
-    currency: 'INR',
+    bestTimeToVisit: 'October to March for pleasant sightseeing and Dasara celebrations',
+    typicalDailyBudgetHint: 1500,
   },
   Srirangapatna: {
-    slug: 'srirangapatna-in',
+    slug: 'srirangapatna-karnataka',
     name: 'Srirangapatna',
     region: 'Karnataka',
     country: 'India',
     lat: 12.4224,
     lng: 76.6934,
-    currency: 'INR',
+    bestTimeToVisit: 'October to March',
+    typicalDailyBudgetHint: 1200,
   },
   Melkote: {
-    slug: 'melkote-in',
+    slug: 'melkote-karnataka',
     name: 'Melkote',
     region: 'Karnataka',
     country: 'India',
     lat: 12.6644,
     lng: 76.6534,
-    currency: 'INR',
+    bestTimeToVisit: 'October to March',
+    typicalDailyBudgetHint: 1000,
   },
   Somanathapura: {
-    slug: 'somanathapura-in',
+    slug: 'somanathapura-karnataka',
     name: 'Somanathapura',
     region: 'Karnataka',
     country: 'India',
     lat: 12.2748,
     lng: 76.9029,
-    currency: 'INR',
+    bestTimeToVisit: 'October to March',
+    typicalDailyBudgetHint: 1000,
   },
 };
 
-function escapeSql(str: string): string {
-  return str.replace(/'/g, "''");
+const PLACE_ENRICHMENTS: Record<string, PlaceEnrichment> = {
+  'Mysore Palace': {
+    foreignerFee: 1000,
+    closedDays: [],
+    seasonalNote: 'Illumination on Sundays and public holidays from 19:00 to 19:45',
+  },
+  'Jaganmohan Palace': {
+    foreignerFee: 150,
+    closedDays: [],
+    seasonalNote: null,
+  },
+  'Chamundi Hill': {
+    foreignerFee: 0,
+    closedDays: [],
+    seasonalNote: 'Peak rush during Chamundeshwari Vardhanti and Friday mornings',
+  },
+  'Sri Chamundeshwari Temple': {
+    foreignerFee: 0,
+    closedDays: [],
+    seasonalNote: 'Special darshan queues available; dress code enforced',
+  },
+  'Nandi Statue': {
+    foreignerFee: 0,
+    closedDays: [],
+    seasonalNote: null,
+  },
+  'Devaraja Market': {
+    foreignerFee: 0,
+    closedDays: [],
+    seasonalNote: 'Best visited in the morning for fresh flowers, silk, and spices',
+  },
+  "St. Philomena's Church": {
+    foreignerFee: 0,
+    closedDays: [],
+    seasonalNote: null,
+  },
+  'Brindavan Gardens': {
+    foreignerFee: 100,
+    closedDays: [],
+    seasonalNote: 'Musical fountain show starts after sunset around 18:30 to 19:30',
+  },
+  'Mysore Zoo': {
+    foreignerFee: 300,
+    closedDays: [2], // Tuesday
+    seasonalNote: 'Closed on Tuesdays. Electric battery vehicles available inside',
+  },
+  'Karanji Lake': {
+    foreignerFee: 100,
+    closedDays: [2], // Tuesday
+    seasonalNote: 'Closed on Tuesdays. Walk-through aviary and butterfly park',
+  },
+  'Lalitha Mahal Palace': {
+    foreignerFee: 100,
+    closedDays: [],
+    seasonalNote: 'Heritage palace hotel; high tea served in the afternoon',
+  },
+  'Railway Museum': {
+    foreignerFee: 100,
+    closedDays: [1], // Monday
+    seasonalNote: 'Closed on Mondays. Mini toy train ride for children',
+  },
+  'Folklore Museum (Jayalakshmi Vilas Mansion)': {
+    foreignerFee: 50,
+    closedDays: [0], // Sunday
+    seasonalNote: 'Closed on Sundays and University holidays',
+  },
+  "Tipu Sultan's Summer Palace (Srirangapatna)": {
+    foreignerFee: 300,
+    closedDays: [],
+    seasonalNote: 'ASI protected monument with intricate teakwood carvings',
+  },
+  'Ranganathittu Bird Sanctuary': {
+    foreignerFee: 500,
+    closedDays: [],
+    seasonalNote: 'Best migratory bird sighting between November and June; boating available',
+  },
+  "Gumbaz (Tipu's Tomb)": {
+    foreignerFee: 200,
+    closedDays: [],
+    seasonalNote: 'Mausoleum of Tipu Sultan and Hyder Ali surrounded by Lalbagh garden',
+  },
+  Melkote: {
+    foreignerFee: 0,
+    closedDays: [],
+    seasonalNote: 'Famous for Cheluvanarayana Swamy temple and Puliyogare prasadam',
+  },
+  'Somanathapura Temple': {
+    foreignerFee: 300,
+    closedDays: [],
+    seasonalNote: 'UNESCO World Heritage Site with 13th-century Hoysala soapstone carvings',
+  },
+};
+
+/**
+ * Returns a PostgreSQL dollar-quoted string literal ($$...$$).
+ * Dollar-quoting avoids all escaping bugs with apostrophes, single quotes, and special characters.
+ */
+function sqlString(val: string | null | undefined): string {
+  if (val === null || val === undefined) {
+    return 'NULL';
+  }
+  return `$$${val}$$`;
 }
 
 function generateSqlSeed(places: PlaceJson[]): string {
   const lines: string[] = [
     '-- Travio Verified Places Seed Data',
-    '-- Generated from data/places.json',
+    '-- India-Only Schema: All amounts in INR (no currency column)',
+    '-- Dollar quoting ($$...$$) used for all string literals for robust apostrophe safety',
+    '-- Safe to run multiple times: ON CONFLICT (slug) DO NOTHING for cities, guarded inserts for places',
     '',
     'BEGIN;',
     '',
@@ -98,64 +212,79 @@ function generateSqlSeed(places: PlaceJson[]): string {
 
   for (const cityName of citiesInJson) {
     const meta = CITY_METADATA[cityName] || {
-      slug: `${cityName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-in`,
+      slug: `${cityName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-karnataka`,
       name: cityName,
       region: 'Karnataka',
       country: 'India',
       lat: 12.2958,
       lng: 76.6394,
-      currency: 'INR',
+      bestTimeToVisit: 'October to March',
+      typicalDailyBudgetHint: 1500,
     };
 
     lines.push(`-- City: ${meta.name}`);
     lines.push(`INSERT INTO cities (`);
-    lines.push(`    id, slug, name, region, country, lat, lng, currency, status, source, generated_at, last_refreshed_at, search_count`);
+    lines.push(`    id, slug, name, region, country, lat, lng, status, source, best_time_to_visit, typical_daily_budget_hint, generated_at, last_refreshed_at, search_count`);
     lines.push(`) VALUES (`);
     lines.push(`    gen_random_uuid(),`);
-    lines.push(`    '${escapeSql(meta.slug)}',`);
-    lines.push(`    '${escapeSql(meta.name)}',`);
-    lines.push(`    '${escapeSql(meta.region)}',`);
-    lines.push(`    '${escapeSql(meta.country)}',`);
+    lines.push(`    ${sqlString(meta.slug)},`);
+    lines.push(`    ${sqlString(meta.name)},`);
+    lines.push(`    ${sqlString(meta.region)},`);
+    lines.push(`    ${sqlString(meta.country)},`);
     lines.push(`    ${meta.lat},`);
     lines.push(`    ${meta.lng},`);
-    lines.push(`    '${meta.currency}',`);
-    lines.push(`    'ready',`);
-    lines.push(`    'verified',`);
+    lines.push(`    $$ready$$,`);
+    lines.push(`    $$verified$$,`);
+    lines.push(`    ${sqlString(meta.bestTimeToVisit)},`);
+    lines.push(`    ${meta.typicalDailyBudgetHint},`);
     lines.push(`    now(),`);
     lines.push(`    now(),`);
     lines.push(`    100`);
-    lines.push(`) ON CONFLICT (slug) DO UPDATE SET`);
-    lines.push(`    status = 'ready',`);
-    lines.push(`    source = 'verified',`);
-    lines.push(`    last_refreshed_at = now();`);
+    lines.push(`) ON CONFLICT (slug) DO NOTHING;`);
     lines.push('');
 
-    // Insert places for this city
+    // Insert places for this city with existence guard
     const cityPlaces = places.filter((p) => p.city === cityName);
     lines.push(`-- Places for ${meta.name} (${cityPlaces.length} places)`);
 
     for (const place of cityPlaces) {
+      const enrichment = PLACE_ENRICHMENTS[place.name] || {};
+      const foreignerFeeSql =
+        enrichment.foreignerFee !== undefined && enrichment.foreignerFee !== null
+          ? `${enrichment.foreignerFee}`
+          : 'NULL';
+      const closedDays = enrichment.closedDays || [];
+      const closedDaysSql =
+        closedDays.length > 0 ? `{${closedDays.join(',')}}` : '{}';
+
       lines.push(`INSERT INTO places (`);
-      lines.push(`    city_id, name, category, lat, lng, description, entry_fee, avg_visit_mins, open_time, close_time, closed_days, popularity, rating, image_url, source, confidence, needs_verification`);
-      lines.push(`) VALUES (`);
-      lines.push(`    (SELECT id FROM cities WHERE slug = '${escapeSql(meta.slug)}'),`);
-      lines.push(`    '${escapeSql(place.name)}',`);
-      lines.push(`    '${escapeSql(place.category)}',`);
+      lines.push(`    city_id, name, category, lat, lng, description, entry_fee, foreigner_fee, avg_visit_mins, open_time, close_time, closed_days, seasonal_note, popularity, rating, image_url, source, confidence, needs_verification`);
+      lines.push(`)`);
+      lines.push(`SELECT`);
+      lines.push(`    c.id,`);
+      lines.push(`    ${sqlString(place.name)},`);
+      lines.push(`    ${sqlString(place.category)},`);
       lines.push(`    ${place.lat},`);
       lines.push(`    ${place.lng},`);
-      lines.push(`    '${escapeSql(place.description)}',`);
+      lines.push(`    ${sqlString(place.description)},`);
       lines.push(`    ${place.entryFee},`);
+      lines.push(`    ${foreignerFeeSql},`);
       lines.push(`    ${place.avgVisitMins},`);
-      lines.push(`    '${escapeSql(place.openTime)}',`);
-      lines.push(`    '${escapeSql(place.closeTime)}',`);
-      lines.push(`    '{}',`);
+      lines.push(`    ${sqlString(place.openTime)},`);
+      lines.push(`    ${sqlString(place.closeTime)},`);
+      lines.push(`    '${closedDaysSql}'::int[],`);
+      lines.push(`    ${sqlString(enrichment.seasonalNote)},`);
       lines.push(`    ${place.popularity},`);
       lines.push(`    ${place.rating},`);
-      lines.push(place.imageUrl ? `'${escapeSql(place.imageUrl)}',` : `NULL,`);
-      lines.push(`    'verified',`);
+      lines.push(`    ${sqlString(place.imageUrl)},`);
+      lines.push(`    $$verified$$,`);
       lines.push(`    1.0,`);
       lines.push(`    ${place.needsVerification ? 'true' : 'false'}`);
-      lines.push(`);`);
+      lines.push(`FROM cities c`);
+      lines.push(`WHERE c.slug = ${sqlString(meta.slug)}`);
+      lines.push(`  AND NOT EXISTS (`);
+      lines.push(`      SELECT 1 FROM places p WHERE p.city_id = c.id AND p.name = ${sqlString(place.name)}`);
+      lines.push(`  );`);
     }
 
     lines.push('');
@@ -192,13 +321,14 @@ async function main() {
     const citiesInJson = Array.from(new Set(places.map((p) => p.city)));
     for (const cityName of citiesInJson) {
       const meta = CITY_METADATA[cityName] || {
-        slug: `${cityName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-in`,
+        slug: `${cityName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-karnataka`,
         name: cityName,
         region: 'Karnataka',
         country: 'India',
         lat: 12.2958,
         lng: 76.6394,
-        currency: 'INR',
+        bestTimeToVisit: 'October to March',
+        typicalDailyBudgetHint: 1500,
       };
 
       const cityRes = await fetch(`${supabaseUrl}/rest/v1/cities`, {
@@ -216,7 +346,8 @@ async function main() {
           country: meta.country,
           lat: meta.lat,
           lng: meta.lng,
-          currency: meta.currency,
+          best_time_to_visit: meta.bestTimeToVisit,
+          typical_daily_budget_hint: meta.typicalDailyBudgetHint,
           status: 'ready',
           source: 'verified',
           generated_at: new Date().toISOString(),
@@ -244,26 +375,31 @@ async function main() {
 
       const cityPlaces = places
         .filter((p) => p.city === cityName)
-        .map((p) => ({
-          city_id: cityId,
-          name: p.name,
-          category: p.category,
-          lat: p.lat,
-          lng: p.lng,
-          description: p.description,
-          entry_fee: p.entryFee,
-          avg_visit_mins: p.avgVisitMins,
-          open_time: p.openTime,
-          close_time: p.closeTime,
-          closed_days: [],
-          popularity: p.popularity,
-          rating: p.rating,
-          image_url: p.imageUrl || null,
-          source: 'verified',
-          confidence: 1.0,
-          needs_verification: p.needsVerification ?? false,
-          report_count: 0,
-        }));
+        .map((p) => {
+          const enrichment = PLACE_ENRICHMENTS[p.name] || {};
+          return {
+            city_id: cityId,
+            name: p.name,
+            category: p.category,
+            lat: p.lat,
+            lng: p.lng,
+            description: p.description,
+            entry_fee: p.entryFee,
+            foreigner_fee: enrichment.foreignerFee ?? null,
+            avg_visit_mins: p.avgVisitMins,
+            open_time: p.openTime,
+            close_time: p.closeTime,
+            closed_days: enrichment.closedDays || [],
+            seasonal_note: enrichment.seasonalNote ?? null,
+            popularity: p.popularity,
+            rating: p.rating,
+            image_url: p.imageUrl || null,
+            source: 'verified',
+            confidence: 1.0,
+            needs_verification: p.needsVerification ?? false,
+            report_count: 0,
+          };
+        });
 
       const placesRes = await fetch(`${supabaseUrl}/rest/v1/places`, {
         method: 'POST',

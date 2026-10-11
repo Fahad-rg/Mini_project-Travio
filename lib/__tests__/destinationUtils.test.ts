@@ -1,10 +1,13 @@
 import {
   buildSlug,
   checkAmbiguousStates,
+  geocodeWithNominatim,
+  geocodeWithPhoton,
   haversineDistanceKm,
   isWithinIndia,
   mapToCategory,
   NominatimRawItem,
+  resolveGeocode,
   sanitizeQuery,
   validateAndCleanPlaces,
 } from '../../supabase/functions/_shared/utils';
@@ -264,6 +267,157 @@ describe('destinationUtils (Supabase Backend Shared Logic - India Only)', () => 
       expect(result.rejected.length).toBe(2);
       expect(result.rejected.some((r) => r.reason.includes('India bounding box'))).toBe(true);
       expect(result.rejected.some((r) => r.reason.includes('Exceeds max distance'))).toBe(true);
+    });
+  });
+
+  describe('resolveGeocode (Nominatim + Photon fallback)', () => {
+    it('returns ok when Nominatim responds 200 with results', async () => {
+      const mockFetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => [
+          {
+            place_id: 123,
+            name: 'Manali',
+            lat: 32.2454,
+            lon: 77.1872,
+            class: 'place',
+            type: 'town',
+            display_name: 'Manali, Himachal Pradesh, India',
+            address: { town: 'Manali', state: 'Himachal Pradesh', country: 'India', country_code: 'in' },
+          },
+        ],
+      });
+
+      const res = await resolveGeocode('Manali', mockFetch as unknown as typeof fetch);
+      expect(res.status).toBe('ok');
+      expect(res.source).toBe('nominatim');
+      expect(res.results.length).toBe(1);
+      expect(res.results[0].name).toBe('Manali');
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(mockFetch.mock.calls[0][0]).toContain('countrycodes=in');
+    });
+
+    it('returns not_found when Nominatim answers 200 with empty list and Photon also returns empty list', async () => {
+      const mockFetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => [],
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({ features: [] }),
+        });
+
+      const res = await resolveGeocode('NonExistentPlaceXYZ', mockFetch as unknown as typeof fetch);
+      expect(res.status).toBe('not_found');
+      expect(res.results.length).toBe(0);
+      expect(mockFetch).toHaveBeenCalledTimes(2); // Nominatim + Photon fallback
+    });
+
+    it('returns geocoder_error when Nominatim returns 403 and Photon fails', async () => {
+      const mockFetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 403,
+          text: async () => 'Forbidden',
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 500,
+          text: async () => 'Internal Error',
+        });
+
+      const res = await resolveGeocode('Manali', mockFetch as unknown as typeof fetch);
+      expect(res.status).toBe('geocoder_error');
+      expect(res.errorDetail).toContain('403');
+    });
+
+    it('falls back to Photon when Nominatim fails with 403 and Photon returns results', async () => {
+      const mockFetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 403,
+          text: async () => 'Forbidden',
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                properties: {
+                  osm_id: 245773022,
+                  osm_key: 'place',
+                  osm_value: 'town',
+                  name: 'Manali',
+                  state: 'Himachal Pradesh',
+                  country: 'India',
+                  countrycode: 'IN',
+                },
+                geometry: {
+                  type: 'Point',
+                  coordinates: [77.1872926, 32.2454608],
+                },
+              },
+            ],
+          }),
+        });
+
+      const res = await resolveGeocode('Manali', mockFetch as unknown as typeof fetch);
+      expect(res.status).toBe('ok');
+      expect(res.source).toBe('photon');
+      expect(res.results.length).toBe(1);
+      expect(res.results[0].name).toBe('Manali');
+      expect(res.results[0].address?.state).toBe('Himachal Pradesh');
+      expect(Number(res.results[0].lat)).toBeCloseTo(32.2454, 3);
+    });
+
+    it('falls back to Photon when Nominatim returns 200 empty and Photon returns results', async () => {
+      const mockFetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => [],
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                properties: {
+                  osm_id: 999,
+                  osm_key: 'place',
+                  name: 'Kasol',
+                  state: 'Himachal Pradesh',
+                  country: 'India',
+                  countrycode: 'IN',
+                },
+                geometry: {
+                  type: 'Point',
+                  coordinates: [77.315, 32.01],
+                },
+              },
+            ],
+          }),
+        });
+
+      const res = await resolveGeocode('Kasol', mockFetch as unknown as typeof fetch);
+      expect(res.status).toBe('ok');
+      expect(res.source).toBe('photon');
+      expect(res.results.length).toBe(1);
+      expect(res.results[0].name).toBe('Kasol');
     });
   });
 });

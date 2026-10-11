@@ -422,10 +422,17 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
             };
           }
 
-          if (data.status === 'error' || data.status === 'failed') {
+          if (
+            data.status === 'error' ||
+            data.status === 'failed' ||
+            data.status === 'geocoder_error'
+          ) {
             return {
               status: 'failed',
-              error: data.error ?? 'Failed to build destination. Please try again.',
+              error:
+                data.error ??
+                (data as { detail?: string }).detail ??
+                'Failed to build destination. Please try again.',
             };
           }
         }
