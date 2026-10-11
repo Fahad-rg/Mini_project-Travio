@@ -11,7 +11,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
-import { StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { Image, StyleSheet, View, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -47,11 +47,12 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) {
     return (
       <View style={styles.splashScreen}>
-        <View style={styles.splashIconCircle}>
-          <Ionicons name="compass" size={52} color="#0F766E" />
-        </View>
-        <Text style={styles.splashTitle}>Travio</Text>
-        <Text style={styles.splashTagline}>Your places. Your budget. Your plan.</Text>
+        <Image
+          source={require('@/assets/images/travio-logo-horizontal.png')}
+          style={styles.splashLogo}
+          resizeMode="contain"
+          accessibilityLabel="Travio - Your places. Your budget. Your plan."
+        />
       </View>
     );
   }
@@ -131,36 +132,13 @@ const styles = StyleSheet.create({
   },
   splashScreen: {
     flex: 1,
-    backgroundColor: '#0F766E',
+    backgroundColor: '#F8FAF9',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
   },
-  splashIconCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 20,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  splashTitle: {
-    fontSize: 40,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: -0.5,
-  },
-  splashTagline: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.9)',
-    marginTop: 8,
-    textAlign: 'center',
+  splashLogo: {
+    width: 260,
+    height: 85,
   },
 });

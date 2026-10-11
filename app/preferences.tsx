@@ -4,6 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   BackHandler,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -291,14 +292,16 @@ export default function PreferencesScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.heroBanner}
           >
-            <View style={styles.heroIconBox}>
-              <Ionicons name="compass" size={28} color="#FFFFFF" />
+            <View style={styles.heroLogoBadge}>
+              <Image
+                source={require('@/assets/images/travio-logo-horizontal.png')}
+                style={styles.heroLogo}
+                resizeMode="contain"
+                accessibilityLabel="Travio - Your places. Your budget. Your plan."
+              />
             </View>
             <Text style={styles.heroTitle}>
-              {isEditMode ? 'Tailor Your Journey' : 'Travio'}
-            </Text>
-            <Text style={styles.heroTagline}>
-              Your places. Your budget. Your plan.
+              {isEditMode ? 'Tailor Your Journey' : 'Plan Your Journey'}
             </Text>
             <Text style={styles.heroSubtitle}>
               Customize your itinerary live. Travio balances travel time, budget and attractions automatically.
@@ -764,14 +767,18 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     overflow: 'hidden',
   },
-  heroIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 4,
+  heroLogoBadge: {
+    backgroundColor: '#F8FAF9',
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
+    alignSelf: 'flex-start',
+    marginBottom: Spacing.xs,
+    ...Shadows.sm,
+  },
+  heroLogo: {
+    width: 176,
+    height: 57,
   },
   heroTitle: {
     ...Typography.hero,
