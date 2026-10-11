@@ -57,6 +57,7 @@ export interface TripState {
   reorderStops: (day: number, reorderedDayStops: Stop[]) => void;
   moveStopToDay: (placeId: string, fromDay: number, toDay: number) => void;
   setCustomVisitMins: (placeId: string, day: number, mins?: number) => void;
+  setStops: (stops: Stop[]) => void;
   clearTrip: () => void;
   saveTrip: (title?: string) => Trip;
   loadTrip: (tripId: string) => void;
@@ -191,6 +192,10 @@ export const useTripStore = create<TripState>()(
               : s
           ),
         }));
+      },
+
+      setStops: (stops) => {
+        set({ stops: reindexContiguous(stops) });
       },
 
       clearTrip: () => {

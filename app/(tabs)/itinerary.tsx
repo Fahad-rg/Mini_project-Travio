@@ -16,6 +16,7 @@ import DraggableFlatList, {
 } from 'react-native-draggable-flatlist';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AiPlanModal } from '@/components/AiPlanModal';
 import { StopItem } from '@/components/StopItem';
 import { SuggestionsCard } from '@/components/SuggestionsCard';
 import { SummaryBar } from '@/components/SummaryBar';
@@ -57,6 +58,7 @@ export default function ItineraryScreen() {
   const removeStop = useTripStore((state) => state.removeStop);
   const moveStopToDay = useTripStore((state) => state.moveStopToDay);
   const setCustomVisitMins = useTripStore((state) => state.setCustomVisitMins);
+  const setStops = useTripStore((state) => state.setStops);
   const applyOptimizedOrder = useTripStore(
     (state) => state.applyOptimizedOrder
   );
@@ -64,6 +66,7 @@ export default function ItineraryScreen() {
   const [activeDay, setActiveDay] = useState(1);
   const [optimizationResult, setOptimizationResult] =
     useState<OptimizationResult | null>(null);
+  const [aiPlanModalVisible, setAiPlanModalVisible] = useState(false);
   const [weatherByDay, setWeatherByDay] = useState<Record<number, DayWeather>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [dismissedSuggestionIds, setDismissedSuggestionIds] = useState<string[]>([]);
@@ -195,6 +198,25 @@ export default function ItineraryScreen() {
     applyOptimizedOrder(activeDay, optimizationResult.suggestedStops);
     setOptimizationResult(null);
   };
+
+  const handleApplyAiPlan = useCallback(
+    (newStops: Stop[], mode: 'replace' | 'add') => {
+      triggerHaptic('success');
+      if (mode === 'replace') {
+        setStops(newStops);
+      } else {
+        // Add to current itinerary: merge & deduplicate by (placeId, day)
+        const combined = [...stops];
+        for (const s of newStops) {
+          if (!combined.some((c) => c.placeId === s.placeId && c.day === s.day)) {
+            combined.push(s);
+          }
+        }
+        setStops(combined);
+      }
+    },
+    [setStops, stops]
+  );
 
   const renderStopItem = ({
     item,
@@ -370,10 +392,42 @@ export default function ItineraryScreen() {
               />
             </View>
           )}
+
+          {/* AI Quick Generator Banner */}
+          <TouchableOpacity
+            style={[
+              styles.emptyAiPlanCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                ...Shadows.card,
+              },
+            ]}
+            onPress={() => {
+              triggerHaptic('light');
+              setAiPlanModalVisible(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Plan your trip with AI in one sentence"
+          >
+            <View style={[styles.emptyAiIcon, { backgroundColor: colors.accentLight }]}>
+              <Ionicons name="sparkles" size={20} color={colors.accentDark} />
+            </View>
+            <View style={styles.emptyAiTextGroup}>
+              <Text style={[Typography.bodyBold, { color: colors.textPrimary }]}>
+                Plan with AI in One Sentence
+              </Text>
+              <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                Describe your dream itinerary and let AI organize the best schedule
+              </Text>
+            </View>
+            <Ionicons name="arrow-forward" size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+
           <EmptyState
             icon="map-outline"
             title="No Stops Planned"
-            description="You haven't added any attractions to your itinerary yet. Explore places and add your favorites to build your custom schedule."
+            description="You haven't added any attractions to your itinerary yet. Explore places or generate a full custom plan above."
             actionTitle="Explore Places"
             onActionPress={() => router.push('/(tabs)/discover')}
           />
@@ -456,29 +510,56 @@ export default function ItineraryScreen() {
                   </Text>
                 </View>
 
-                {activeDayStops.length > 1 ? (
+                <View style={styles.dayActionsGroup}>
                   <TouchableOpacity
                     style={[
-                      styles.optimizeBtn,
+                      styles.aiPlanBtn,
                       {
-                        backgroundColor: colors.primarySoft,
-                        borderColor: colors.primary,
+                        backgroundColor: colors.surfaceAlt,
+                        borderColor: colors.border,
                       },
                     ]}
-                    onPress={handleOpenOptimization}
+                    onPress={() => {
+                      triggerHaptic('light');
+                      setAiPlanModalVisible(true);
+                    }}
                     accessibilityRole="button"
-                    accessibilityLabel="Optimize stops route order"
+                    accessibilityLabel="Open AI Itinerary Planner"
                   >
                     <Ionicons
                       name="sparkles"
-                      size={15}
-                      color={colors.primary}
+                      size={14}
+                      color={colors.accentDark}
                     />
-                    <Text style={[styles.optimizeBtnText, { color: colors.primary }]}>
-                      Optimize
+                    <Text style={[styles.aiPlanBtnText, { color: colors.textPrimary }]}>
+                      AI Plan
                     </Text>
                   </TouchableOpacity>
-                ) : null}
+
+                  {activeDayStops.length > 1 ? (
+                    <TouchableOpacity
+                      style={[
+                        styles.optimizeBtn,
+                        {
+                          backgroundColor: colors.primarySoft,
+                          borderColor: colors.primary,
+                        },
+                      ]}
+                      onPress={handleOpenOptimization}
+                      accessibilityRole="button"
+                      accessibilityLabel="Optimize stops route order"
+                    >
+                      <Ionicons
+                        name="swap-vertical"
+                        size={15}
+                        color={colors.primary}
+                      />
+                      <Text style={[styles.optimizeBtnText, { color: colors.primary }]}>
+                        Optimize
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
               </View>
             </View>
           }
@@ -673,6 +754,17 @@ export default function ItineraryScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* AI Itinerary Planner Modal */}
+      <AiPlanModal
+        visible={aiPlanModalVisible}
+        onClose={() => setAiPlanModalVisible(false)}
+        onApplyPlan={handleApplyAiPlan}
+        city={preferences.city}
+        cityId={preferences.cityId}
+        preferences={preferences}
+        allPlaces={allPlaces}
+      />
     </SafeAreaView>
   );
 }
@@ -755,6 +847,25 @@ const styles = StyleSheet.create({
   daySubheading: {
     ...Typography.caption,
   },
+  dayActionsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  aiPlanBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 8,
+    minHeight: 44,
+  },
+  aiPlanBtnText: {
+    ...Typography.bodyMedium,
+    fontWeight: '700',
+  },
   optimizeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -773,6 +884,26 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: Spacing.lg,
     paddingBottom: 130,
+  },
+  emptyAiPlanCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    padding: Spacing.md,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    marginBottom: Spacing.md,
+  },
+  emptyAiIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyAiTextGroup: {
+    flex: 1,
+    gap: 2,
   },
   emptyWeatherContainer: {
     alignItems: 'center',

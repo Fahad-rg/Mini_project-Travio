@@ -218,3 +218,22 @@ export interface DayWeather {
   weatherCondition: string;
   iconName: string;
 }
+
+export interface AiPlanRequest {
+  userText: string;
+  preferences: Preferences;
+  cityId: string;
+}
+
+export interface AiPlanStop {
+  placeId: string;
+  day: number;
+  reason: string;
+}
+
+export interface AiPlanResult {
+  title: string;
+  stops: AiPlanStop[];
+  notes?: string;
+}
+

@@ -507,3 +507,109 @@ export function checkAmbiguousStates(
     bestMatch: inIndia[0],
   };
 }
+
+export interface RawAiPlanStop {
+  placeId?: unknown;
+  day?: unknown;
+  reason?: unknown;
+}
+
+export interface RawAiPlanOutput {
+  title?: unknown;
+  stops?: unknown;
+  notes?: unknown;
+}
+
+export interface ValidatedAiPlanStop {
+  placeId: string;
+  day: number;
+  reason: string;
+}
+
+export interface ValidatedAiPlan {
+  title: string;
+  stops: ValidatedAiPlanStop[];
+  notes?: string;
+}
+
+/**
+ * Validates and cleans raw Gemini output for plan-from-text.
+ * - Drops unknown placeIds
+ * - Dedupes places
+ * - Clamps days between 1 and maxDays
+ * - Requires at least 1 valid stop
+ */
+export function validateAndCleanAiPlan(
+  raw: unknown,
+  validPlaceIds: Set<string>,
+  maxDays: number = 3
+): { valid: boolean; plan?: ValidatedAiPlan; error?: string } {
+  if (!raw || typeof raw !== 'object') {
+    return { valid: false, error: 'AI plan response is not a valid JSON object.' };
+  }
+
+  const typed = raw as RawAiPlanOutput;
+  const title =
+    typeof typed.title === 'string' && typed.title.trim()
+      ? typed.title.trim()
+      : 'Customized AI Trip Plan';
+
+  const notes =
+    typeof typed.notes === 'string' && typed.notes.trim()
+      ? typed.notes.trim()
+      : undefined;
+
+  if (!Array.isArray(typed.stops)) {
+    return { valid: false, error: 'AI plan does not contain a stops array.' };
+  }
+
+  const cleanedStops: ValidatedAiPlanStop[] = [];
+  const seenPlaceIds = new Set<string>();
+
+  for (const s of typed.stops) {
+    if (!s || typeof s !== 'object') continue;
+    const rawStop = s as RawAiPlanStop;
+    const placeId = typeof rawStop.placeId === 'string' ? rawStop.placeId.trim() : '';
+    if (!placeId || !validPlaceIds.has(placeId)) {
+      // Drop unknown place IDs
+      continue;
+    }
+
+    if (seenPlaceIds.has(placeId)) {
+      // Dedupe stops
+      continue;
+    }
+    seenPlaceIds.add(placeId);
+
+    const rawDay = typeof rawStop.day === 'number' ? rawStop.day : parseInt(String(rawStop.day ?? '1'), 10);
+    const day = isNaN(rawDay) ? 1 : Math.max(1, Math.min(Math.max(1, maxDays), Math.round(rawDay)));
+
+    const reason =
+      typeof rawStop.reason === 'string' && rawStop.reason.trim()
+        ? rawStop.reason.trim()
+        : 'Recommended attraction based on your travel interests.';
+
+    cleanedStops.push({
+      placeId,
+      day,
+      reason,
+    });
+  }
+
+  if (cleanedStops.length === 0) {
+    return {
+      valid: false,
+      error: 'No valid tourist places from the destination could be scheduled in the plan.',
+    };
+  }
+
+  return {
+    valid: true,
+    plan: {
+      title,
+      stops: cleanedStops,
+      notes,
+    },
+  };
+}
+

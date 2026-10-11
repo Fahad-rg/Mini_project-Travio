@@ -121,22 +121,63 @@ supabase secrets list
 
 ---
 
-### Step 5: Deploy the Edge Function
+### Step 5: Deploy the Edge Functions
 
-Deploy the `resolve-destination` function:
+Deploy the edge functions:
 
 ```bash
+# 1. Destination resolver (researches and caches cities + places)
 supabase functions deploy resolve-destination --no-verify-jwt
+
+# 2. Plan from text (crafts AI itineraries from a user's natural language sentence)
+supabase functions deploy plan-from-text --no-verify-jwt
 ```
 
-The function endpoint will be:
-`https://<project-ref>.supabase.co/functions/v1/resolve-destination`
+The function endpoints will be:
+- `https://<project-ref>.supabase.co/functions/v1/resolve-destination`
+- `https://<project-ref>.supabase.co/functions/v1/plan-from-text`
 
 ---
 
 ## Step 6: Testing with cURL
 
 Replace `<PROJECT_REF>` and `<ANON_KEY>` with your credentials.
+
+### Test 1: Plan Itinerary from a Sentence ("plan-from-text")
+```bash
+curl -i -X POST "https://<PROJECT_REF>.supabase.co/functions/v1/plan-from-text" \
+  -H "Authorization: Bearer <ANON_KEY>" \
+  -H "apikey: <ANON_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "userText": "2 days in Mysuru, heritage and palaces, budget under 2000",
+    "cityId": "mysuru-karnataka-in",
+    "preferences": {
+      "city": "Mysuru",
+      "budget": 2000,
+      "days": 2,
+      "travelMode": "auto"
+    }
+  }'
+```
+
+**Expected Response:**
+```json
+{
+  "status": "success",
+  "plan": {
+    "title": "Mysuru Royal Heritage & Highlights",
+    "notes": "Focused on royal heritage, grand palaces, and scenic surroundings.",
+    "stops": [
+      { "placeId": "mysore-palace", "day": 1, "reason": "Grand royal architecture" },
+      { "placeId": "jaganmohan-palace", "day": 1, "reason": "Famous art gallery" },
+      { "placeId": "chamundi-hill", "day": 2, "reason": "Scenic panoramic viewpoint" }
+    ]
+  }
+}
+```
+
+---
 
 ### Test 1: Resolve a Real Destination ("Manali")
 ```bash

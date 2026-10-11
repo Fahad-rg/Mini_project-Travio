@@ -2,7 +2,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 import placesData from '@/data/places.json';
-import { City, DestinationOption, Place, PlaceReport, ResolveResult } from '@/types';
+import {
+  AiPlanRequest,
+  AiPlanResult,
+  AiPlanStop,
+  City,
+  DestinationOption,
+  Place,
+  PlaceReport,
+  ResolveResult,
+} from '@/types';
 
 export const CACHED_CITIES_KEY = '@travio/cached_cities';
 export const CACHED_PLACES_PREFIX = '@travio/cached_places_';
@@ -52,6 +61,7 @@ export interface PlacesRepository {
   addRecentCity(city: City): Promise<void>;
   pollCityReady(cityIdOrSlug: string, maxSeconds?: number): Promise<City | null>;
   submitPlaceReport(report: PlaceReport): Promise<{ success: boolean; error?: string }>;
+  generatePlanFromText(request: AiPlanRequest): Promise<AiPlanResult>;
 }
 
 export function mapDbCity(row: Record<string, unknown>): City {
@@ -537,6 +547,97 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
     return { success: true };
   };
 
+  const generatePlanFromText = async (
+    request: AiPlanRequest
+  ): Promise<AiPlanResult> => {
+    const cacheKey = `${request.cityId}:${request.userText.toLowerCase().trim()}:${request.preferences.days}`;
+    if (planCache.has(cacheKey)) {
+      return planCache.get(cacheKey)!;
+    }
+
+    const now = Date.now();
+    if (now - lastPlanRequestTime < 5000) {
+      const waitSec = Math.ceil((5000 - (now - lastPlanRequestTime)) / 1000);
+      throw new Error(`Please wait ${waitSec} second${waitSec > 1 ? 's' : ''} before creating another AI plan.`);
+    }
+    lastPlanRequestTime = now;
+
+    if (supabaseClient) {
+      try {
+        const { data, error } = await supabaseClient.functions.invoke('plan-from-text', {
+          body: request,
+        });
+
+        if (!error && data?.status === 'success' && data.plan) {
+          planCache.set(cacheKey, data.plan);
+          return data.plan as AiPlanResult;
+        }
+        if (error) {
+          console.warn('plan-from-text edge function error:', error);
+        }
+      } catch (err) {
+        console.warn('plan-from-text invoke error:', err);
+      }
+    }
+
+    // Local / Offline Heuristic Fallback
+    const localPlaces = await getPlaces(request.cityId);
+    const validPlaces = localPlaces.length > 0 ? localPlaces : bundledMysuruPlaces;
+
+    const text = request.userText.toLowerCase();
+    const days = Math.max(1, Math.min(7, request.preferences.days));
+
+    // Sort/filter places that match prompt keywords
+    const matched = validPlaces.filter((p) => {
+      const name = p.name.toLowerCase();
+      const desc = p.description.toLowerCase();
+      const cat = p.category.toLowerCase();
+      return (
+        name.includes(text) ||
+        desc.includes(text) ||
+        cat.includes(text) ||
+        (text.includes('free') && p.entryFee === 0) ||
+        (text.includes('heritage') && (cat === 'historical' || cat === 'heritage')) ||
+        (text.includes('nature') && cat === 'nature') ||
+        (text.includes('temple') && cat === 'religious')
+      );
+    });
+
+    const candidates = matched.length >= 2 ? matched : validPlaces;
+    const sorted = [...candidates].sort((a, b) => b.popularity - a.popularity);
+
+    const stopsCountPerDay = 3;
+    const stops: AiPlanStop[] = [];
+
+    for (let d = 1; d <= days; d++) {
+      const dayCandidates = sorted.slice((d - 1) * stopsCountPerDay, d * stopsCountPerDay);
+      for (const place of dayCandidates) {
+        stops.push({
+          placeId: place.id,
+          day: d,
+          reason: `Highlighted ${place.category} attraction fitting your trip style.`,
+        });
+      }
+    }
+
+    if (stops.length === 0 && validPlaces.length > 0) {
+      stops.push({
+        placeId: validPlaces[0].id,
+        day: 1,
+        reason: 'Essential must-see destination.',
+      });
+    }
+
+    const fallbackPlan: AiPlanResult = {
+      title: `${request.preferences.city} Custom Tour`,
+      stops,
+      notes: 'Curated offline plan matching your preferred travel pace.',
+    };
+
+    planCache.set(cacheKey, fallbackPlan);
+    return fallbackPlan;
+  };
+
   return {
     getCityBySlug,
     getCityById,
@@ -548,7 +649,16 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
     addRecentCity,
     pollCityReady,
     submitPlaceReport,
+    generatePlanFromText,
   };
+}
+
+const planCache = new Map<string, AiPlanResult>();
+let lastPlanRequestTime = 0;
+
+export function clearPlanCache(): void {
+  planCache.clear();
+  lastPlanRequestTime = 0;
 }
 
 // Default Supabase Client initialization
