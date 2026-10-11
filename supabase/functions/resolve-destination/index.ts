@@ -1,35 +1,25 @@
 // Supabase Edge Function: resolve-destination
-// Resolves tourist destinations by querying cache, geocoding with Nominatim,
-// and invoking Gemini with Google Search grounding for new or refreshed cities.
+// Resolves Indian tourist destinations by querying cache, geocoding with Nominatim (countrycodes=in),
+// handling ambiguous multi-state matches, and invoking Gemini for AI-grounded India tourism research.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
 import { corsHeaders } from '../_shared/cors.ts';
 import {
   buildSlug,
+  checkAmbiguousStates,
+  extractCanonicalName,
+  extractState,
+  isWithinIndia,
+  NominatimRawItem,
   sanitizeQuery,
   validateAndCleanPlaces,
 } from '../_shared/utils.ts';
 
 interface RequestBody {
   query?: unknown;
-}
-
-interface NominatimResult {
-  place_id: number;
-  lat: string;
-  lon: string;
-  display_name: string;
-  name?: string;
-  address?: {
-    city?: string;
-    town?: string;
-    village?: string;
-    municipality?: string;
-    state?: string;
-    region?: string;
-    country?: string;
-    country_code?: string;
-  };
+  state?: unknown;
+  lat?: unknown;
+  lng?: unknown;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -76,12 +66,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     const query = validation.query;
+    const selectedState = typeof body?.state === 'string' ? body.state.trim() : undefined;
 
     console.log(
       JSON.stringify({
         level: 'info',
         event: 'query_received',
         query,
+        selectedState,
         clientIp,
       })
     );
@@ -106,12 +98,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // 5. Geocode with Nominatim (OpenStreetMap)
+    // 5. Geocode with Nominatim restricted to India (countrycodes=in)
     const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
       query
-    )}&format=json&limit=1&addressdetails=1`;
+    )}&format=json&limit=10&addressdetails=1&countrycodes=in`;
 
-    let geocodeResults: NominatimResult[] = [];
+    let geocodeResults: NominatimRawItem[] = [];
     try {
       const geoRes = await fetch(nominatimUrl, {
         headers: {
@@ -135,7 +127,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
-    // If nothing is found, return not_found WITHOUT calling Gemini
+    // If nothing found in India, return not_found WITHOUT calling Gemini
     if (!geocodeResults || geocodeResults.length === 0) {
       console.log(
         JSON.stringify({
@@ -145,42 +137,82 @@ Deno.serve(async (req: Request): Promise<Response> => {
         })
       );
       return new Response(
-        JSON.stringify({ status: 'not_found', query }),
+        JSON.stringify({
+          status: 'not_found',
+          query,
+          error: "We couldn't find that place, check the spelling",
+        }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    const bestMatch = geocodeResults[0];
-    const canonicalName =
-      bestMatch.address?.city ||
-      bestMatch.address?.town ||
-      bestMatch.address?.village ||
-      bestMatch.address?.municipality ||
-      bestMatch.name ||
-      query;
+    // 6. Check if results span multiple states for the same name
+    const ambiguity = checkAmbiguousStates(geocodeResults, query, selectedState);
 
-    const countryCode = (bestMatch.address?.country_code || 'in').toLowerCase();
-    const region = bestMatch.address?.state || bestMatch.address?.region || '';
-    const country = bestMatch.address?.country || 'India';
-    const cityLat = parseFloat(bestMatch.lat);
-    const cityLng = parseFloat(bestMatch.lon);
-    const currency = countryCode === 'in' ? 'INR' : 'USD';
+    if (ambiguity.isAmbiguous) {
+      console.log(
+        JSON.stringify({
+          level: 'info',
+          event: 'destination_ambiguous',
+          query,
+          optionsCount: ambiguity.options.length,
+        })
+      );
+      return new Response(
+        JSON.stringify({
+          status: 'ambiguous',
+          options: ambiguity.options,
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
-    // 6. Build the deterministic slug
-    const slug = buildSlug(canonicalName, countryCode);
+    if (!ambiguity.bestMatch) {
+      return new Response(
+        JSON.stringify({
+          status: 'not_found',
+          query,
+          error: "We couldn't find that place inside India, check the spelling",
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const bestMatch = ambiguity.bestMatch;
+    const canonicalName = extractCanonicalName(bestMatch, query);
+    const region = extractState(bestMatch); // Indian state, e.g. "Himachal Pradesh"
+    const country = 'India';
+    const cityLat = parseFloat(String(bestMatch.lat));
+    const cityLng = parseFloat(String(bestMatch.lon ?? bestMatch.lng));
+
+    // Validate city coordinates fall inside India's bounding box (lat 6-37.5, lng 68-98)
+    if (!isWithinIndia(cityLat, cityLng)) {
+      return new Response(
+        JSON.stringify({
+          status: 'not_found',
+          query,
+          error: 'Location coordinates fall outside India boundary.',
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // 7. Slug format: name + state, for example "manali-himachal-pradesh"
+    const slug = buildSlug(canonicalName, region);
 
     console.log(
       JSON.stringify({
         level: 'info',
         event: 'geocoded_success',
         canonicalName,
+        region,
         slug,
         lat: cityLat,
         lng: cityLng,
       })
     );
 
-    // 7. Look up city in database
+    // 8. Look up city in database
     const { data: existingCity } = await supabase
       .from('cities')
       .select('*')
@@ -247,6 +279,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
               cityId: existingCity.id,
               slug: existingCity.slug,
               name: existingCity.name,
+              estimated_seconds: 20,
             }),
             { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
@@ -254,7 +287,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
-    // 8. Rate limiting check (max 5 new generations per client IP per day)
+    // 9. Rate limiting check (max 5 new generations per client IP per day)
     const today = new Date().toISOString().split('T')[0];
     const { data: rateRecord } = await supabase
       .from('generation_rate_limits')
@@ -277,7 +310,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return new Response(
         JSON.stringify({
           status: 'rate_limited',
-          message: 'Daily generation quota exceeded. Maximum 5 destination generations per IP per day.',
+          message:
+            'Daily generation quota exceeded. Maximum 5 destination generations per IP per day.',
         }),
         { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
@@ -293,7 +327,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       { onConflict: 'ip_address,generation_date' }
     );
 
-    // 9. Set / Upsert city status to 'generating'
+    // 10. Upsert city status to 'generating'
     let cityId: string;
     const nowIso = new Date().toISOString();
 
@@ -308,7 +342,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           lat: cityLat,
           lng: cityLng,
           region,
-          country,
+          country: 'India',
         })
         .eq('id', cityId);
     } else {
@@ -318,10 +352,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
           slug,
           name: canonicalName,
           region,
-          country,
+          country: 'India',
           lat: cityLat,
           lng: cityLng,
-          currency,
           status: 'generating',
           source: 'ai',
           generated_at: nowIso,
@@ -336,7 +369,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       cityId = newCity.id;
     }
 
-    // 10. Call Gemini with Google Search Grounding
+    // 11. Call Gemini with Google Search Grounding for Indian Tourism
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
     const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
 
@@ -359,36 +392,48 @@ Deno.serve(async (req: Request): Promise<Response> => {
         event: 'calling_gemini',
         model: geminiModel,
         city: canonicalName,
+        region,
       })
     );
 
     const promptText = `
-You are an expert tourism data researcher. Search Google to find real, accurate, and up-to-date facts about the top 15-25 tourist places to visit in ${canonicalName}, ${region}, ${country} (Coordinates: latitude ${cityLat}, longitude ${cityLng}).
+You are an expert Indian tourism researcher. The destination is in India: ${canonicalName}, state of ${region}, India (Coordinates: latitude ${cityLat}, longitude ${cityLng}).
+Search Google to find real, accurate, and up-to-date facts about this Indian destination and its top 15-25 tourist places.
 
-For each place, search for:
-1. Exact official name
-2. Category (must be strictly one of: 'historical', 'nature', 'religious', 'food', 'shopping', 'adventure', 'museum')
-3. Accurate GPS coordinates: lat and lng (must be within 60 km of city centre: ${cityLat}, ${cityLng})
-4. Short factual description (1-2 sentences)
-5. Entry ticket fee in local currency (${currency}) for standard adult (use 0 if free, number only)
-6. Typical visit duration in minutes (between 15 and 720 minutes)
-7. Opening time in 24-hour "HH:mm" format (e.g. "09:00", "10:00")
-8. Closing time in 24-hour "HH:mm" format (e.g. "17:30", "18:00")
-9. Closed days: array of integers where 0=Sunday, 1=Monday, 2=Tuesday, 3=Wednesday, 4=Thursday, 5=Friday, 6=Saturday (e.g. [1] if closed Mondays, [] if open daily)
-10. Seasonal note: brief note if weather or season affects visits, or null
-11. Popularity: integer from 1 to 5 (5 = most famous)
-12. Rating: float from 1.0 to 5.0
-13. Confidence: float from 0.0 to 1.0 (representing factual confidence)
-14. is_unsure: boolean (true if any detail is uncertain, estimated, or unverified; otherwise false)
+Provide:
+1. "best_time_to_visit": Short text describing the ideal season/months to visit (e.g. "October to March for pleasant sightseeing", "May to June for cool mountain weather").
+2. "typical_daily_budget_hint": Realistic suggested daily tourist budget in INR (number only, e.g. 1500, 2500).
+3. "places": Array of top 15-25 tourist places in and around ${canonicalName}.
+
+For each place, research:
+- "name": Exact official place name
+- "category": Must be strictly one of: 'historical', 'nature', 'religious', 'food', 'shopping', 'adventure', 'museum'
+- "lat": Accurate latitude (MUST be inside India bounding box lat 6-37.5, lng 68-98, and within 60 km of city centre: ${cityLat}, ${cityLng})
+- "lng": Accurate longitude (MUST be inside India bounding box lat 6-37.5, lng 68-98, and within 60 km of city centre: ${cityLat}, ${cityLng})
+- "description": Short factual description (1-2 sentences)
+- "entry_fee": Entry ticket fee for Indian citizens in INR (0 if free, number only)
+- "foreigner_fee": Entry ticket fee for foreign tourists in INR (number or null if free or same as Indian citizens)
+- "avg_visit_mins": Typical visit duration in minutes (between 15 and 720 minutes)
+- "open_time": Opening time in 24-hour "HH:mm" format as per Archaeological Survey of India (ASI) or state tourism listings (e.g. "06:00", "09:00")
+- "close_time": Closing time in 24-hour "HH:mm" format as per ASI or state tourism listings (e.g. "17:30", "18:00")
+- "closed_days": Array of integers where 0=Sunday, 1=Monday, 2=Tuesday, 3=Wednesday, 4=Thursday, 5=Friday, 6=Saturday (e.g. [5] if closed Fridays, [1] if closed Mondays, [] if open daily)
+- "seasonal_note": Festival, monsoon, snow, permit notes (e.g. "Closed during monsoon in July-Aug", "Requires online permit", "Dasara festival in October", or null)
+- "popularity": Integer from 1 to 5 (5 = most famous)
+- "rating": Float from 1.0 to 5.0
+- "confidence": Float from 0.0 to 1.0 (factual confidence)
+- "is_unsure": Boolean (true if any detail is uncertain or unverified, false if confirmed)
 
 CRITICAL INSTRUCTIONS:
 - Say "unknown" or mark is_unsure: true rather than guessing or hallucinating facts.
-- Return ONLY a valid JSON array of objects with the exact schema keys described. No Markdown formatting, no commentary.
+- Return ONLY valid JSON object with keys: "best_time_to_visit", "typical_daily_budget_hint", "places".
 `.trim();
 
     const geminiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`;
 
     let geminiRawPlaces: unknown[] = [];
+    let bestTimeToVisitText: string | null = null;
+    let typicalBudgetHint: number | null = null;
+
     try {
       const geminiRes = await fetch(geminiEndpoint, {
         method: 'POST',
@@ -409,7 +454,7 @@ CRITICAL INSTRUCTIONS:
             temperature: 0.2,
           },
         }),
-        signal: AbortSignal.timeout(40000), // 40-second timeout per requirement
+        signal: AbortSignal.timeout(40000), // 40-second timeout
       });
 
       if (!geminiRes.ok) {
@@ -423,22 +468,47 @@ CRITICAL INSTRUCTIONS:
           ?.map((p: { text?: string }) => p.text || '')
           .join('') || '';
 
-      // Strip markdown code fences if present
       const cleanedJsonText = rawText
         .replace(/^```json\s*/i, '')
         .replace(/^```\s*/, '')
         .replace(/```\s*$/, '')
         .trim();
 
-      // Locate outer JSON array bracket
-      const startBracket = cleanedJsonText.indexOf('[');
-      const endBracket = cleanedJsonText.lastIndexOf(']');
+      // Parse JSON response (support either { places: [...] } or direct [...])
+      let parsedPayload: Record<string, unknown> | unknown[] | null = null;
+      try {
+        parsedPayload = JSON.parse(cleanedJsonText);
+      } catch {
+        // Fallback: search for outermost object or array
+        const objStart = cleanedJsonText.indexOf('{');
+        const objEnd = cleanedJsonText.lastIndexOf('}');
+        const arrStart = cleanedJsonText.indexOf('[');
+        const arrEnd = cleanedJsonText.lastIndexOf(']');
 
-      if (startBracket !== -1 && endBracket !== -1 && endBracket > startBracket) {
-        const jsonSlice = cleanedJsonText.slice(startBracket, endBracket + 1);
-        geminiRawPlaces = JSON.parse(jsonSlice);
+        if (objStart !== -1 && objEnd > objStart) {
+          parsedPayload = JSON.parse(cleanedJsonText.slice(objStart, objEnd + 1));
+        } else if (arrStart !== -1 && arrEnd > arrStart) {
+          parsedPayload = JSON.parse(cleanedJsonText.slice(arrStart, arrEnd + 1));
+        }
+      }
+
+      if (parsedPayload && typeof parsedPayload === 'object') {
+        if (Array.isArray(parsedPayload)) {
+          geminiRawPlaces = parsedPayload;
+        } else {
+          const obj = parsedPayload as Record<string, unknown>;
+          if (Array.isArray(obj.places)) {
+            geminiRawPlaces = obj.places;
+          }
+          if (typeof obj.best_time_to_visit === 'string') {
+            bestTimeToVisitText = obj.best_time_to_visit.trim();
+          }
+          if (typeof obj.typical_daily_budget_hint === 'number') {
+            typicalBudgetHint = Math.round(obj.typical_daily_budget_hint);
+          }
+        }
       } else {
-        throw new Error('Gemini response did not contain a valid JSON array');
+        throw new Error('Gemini response did not contain a valid JSON payload');
       }
     } catch (geminiErr) {
       const errorMsg =
@@ -463,7 +533,7 @@ CRITICAL INSTRUCTIONS:
       );
     }
 
-    // 11. Validate and clean places (must have >= 5 valid places within 60 km)
+    // 12. Validate and clean places (must fall inside India bounds and within 60 km)
     const { validPlaces, rejected } = validateAndCleanPlaces(
       geminiRawPlaces,
       cityLat,
@@ -498,7 +568,7 @@ CRITICAL INSTRUCTIONS:
       );
     }
 
-    // 12. Delete existing places (if refreshing) & insert new places
+    // 13. Delete existing places (if refreshing) & insert new places
     await supabase.from('places').delete().eq('city_id', cityId);
 
     const placesToInsert = validPlaces.map((p) => ({
@@ -509,6 +579,7 @@ CRITICAL INSTRUCTIONS:
       lng: p.lng,
       description: p.description,
       entry_fee: p.entry_fee,
+      foreigner_fee: p.foreigner_fee,
       avg_visit_mins: p.avg_visit_mins,
       open_time: p.open_time,
       close_time: p.close_time,
@@ -531,12 +602,14 @@ CRITICAL INSTRUCTIONS:
       throw new Error(`Failed to insert places: ${insertPlacesErr.message}`);
     }
 
-    // 13. Update city to 'ready'
+    // 14. Update city to 'ready'
     const finishIso = new Date().toISOString();
     await supabase
       .from('cities')
       .update({
         status: 'ready',
+        best_time_to_visit: bestTimeToVisitText,
+        typical_daily_budget_hint: typicalBudgetHint,
         generated_at: finishIso,
         last_refreshed_at: finishIso,
         error_message: null,

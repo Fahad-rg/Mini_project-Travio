@@ -18,13 +18,14 @@ export interface City {
   id: string;
   slug: string;
   name: string;
-  region?: string;
-  country: string;
+  region?: string; // Indian state (e.g. "Karnataka", "Himachal Pradesh")
+  country: string; // Always "India"
   lat: number;
   lng: number;
-  currency: string;
   status: 'generating' | 'ready' | 'failed';
   source: 'verified' | 'ai';
+  bestTimeToVisit?: string;
+  typicalDailyBudgetHint?: number;
   generatedAt?: string;
   lastRefreshedAt?: string;
   searchCount?: number;
@@ -40,7 +41,8 @@ export interface Place {
   lat: number;
   lng: number;
   description: string;
-  entryFee: number; // in local currency
+  entryFee: number; // in INR for Indian citizens (0 if free)
+  foreignerFee?: number; // optional in INR for foreign tourists
   avgVisitMins: number;
   openTime: string; // "HH:mm" (24-hour format)
   closeTime: string; // "HH:mm" (24-hour format)
@@ -52,6 +54,24 @@ export interface Place {
   source?: 'verified' | 'ai';
   confidence?: number; // 0.0 - 1.0
   needsVerification?: boolean;
+}
+
+export interface DestinationOption {
+  name: string;
+  state: string;
+  lat: number;
+  lng: number;
+}
+
+export interface ResolveResult {
+  status: 'ready' | 'generating' | 'not_found' | 'rate_limited' | 'failed' | 'ambiguous';
+  city?: City;
+  cityId?: string;
+  slug?: string;
+  name?: string;
+  estimatedSeconds?: number;
+  error?: string;
+  options?: DestinationOption[];
 }
 
 export interface Preferences {

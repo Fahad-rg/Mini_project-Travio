@@ -33,7 +33,7 @@ import { MYSURU_CITY, placesRepository } from '@/lib/data/placesRepository';
 import { triggerHaptic } from '@/lib/haptics';
 import { getCurrencySymbol, timeStringToMinutes } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
-import { Category, City, TravelMode } from '@/types';
+import { Category, City, DestinationOption, TravelMode } from '@/types';
 
 const QUICK_BUDGETS = [500, 1000, 1500, 3000];
 
@@ -93,8 +93,9 @@ export default function PreferencesScreen() {
   // Destination Resolution & Polling State
   const [isResolving, setIsResolving] = useState(false);
   const [resolutionStatus, setResolutionStatus] = useState<
-    'idle' | 'resolving' | 'generating' | 'not_found' | 'rate_limited' | 'failed'
+    'idle' | 'resolving' | 'generating' | 'not_found' | 'rate_limited' | 'failed' | 'ambiguous'
   >('idle');
+  const [ambiguousOptions, setAmbiguousOptions] = useState<DestinationOption[]>([]);
   const [generationMessage, setGenerationMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [pollElapsedSec, setPollElapsedSec] = useState(0);
@@ -122,9 +123,9 @@ export default function PreferencesScreen() {
     startDate?: string;
   }>({});
 
-  // Currency
-  const currency = selectedCity?.currency ?? currentPrefs.currency ?? 'INR';
-  const currencySymbol = getCurrencySymbol(currency);
+  // Currency (All Travio destinations are in India, prices in INR)
+  const currency = 'INR';
+  const currencySymbol = '₹';
 
   // Load Recent & Popular Destinations
   useEffect(() => {
@@ -218,6 +219,12 @@ export default function PreferencesScreen() {
         return;
       }
 
+      if (result.status === 'ambiguous' && result.options && result.options.length > 0) {
+        setResolutionStatus('ambiguous');
+        setAmbiguousOptions(result.options);
+        return;
+      }
+
       if (result.status === 'generating') {
         setResolutionStatus('generating');
         const cityName = result.name || trimmed;
@@ -244,6 +251,56 @@ export default function PreferencesScreen() {
       }
 
       // 'failed'
+      setResolutionStatus('failed');
+      setErrorMessage(
+        result.error || 'Failed to generate destination. Please try again.'
+      );
+    } catch (err: unknown) {
+      setResolutionStatus('failed');
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorMessage(msg || 'An error occurred while connecting to the server.');
+    }
+  };
+
+  const handleSelectAmbiguousOption = async (option: DestinationOption) => {
+    triggerHaptic('medium');
+    setIsResolving(true);
+    setResolutionStatus('resolving');
+    setErrorMessage('');
+    setPollElapsedSec(0);
+
+    try {
+      const result = await placesRepository.resolveDestination({
+        query: option.name,
+        state: option.state,
+        lat: option.lat,
+        lng: option.lng,
+      });
+
+      if (result.status === 'ready' && result.city) {
+        await applyResolvedCity(result.city);
+        return;
+      }
+
+      if (result.status === 'generating') {
+        setResolutionStatus('generating');
+        const cityName = `${option.name} (${option.state})`;
+        setGenerationMessage(
+          `Building ${cityName} for the first time, this takes about 20 seconds`
+        );
+        pollCityUntilReady(result.slug || result.cityId || option.name, cityName);
+        return;
+      }
+
+      if (result.status === 'rate_limited') {
+        setResolutionStatus('rate_limited');
+        setErrorMessage(
+          result.error ||
+            'Daily generation limit reached. Maximum 5 destination generations per IP per day.'
+        );
+        return;
+      }
+
       setResolutionStatus('failed');
       setErrorMessage(
         result.error || 'Failed to generate destination. Please try again.'
@@ -356,7 +413,7 @@ export default function PreferencesScreen() {
     setPreferences({
       city: selectedCity.name,
       cityId: selectedCity.id,
-      currency: selectedCity.currency,
+      currency: 'INR',
       startDate: startDate.trim() || undefined,
       budget: budgetNum,
       days,
@@ -509,7 +566,7 @@ export default function PreferencesScreen() {
           <Card>
             <SectionHeader
               title="1. Destination"
-              subtitle="Search any destination worldwide or pick below:"
+              subtitle="Search any destination in India or pick below:"
               icon={
                 <Ionicons name="location-outline" size={20} color={colors.primary} />
               }
@@ -612,10 +669,35 @@ export default function PreferencesScreen() {
                 <Text
                   style={[Typography.caption, { color: colors.textSecondary }]}
                 >
-                  {[selectedCity.region, selectedCity.country]
-                    .filter(Boolean)
-                    .join(', ')} • Currency: {selectedCity.currency} ({currencySymbol})
+                  {[selectedCity.region, 'India'].filter(Boolean).join(', ')}
                 </Text>
+                {selectedCity.bestTimeToVisit ? (
+                  <View style={styles.cityDetailRow}>
+                    <Ionicons name="calendar-outline" size={13} color={colors.primary} />
+                    <Text
+                      style={[
+                        Typography.tiny,
+                        { color: colors.textSecondary, flex: 1, marginLeft: 4 },
+                      ]}
+                      numberOfLines={2}
+                    >
+                      Best time: {selectedCity.bestTimeToVisit}
+                    </Text>
+                  </View>
+                ) : null}
+                {selectedCity.typicalDailyBudgetHint ? (
+                  <View style={styles.cityDetailRow}>
+                    <Ionicons name="bulb-outline" size={13} color={colors.accent} />
+                    <Text
+                      style={[
+                        Typography.tiny,
+                        { color: colors.textSecondary, flex: 1, marginLeft: 4 },
+                      ]}
+                    >
+                      Daily budget hint: ₹{selectedCity.typicalDailyBudgetHint}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             </View>
 
@@ -1248,6 +1330,85 @@ export default function PreferencesScreen() {
                   </Text>
                 </View>
               </>
+            ) : resolutionStatus === 'ambiguous' ? (
+              <>
+                <View
+                  style={[
+                    styles.modalIconCircle,
+                    { backgroundColor: colors.primarysoft },
+                  ]}
+                >
+                  <Ionicons name="map-outline" size={32} color={colors.primary} />
+                </View>
+                <Text
+                  style={[
+                    Typography.title3,
+                    styles.modalTitle,
+                    { color: colors.textPrimary },
+                  ]}
+                >
+                  Select State
+                </Text>
+                <Text
+                  style={[
+                    Typography.body,
+                    styles.modalSub,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Multiple places in India match &quot;{searchQuery.trim()}&quot;. Please pick your destination state:
+                </Text>
+
+                <View style={styles.ambiguousList}>
+                  {ambiguousOptions.map((opt, idx) => (
+                    <TouchableOpacity
+                      key={`ambig-${idx}-${opt.state}`}
+                      style={[
+                        styles.ambiguousItem,
+                        {
+                          backgroundColor: colors.surfaceAlt,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                      onPress={() => handleSelectAmbiguousOption(opt)}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${opt.name}, ${opt.state}`}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={[
+                            Typography.body,
+                            { fontFamily: FontFamily.bold, color: colors.textPrimary },
+                          ]}
+                        >
+                          {opt.name}
+                        </Text>
+                        <Text
+                          style={[
+                            Typography.caption,
+                            { color: colors.textSecondary, marginTop: 2 },
+                          ]}
+                        >
+                          {opt.state}, India
+                        </Text>
+                      </View>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={18}
+                        color={colors.primary}
+                      />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <Button
+                  label="Cancel"
+                  variant="outline"
+                  onPress={() => setIsResolving(false)}
+                  style={{ width: '100%', marginTop: Spacing.xs }}
+                />
+              </>
             ) : (
               <>
                 <View
@@ -1738,5 +1899,24 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xs,
     borderRadius: Radius.full,
     marginTop: Spacing.sm,
+  },
+  cityDetailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  ambiguousList: {
+    width: '100%',
+    gap: Spacing.xs,
+    marginVertical: Spacing.xs,
+  },
+  ambiguousItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.md,
+    borderWidth: 1,
   },
 });

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 import placesData from '@/data/places.json';
-import { City, Place, PlaceReport } from '@/types';
+import { City, DestinationOption, Place, PlaceReport, ResolveResult } from '@/types';
 
 export const CACHED_CITIES_KEY = '@travio/cached_cities';
 export const CACHED_PLACES_PREFIX = '@travio/cached_places_';
@@ -10,15 +10,16 @@ export const RECENT_CITIES_KEY = '@travio/recent_cities';
 
 export const MYSURU_CITY: City = {
   id: 'mysuru-karnataka-in',
-  slug: 'mysuru',
+  slug: 'mysuru-karnataka',
   name: 'Mysuru',
   region: 'Karnataka',
   country: 'India',
   lat: 12.2958,
   lng: 76.6394,
-  currency: 'INR',
   status: 'ready',
   source: 'verified',
+  bestTimeToVisit: 'October to March for pleasant sightseeing and Dasara celebrations',
+  typicalDailyBudgetHint: 1500,
   searchCount: 999,
 };
 
@@ -31,21 +32,20 @@ export const bundledMysuruPlaces: Place[] = (placesData as Place[]).map((p) => (
   needsVerification: false,
 }));
 
-export interface ResolveResult {
-  status: 'ready' | 'generating' | 'not_found' | 'rate_limited' | 'failed';
-  city?: City;
-  cityId?: string;
-  slug?: string;
-  name?: string;
-  estimatedSeconds?: number;
-  error?: string;
-}
+export type ResolveDestinationInput =
+  | string
+  | {
+      query: string;
+      state?: string;
+      lat?: number;
+      lng?: number;
+    };
 
 export interface PlacesRepository {
   getCityBySlug(slug: string): Promise<City | null>;
   getCityById(id: string): Promise<City | null>;
   getPlaces(cityId: string): Promise<Place[]>;
-  resolveDestination(query: string): Promise<ResolveResult>;
+  resolveDestination(input: ResolveDestinationInput): Promise<ResolveResult>;
   getPopularCities(): Promise<City[]>;
   getCachedCities(): Promise<City[]>;
   getRecentCities(): Promise<City[]>;
@@ -60,12 +60,16 @@ export function mapDbCity(row: Record<string, unknown>): City {
     slug: String(row.slug ?? ''),
     name: String(row.name ?? ''),
     region: row.region ? String(row.region) : undefined,
-    country: String(row.country ?? 'India'),
+    country: 'India',
     lat: Number(row.lat ?? 0),
     lng: Number(row.lng ?? 0),
-    currency: String(row.currency ?? 'INR'),
     status: (row.status as City['status']) ?? 'ready',
     source: (row.source as City['source']) ?? 'ai',
+    bestTimeToVisit: row.best_time_to_visit ? String(row.best_time_to_visit) : undefined,
+    typicalDailyBudgetHint:
+      row.typical_daily_budget_hint !== null && row.typical_daily_budget_hint !== undefined
+        ? Number(row.typical_daily_budget_hint)
+        : undefined,
     generatedAt: row.generated_at ? String(row.generated_at) : undefined,
     lastRefreshedAt: row.last_refreshed_at ? String(row.last_refreshed_at) : undefined,
     searchCount: typeof row.search_count === 'number' ? row.search_count : 0,
@@ -84,6 +88,10 @@ export function mapDbPlace(row: Record<string, unknown>, cityName?: string): Pla
     lng: Number(row.lng ?? 0),
     description: String(row.description ?? ''),
     entryFee: Number(row.entry_fee ?? 0),
+    foreignerFee:
+      row.foreigner_fee !== null && row.foreigner_fee !== undefined
+        ? Number(row.foreigner_fee)
+        : undefined,
     avgVisitMins: Number(row.avg_visit_mins ?? 60),
     openTime: String(row.open_time ?? '09:00'),
     closeTime: String(row.close_time ?? '18:00'),
@@ -207,7 +215,11 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
 
   const getCityBySlug = async (slug: string): Promise<City | null> => {
     const cleanSlug = slug.toLowerCase().trim();
-    if (cleanSlug === 'mysuru' || cleanSlug === 'mysore') {
+    if (
+      cleanSlug === 'mysuru' ||
+      cleanSlug === 'mysore' ||
+      cleanSlug === 'mysuru-karnataka'
+    ) {
       return MYSURU_CITY;
     }
 
@@ -237,7 +249,10 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
 
   const getPlaces = async (cityId: string): Promise<Place[]> => {
     // If Mysuru, check bundled first if network fails or offline
-    const isMysuru = cityId === MYSURU_CITY.id || cityId === 'mysuru';
+    const isMysuru =
+      cityId === MYSURU_CITY.id ||
+      cityId === 'mysuru' ||
+      cityId === 'mysuru-karnataka';
 
     // Try Supabase if available
     if (supabaseClient) {
@@ -275,16 +290,25 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
     return [];
   };
 
-  const resolveDestination = async (query: string): Promise<ResolveResult> => {
-    const trimmed = query.trim();
-    if (!trimmed) {
+  const resolveDestination = async (
+    input: ResolveDestinationInput
+  ): Promise<ResolveResult> => {
+    const isObject = typeof input === 'object' && input !== null;
+    const queryStr = (isObject ? input.query : input).trim();
+    const stateFilter = isObject ? input.state : undefined;
+
+    if (!queryStr) {
       return { status: 'not_found', error: 'Please enter a destination name' };
     }
 
-    const lower = trimmed.toLowerCase();
+    const lower = queryStr.toLowerCase();
 
     // Check Mysuru instant alias
-    if (lower === 'mysuru' || lower === 'mysore') {
+    if (
+      lower === 'mysuru' ||
+      lower === 'mysore' ||
+      lower === 'mysuru-karnataka'
+    ) {
       await addRecentCity(MYSURU_CITY);
       await saveCachedCity(MYSURU_CITY);
       return {
@@ -299,10 +323,19 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
     // If Supabase client is available, invoke edge function
     if (supabaseClient) {
       try {
+        const reqBody: Record<string, unknown> = { query: queryStr };
+        if (stateFilter) {
+          reqBody.state = stateFilter;
+        }
+        if (isObject && input.lat !== undefined && input.lng !== undefined) {
+          reqBody.lat = input.lat;
+          reqBody.lng = input.lng;
+        }
+
         const { data, error } = await supabaseClient.functions.invoke(
           'resolve-destination',
           {
-            body: { query: trimmed },
+            body: reqBody,
           }
         );
 
@@ -311,6 +344,13 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
         }
 
         if (data) {
+          if (data.status === 'ambiguous') {
+            return {
+              status: 'ambiguous',
+              options: (data.options as DestinationOption[]) || [],
+            };
+          }
+
           if (data.status === 'ready') {
             let city: City | null = null;
             if (data.cityId) {
@@ -324,9 +364,9 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
               city = {
                 id: data.cityId || `city-${data.slug}`,
                 slug: data.slug || lower,
-                name: data.name || trimmed,
+                name: data.name || queryStr,
+                region: stateFilter,
                 country: 'India',
-                currency: 'INR',
                 status: 'ready',
                 source: 'ai',
                 lat: 0,
@@ -351,7 +391,7 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
               status: 'generating',
               cityId: data.cityId,
               slug: data.slug,
-              name: data.name ?? trimmed,
+              name: data.name ?? queryStr,
               estimatedSeconds: data.estimated_seconds ?? 20,
             };
           }
@@ -361,7 +401,7 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
               status: 'rate_limited',
               error:
                 data.message ??
-                'Daily generation limit reached. Please try again tomorrow.',
+                'Daily generation limit reached. Maximum 5 destination generations per IP per day.',
             };
           }
 
@@ -453,7 +493,10 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
           const cities = data.map(mapDbCity);
           // Ensure Mysuru is included and verified
           const withoutMysuru = cities.filter(
-            (c) => c.slug !== 'mysuru' && c.id !== MYSURU_CITY.id
+            (c) =>
+              c.slug !== 'mysuru' &&
+              c.slug !== 'mysuru-karnataka' &&
+              c.id !== MYSURU_CITY.id
           );
           const result = [MYSURU_CITY, ...withoutMysuru];
           for (const c of result) {

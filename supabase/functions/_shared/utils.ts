@@ -19,6 +19,22 @@ export const VALID_CATEGORIES: ReadonlySet<Category> = new Set<Category>([
   'museum',
 ]);
 
+export const INDIA_BOUNDS = {
+  minLat: 6.0,
+  maxLat: 37.5,
+  minLng: 68.0,
+  maxLng: 98.0,
+};
+
+export function isWithinIndia(lat: number, lng: number): boolean {
+  return (
+    lat >= INDIA_BOUNDS.minLat &&
+    lat <= INDIA_BOUNDS.maxLat &&
+    lng >= INDIA_BOUNDS.minLng &&
+    lng <= INDIA_BOUNDS.maxLng
+  );
+}
+
 export interface RawPlaceInput {
   name?: unknown;
   category?: unknown;
@@ -26,6 +42,7 @@ export interface RawPlaceInput {
   lng?: unknown;
   description?: unknown;
   entry_fee?: unknown;
+  foreigner_fee?: unknown;
   avg_visit_mins?: unknown;
   open_time?: unknown;
   close_time?: unknown;
@@ -45,6 +62,7 @@ export interface CleanedPlace {
   lng: number;
   description: string;
   entry_fee: number;
+  foreigner_fee: number | null;
   avg_visit_mins: number;
   open_time: string;
   close_time: string;
@@ -63,28 +81,29 @@ export interface ValidationResult {
   rejected: Array<{ name: string; reason: string }>;
 }
 
-/**
- * Builds a deterministic canonical slug from a city name and country code.
- * Example: buildSlug('Manali', 'IN') -> 'manali-in'
- * Example: buildSlug('New York', 'us') -> 'new-york-us'
- */
-export function buildSlug(name: string, countryCode: string = 'in'): string {
-  const cleanCountry = (countryCode || 'in')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
-
-  if (!name || typeof name !== 'string' || !name.trim()) {
-    return `city-${cleanCountry || 'in'}`;
-  }
-
-  const cleanName = name
+export function slugifyText(text: string): string {
+  if (!text || typeof text !== 'string') return '';
+  return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '') // strip accents
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-') // convert non-alphanumeric to hyphens
+    .replace(/[^a-z0-9]+/g, '-') // non-alphanumeric to hyphens
     .replace(/^-+|-+$/g, ''); // strip leading/trailing hyphens
+}
 
-  return `${cleanName || 'city'}-${cleanCountry || 'in'}`;
+/**
+ * Builds a deterministic canonical slug in format: name + state.
+ * Example: buildSlug('Manali', 'Himachal Pradesh') -> 'manali-himachal-pradesh'
+ * Example: buildSlug('Mysuru', 'Karnataka') -> 'mysuru-karnataka'
+ */
+export function buildSlug(name: string, state?: string): string {
+  const cleanName = slugifyText(name);
+  const cleanState = state ? slugifyText(state) : '';
+
+  if (cleanName && cleanState) {
+    return `${cleanName}-${cleanState}`;
+  }
+  return cleanName || 'city';
 }
 
 /**
@@ -221,6 +240,15 @@ export function validateAndCleanPlaces(
       continue;
     }
 
+    // India bounding box check (lat 6-37.5, lng 68-98)
+    if (!isWithinIndia(lat, lng)) {
+      rejected.push({
+        name,
+        reason: `Coordinates (${lat}, ${lng}) fall outside India bounding box (lat 6-37.5, lng 68-98)`,
+      });
+      continue;
+    }
+
     // Distance check: must be <= 60 km from city center
     const dist = haversineDistanceKm(cityLat, cityLng, lat, lng);
     if (dist > maxDistanceKm) {
@@ -238,13 +266,24 @@ export function validateAndCleanPlaces(
       continue;
     }
 
-    // Entry fee: sane range 0 to 50,000
+    // Entry fee: sane range 0 to 50,000 for Indian citizens
     const rawFee = typeof raw.entry_fee === 'number' ? raw.entry_fee : parseFloat(String(raw.entry_fee ?? 0));
     if (isNaN(rawFee) || rawFee < 0 || rawFee > 50000) {
       rejected.push({ name, reason: `Entry fee outside sane range 0-50000: ${rawFee}` });
       continue;
     }
     const entryFee = Math.round(rawFee);
+
+    // Foreigner fee: optional numeric in INR
+    let foreignerFee: number | null = null;
+    if (raw.foreigner_fee !== undefined && raw.foreigner_fee !== null) {
+      const parsedForeignerFee = typeof raw.foreigner_fee === 'number'
+        ? raw.foreigner_fee
+        : parseFloat(String(raw.foreigner_fee));
+      if (!isNaN(parsedForeignerFee) && parsedForeignerFee >= 0 && parsedForeignerFee <= 100000) {
+        foreignerFee = Math.round(parsedForeignerFee);
+      }
+    }
 
     // Visit Duration: sane range 15 to 720 minutes (12 hours)
     const rawDuration = typeof raw.avg_visit_mins === 'number' ? raw.avg_visit_mins : parseInt(String(raw.avg_visit_mins ?? 60), 10);
@@ -319,6 +358,7 @@ export function validateAndCleanPlaces(
       lng,
       description,
       entry_fee: entryFee,
+      foreigner_fee: foreignerFee,
       avg_visit_mins: avgVisitMins,
       open_time: openTime,
       close_time: closeTime,
@@ -355,4 +395,115 @@ export function validateAndCleanPlaces(
   }
 
   return { validPlaces, rejected };
+}
+
+export interface NominatimAddress {
+  city?: string;
+  town?: string;
+  village?: string;
+  municipality?: string;
+  county?: string;
+  state?: string;
+  state_district?: string;
+  country?: string;
+  country_code?: string;
+}
+
+export interface NominatimRawItem {
+  place_id?: number | string;
+  lat: string | number;
+  lon?: string | number;
+  lng?: string | number;
+  display_name?: string;
+  name?: string;
+  address?: NominatimAddress;
+}
+
+export interface AmbiguousOption {
+  name: string;
+  state: string;
+  lat: number;
+  lng: number;
+}
+
+export function extractState(item: NominatimRawItem): string {
+  return item.address?.state || item.address?.state_district || '';
+}
+
+export function extractCanonicalName(item: NominatimRawItem, fallbackQuery: string): string {
+  return (
+    item.address?.city ||
+    item.address?.town ||
+    item.address?.village ||
+    item.address?.municipality ||
+    item.name ||
+    fallbackQuery
+  );
+}
+
+/**
+ * Checks if Nominatim results in India span multiple states for the same query.
+ * If so, returns { isAmbiguous: true, options: [...] } capped at max 5 options.
+ */
+export function checkAmbiguousStates(
+  results: NominatimRawItem[],
+  query: string,
+  selectedState?: string
+): {
+  isAmbiguous: boolean;
+  options: AmbiguousOption[];
+  bestMatch?: NominatimRawItem;
+} {
+  // Filter by India bounding box (lat 6-37.5, lng 68-98)
+  const inIndia = results.filter((item) => {
+    const lat = parseFloat(String(item.lat));
+    const lng = parseFloat(String(item.lon ?? item.lng));
+    return !isNaN(lat) && !isNaN(lng) && isWithinIndia(lat, lng);
+  });
+
+  if (inIndia.length === 0) {
+    return { isAmbiguous: false, options: [], bestMatch: undefined };
+  }
+
+  // If user explicitly provided a state filter
+  if (selectedState && selectedState.trim()) {
+    const cleanSelected = selectedState.trim().toLowerCase();
+    const matched = inIndia.find((item) => {
+      const st = extractState(item).toLowerCase();
+      return st.includes(cleanSelected) || cleanSelected.includes(st);
+    });
+    if (matched) {
+      return { isAmbiguous: false, options: [], bestMatch: matched };
+    }
+  }
+
+  // Collect distinct states
+  const stateMap = new Map<string, AmbiguousOption>();
+  for (const item of inIndia) {
+    const state = extractState(item);
+    if (state && !stateMap.has(state.toLowerCase())) {
+      const lat = parseFloat(String(item.lat));
+      const lng = parseFloat(String(item.lon ?? item.lng));
+      stateMap.set(state.toLowerCase(), {
+        name: extractCanonicalName(item, query),
+        state,
+        lat,
+        lng,
+      });
+    }
+  }
+
+  if (stateMap.size > 1) {
+    return {
+      isAmbiguous: true,
+      options: Array.from(stateMap.values()).slice(0, 5),
+      bestMatch: inIndia[0],
+    };
+  }
+
+  return {
+    isAmbiguous: false,
+    options: [],
+    bestMatch: inIndia[0],
+  };
 }

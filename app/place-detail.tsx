@@ -175,9 +175,25 @@ export default function PlaceDetailModal() {
                 size={22}
                 color={Colors.light.primary}
               />
-              <Text style={styles.infoLabel}>Admission</Text>
+              <Text style={styles.infoLabel}>Indian Citizens</Text>
               <Text style={styles.infoValue}>{formattedFee}</Text>
             </View>
+
+            {place.foreignerFee !== undefined && place.foreignerFee !== null ? (
+              <View style={styles.infoBox}>
+                <Ionicons
+                  name="globe-outline"
+                  size={22}
+                  color={Colors.light.primary}
+                />
+                <Text style={styles.infoLabel}>Foreign Tourists</Text>
+                <Text style={styles.infoValue}>
+                  {place.foreignerFee === 0
+                    ? 'Free Entry'
+                    : formatCurrency(place.foreignerFee, 'INR')}
+                </Text>
+              </View>
+            ) : null}
 
             <View style={styles.infoBox}>
               <Ionicons
