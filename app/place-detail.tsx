@@ -40,10 +40,10 @@ export default function PlaceDetailModal() {
 
   if (!place) {
     return (
-      <SafeAreaView style={styles.notFoundContainer}>
-        <Text style={styles.notFoundTitle}>Place Not Found</Text>
+      <SafeAreaView style={[styles.notFoundContainer, { backgroundColor: colors.background }]}>
+        <Text style={[styles.notFoundTitle, { color: colors.textPrimary }]}>Place Not Found</Text>
         <TouchableOpacity
-          style={styles.closeBtn}
+          style={[styles.closeBtn, { backgroundColor: colors.primary }]}
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel="Go back"
@@ -70,19 +70,19 @@ export default function PlaceDetailModal() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['bottom']}>
       {/* Modal Header */}
-      <View style={styles.headerBar}>
-        <Text style={styles.headerTitle} numberOfLines={1}>
+      <View style={[styles.headerBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+        <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
           {place.name}
         </Text>
         <TouchableOpacity
-          style={styles.dismissBtn}
+          style={[styles.dismissBtn, { backgroundColor: colors.surfaceAlt }]}
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel="Close place details"
         >
-          <Ionicons name="close" size={24} color={Colors.light.text} />
+          <Ionicons name="close" size={24} color={colors.textPrimary} />
         </TouchableOpacity>
       </View>
 
@@ -91,7 +91,7 @@ export default function PlaceDetailModal() {
         showsVerticalScrollIndicator={false}
       >
         {/* Hero Image */}
-        <View style={styles.heroContainer}>
+        <View style={[styles.heroContainer, { backgroundColor: colors.surfaceAlt }]}>
           {place.imageUrl && !imgError ? (
             <Image
               source={{ uri: place.imageUrl }}
@@ -100,11 +100,11 @@ export default function PlaceDetailModal() {
               resizeMode="cover"
             />
           ) : (
-            <View style={styles.heroPlaceholder}>
+            <View style={[styles.heroPlaceholder, { backgroundColor: colors.surfaceAlt }]}>
               <Ionicons
                 name="image-outline"
                 size={48}
-                color={Colors.light.textMuted}
+                color={colors.textMuted}
               />
             </View>
           )}
@@ -115,7 +115,7 @@ export default function PlaceDetailModal() {
                 {place.category.toUpperCase()}
               </Text>
             </View>
-            <View style={styles.matchPill}>
+            <View style={[styles.matchPill, { backgroundColor: colors.primary }]}>
               <Text style={styles.matchPillText}>{matchPercent}% Match</Text>
             </View>
             {place.source === 'ai' ? (
@@ -144,10 +144,10 @@ export default function PlaceDetailModal() {
         </View>
 
         {/* Place Title & Rating */}
-        <View style={styles.card}>
-          <Text style={styles.placeName}>{place.name}</Text>
-          <Text style={styles.placeLocation}>
-            <Ionicons name="location" size={14} color={Colors.light.primary} />{' '}
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.placeName, { color: colors.textPrimary }]}>{place.name}</Text>
+          <Text style={[styles.placeLocation, { color: colors.primary }]}>
+            <Ionicons name="location" size={14} color={colors.primary} />{' '}
             {place.city}
           </Text>
 
@@ -156,7 +156,7 @@ export default function PlaceDetailModal() {
               <Ionicons name="star" size={16} color="#F59E0B" />
               <Text style={styles.ratingValue}>{place.rating.toFixed(1)} / 5</Text>
             </View>
-            <Text style={styles.popularityText}>
+            <Text style={[styles.popularityText, { color: colors.textSecondary }]}>
               Popularity: {'★'.repeat(place.popularity)}
               {'☆'.repeat(5 - place.popularity)}
             </Text>
@@ -164,17 +164,17 @@ export default function PlaceDetailModal() {
         </View>
 
         {/* Essential Info Grid */}
-        <View style={styles.card}>
-          <Text style={styles.sectionHeader}>Visit Details</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionHeader, { color: colors.textPrimary }]}>Visit Details</Text>
           <View style={styles.infoGrid}>
-            <View style={styles.infoBox}>
+            <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
               <Ionicons
                 name="cash-outline"
                 size={22}
-                color={Colors.light.primary}
+                color={colors.primary}
               />
-              <Text style={styles.infoLabel}>Admission</Text>
-              <Text style={styles.infoValue}>{formattedFee}</Text>
+              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Admission</Text>
+              <Text style={[styles.infoValue, { color: colors.textPrimary }]}>{formattedFee}</Text>
               {place.foreignerFee !== undefined && place.foreignerFee !== null ? (
                 <Text
                   style={[
@@ -187,24 +187,24 @@ export default function PlaceDetailModal() {
               ) : null}
             </View>
 
-            <View style={styles.infoBox}>
+            <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
               <Ionicons
                 name="time-outline"
                 size={22}
-                color={Colors.light.primary}
+                color={colors.primary}
               />
-              <Text style={styles.infoLabel}>Avg. Duration</Text>
-              <Text style={styles.infoValue}>{place.avgVisitMins} mins</Text>
+              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Avg. Duration</Text>
+              <Text style={[styles.infoValue, { color: colors.textPrimary }]}>{place.avgVisitMins} mins</Text>
             </View>
 
-            <View style={styles.infoBox}>
+            <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
               <Ionicons
                 name="calendar-outline"
                 size={22}
-                color={Colors.light.primary}
+                color={colors.primary}
               />
-              <Text style={styles.infoLabel}>Timings</Text>
-              <Text style={styles.infoValue}>
+              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Timings</Text>
+              <Text style={[styles.infoValue, { color: colors.textPrimary }]}>
                 {place.openTime} – {place.closeTime}
               </Text>
             </View>
@@ -212,9 +212,9 @@ export default function PlaceDetailModal() {
 
           {/* Closed Days Warning */}
           {place.closedDays && place.closedDays.length > 0 ? (
-            <View style={styles.noticeBox}>
+            <View style={[styles.noticeBox, { backgroundColor: colors.surfaceAlt }]}>
               <Ionicons name="alert-circle-outline" size={18} color="#D97706" />
-              <Text style={styles.noticeText}>
+              <Text style={[styles.noticeText, { color: colors.textPrimary }]}>
                 Closed on{' '}
                 {place.closedDays
                   .map(
@@ -228,26 +228,26 @@ export default function PlaceDetailModal() {
 
           {/* Seasonal Note */}
           {place.seasonalNote ? (
-            <View style={styles.noticeBox}>
-              <Ionicons name="sunny-outline" size={18} color={Colors.light.primary} />
-              <Text style={styles.noticeText}>{place.seasonalNote}</Text>
+            <View style={[styles.noticeBox, { backgroundColor: colors.surfaceAlt }]}>
+              <Ionicons name="sunny-outline" size={18} color={colors.primary} />
+              <Text style={[styles.noticeText, { color: colors.textPrimary }]}>{place.seasonalNote}</Text>
             </View>
           ) : null}
         </View>
 
         {/* Description */}
-        <View style={styles.card}>
-          <Text style={styles.sectionHeader}>About This Destination</Text>
-          <Text style={styles.descriptionText}>{place.description}</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionHeader, { color: colors.textPrimary }]}>About This Destination</Text>
+          <Text style={[styles.descriptionText, { color: colors.textSecondary }]}>{place.description}</Text>
 
           {place.needsVerification ? (
-            <View style={styles.verificationAlert}>
+            <View style={[styles.verificationAlert, { backgroundColor: colors.warningLight }]}>
               <Ionicons
                 name="information-circle-outline"
                 size={18}
-                color={Colors.light.warning}
+                color={colors.warning}
               />
-              <Text style={styles.verificationText}>
+              <Text style={[styles.verificationText, { color: colors.warning }]}>
                 Entry fees or timings are provisional. Please confirm with official
                 counters prior to visiting.
               </Text>
@@ -271,9 +271,9 @@ export default function PlaceDetailModal() {
       </ScrollView>
 
       {/* Floating Bottom Action Bar */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
         <TouchableOpacity
-          style={[styles.actionBtn, isAdded && styles.actionBtnAdded]}
+          style={[styles.actionBtn, { backgroundColor: colors.primary }, isAdded && styles.actionBtnAdded]}
           onPress={handleToggle}
           activeOpacity={0.88}
           accessibilityRole="button"
