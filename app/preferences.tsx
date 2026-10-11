@@ -1,8 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Stack, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import {
+  BackHandler,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -13,15 +16,30 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import {
+  Button,
+  Card,
+  Chip,
+  SectionHeader,
+} from '@/components/ui';
+import {
+  Colors,
+  FontFamily,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+  useThemeColors,
+} from '@/constants/theme';
 import placesData from '@/data/places.json';
 import { timeStringToMinutes } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 import { Category, Place, TravelMode } from '@/types';
 
 const allPlaces = placesData as Place[];
-// Extract unique cities from dataset
 const AVAILABLE_CITIES = Array.from(new Set(allPlaces.map((p) => p.city))).sort();
+
+const QUICK_BUDGETS = [500, 1000, 1500, 3000];
 
 const CATEGORIES: { id: Category; label: string; icon: string }[] = [
   { id: 'historical', label: 'Historical', icon: '🏛️' },
@@ -33,11 +51,16 @@ const CATEGORIES: { id: Category; label: string; icon: string }[] = [
   { id: 'museum', label: 'Museum', icon: '🖼️' },
 ];
 
-const TRAVEL_MODES: { id: TravelMode; label: string; icon: string }[] = [
-  { id: 'walk', label: 'Walk', icon: '🚶' },
-  { id: 'bike', label: 'Bike', icon: '🛵' },
-  { id: 'auto', label: 'Auto', icon: '🛺' },
-  { id: 'cab', label: 'Cab', icon: '🚕' },
+const TRAVEL_MODES: {
+  id: TravelMode;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  speed: string;
+}[] = [
+  { id: 'walk', label: 'Walk', icon: 'walk-outline', speed: '4 km/h' },
+  { id: 'bike', label: 'Bike', icon: 'bicycle-outline', speed: '18 km/h' },
+  { id: 'auto', label: 'Auto', icon: 'flash-outline', speed: '25 km/h' },
+  { id: 'cab', label: 'Cab', icon: 'car-outline', speed: '32 km/h' },
 ];
 
 const START_TIMES = ['08:00', '09:00', '10:00', '11:00'];
@@ -45,11 +68,20 @@ const END_TIMES = ['17:00', '18:00', '19:00', '20:00', '21:00'];
 
 export default function PreferencesScreen() {
   const router = useRouter();
+  const colors = useThemeColors();
+
   const currentPrefs = useTripStore((state) => state.preferences);
   const setPreferences = useTripStore((state) => state.setPreferences);
   const setHasConfiguredPreferences = useTripStore(
     (state) => state.setHasConfiguredPreferences
   );
+  const hasConfiguredPreferences = useTripStore(
+    (state) => state.hasConfiguredPreferences
+  );
+  const stops = useTripStore((state) => state.stops);
+  const clearTrip = useTripStore((state) => state.clearTrip);
+
+  const isEditMode = hasConfiguredPreferences;
 
   // Form State
   const [city, setCity] = useState(currentPrefs.city);
@@ -61,7 +93,11 @@ export default function PreferencesScreen() {
   const [dayEnd, setDayEnd] = useState(currentPrefs.dayEnd);
   const [foodStr, setFoodStr] = useState(String(currentPrefs.foodPerDay));
 
-  // Validation Errors
+  // Confirmation Modals
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showNewTripModal, setShowNewTripModal] = useState(false);
+
+  // Errors
   const [errors, setErrors] = useState<{
     budget?: string;
     interests?: string;
@@ -69,13 +105,54 @@ export default function PreferencesScreen() {
     food?: string;
   }>({});
 
+  // Prefill on change
+  useEffect(() => {
+    setCity(currentPrefs.city);
+    setBudgetStr(String(currentPrefs.budget));
+    setDays(currentPrefs.days);
+    setInterests(currentPrefs.interests);
+    setTravelMode(currentPrefs.travelMode);
+    setDayStart(currentPrefs.dayStart);
+    setDayEnd(currentPrefs.dayEnd);
+    setFoodStr(String(currentPrefs.foodPerDay));
+    setErrors({});
+  }, [currentPrefs]);
+
+  const handleCancel = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)/discover');
+    }
+  };
+
+  // Android hardware back button
+  useEffect(() => {
+    if (!isEditMode) return;
+
+    const onBackPress = () => {
+      if (showConfirmModal) {
+        setShowConfirmModal(false);
+        return true;
+      }
+      if (showNewTripModal) {
+        setShowNewTripModal(false);
+        return true;
+      }
+      handleCancel();
+      return true;
+    };
+
+    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => sub.remove();
+  }, [isEditMode, showConfirmModal, showNewTripModal]);
+
   const toggleInterest = (category: Category) => {
     setInterests((prev) =>
       prev.includes(category)
         ? prev.filter((c) => c !== category)
         : [...prev, category]
     );
-    // Clear error
     setErrors((e) => ({ ...e, interests: undefined }));
   };
 
@@ -83,7 +160,40 @@ export default function PreferencesScreen() {
     setDays((prev) => Math.max(1, Math.min(7, prev + delta)));
   };
 
-  const handleStartPlanning = () => {
+  const savePreferencesAndNavigate = (shouldClearStops: boolean) => {
+    const budgetNum = parseInt(budgetStr.trim(), 10);
+    const foodNum = parseInt(foodStr.trim(), 10);
+
+    if (shouldClearStops) {
+      clearTrip();
+    } else if (!isEditMode && city !== currentPrefs.city) {
+      clearTrip();
+    }
+
+    setPreferences({
+      city,
+      budget: budgetNum,
+      days,
+      interests,
+      travelMode,
+      dayStart,
+      dayEnd,
+      foodPerDay: foodNum,
+    });
+    setHasConfiguredPreferences(true);
+
+    if (isEditMode) {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/(tabs)/discover');
+      }
+    } else {
+      router.replace('/(tabs)/discover');
+    }
+  };
+
+  const handleSave = () => {
     const budgetNum = parseInt(budgetStr.trim(), 10);
     const foodNum = parseInt(foodStr.trim(), 10);
     const newErrors: typeof errors = {};
@@ -111,25 +221,60 @@ export default function PreferencesScreen() {
       return;
     }
 
-    // Save to Zustand store
-    setPreferences({
-      city,
-      budget: budgetNum,
-      days,
-      interests,
-      travelMode,
-      dayStart,
-      dayEnd,
-      foodPerDay: foodNum,
-    });
-    setHasConfiguredPreferences(true);
+    if (isEditMode && stops.length > 0) {
+      const cityChanged = city !== currentPrefs.city;
+      const daysChanged = days !== currentPrefs.days;
+      if (cityChanged || daysChanged) {
+        setShowConfirmModal(true);
+        return;
+      }
+    }
 
-    // Navigate to Discover
-    router.replace('/(tabs)/discover');
+    savePreferencesAndNavigate(false);
   };
 
+  const handleConfirmClearAndSave = () => {
+    setShowConfirmModal(false);
+    savePreferencesAndNavigate(true);
+  };
+
+  const handleStartNewTrip = () => {
+    if (stops.length > 0) {
+      setShowNewTripModal(true);
+    } else {
+      clearTrip();
+    }
+  };
+
+  const handleConfirmNewTrip = () => {
+    setShowNewTripModal(false);
+    clearTrip();
+  };
+
+  const currentBudgetNum = parseInt(budgetStr.trim(), 10);
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['bottom']}>
+      <Stack.Screen
+        options={{
+          title: isEditMode ? 'Edit Preferences' : 'Trip Preferences',
+          headerBackVisible: false,
+          headerLeft: isEditMode
+            ? () => (
+                <TouchableOpacity
+                  style={styles.headerBackBtn}
+                  onPress={handleCancel}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Back"
+                >
+                  <Ionicons name="arrow-back" size={24} color={colors.primary} />
+                </TouchableOpacity>
+              )
+            : () => null,
+        }}
+      />
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboardView}
@@ -139,67 +284,96 @@ export default function PreferencesScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Header intro */}
-          <View style={styles.headerBox}>
-            <Text style={styles.headerTitle}>Plan Your Trip</Text>
-            <Text style={styles.headerSubtitle}>
-              Configure your preferences. The trip calculator optimizes costs,
-              schedules, and remaining budget live.
+          {/* Gradient Hero Header */}
+          <LinearGradient
+            colors={[colors.primaryDark, colors.primary]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroBanner}
+          >
+            <View style={styles.heroIconBox}>
+              <Ionicons name="compass" size={28} color="#FFFFFF" />
+            </View>
+            <Text style={styles.heroTitle}>
+              {isEditMode ? 'Tailor Your Journey' : 'Where To Next?'}
             </Text>
-          </View>
+            <Text style={styles.heroSubtitle}>
+              Customize your itinerary live. Our smart algorithm balances travel time, budget and attractions automatically.
+            </Text>
+          </LinearGradient>
 
-          {/* 1. Destination City (Data-driven) */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>1. Destination City</Text>
-            <Text style={styles.cardHelper}>
-              Select where you want to explore:
-            </Text>
+          {/* 1. Destination City */}
+          <Card>
+            <SectionHeader
+              title="1. Destination"
+              subtitle="Choose the city you wish to explore:"
+              icon={<Ionicons name="location-outline" size={20} color={colors.primary} />}
+            />
             <View style={styles.chipsContainer}>
               {AVAILABLE_CITIES.map((c) => {
                 const isSelected = city === c;
                 return (
-                  <TouchableOpacity
+                  <Chip
                     key={c}
-                    style={[styles.cityChip, isSelected && styles.chipSelected]}
+                    label={c}
+                    selected={isSelected}
                     onPress={() => setCity(c)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Select ${c}`}
-                  >
-                    <Ionicons
-                      name="location"
-                      size={14}
-                      color={isSelected ? '#FFFFFF' : Colors.light.primary}
-                    />
-                    <Text
-                      style={[
-                        styles.cityChipText,
-                        isSelected && styles.chipTextSelected,
-                      ]}
-                    >
-                      {c}
-                    </Text>
-                  </TouchableOpacity>
+                    icon={
+                      <Ionicons
+                        name="location"
+                        size={14}
+                        color={isSelected ? '#FFFFFF' : colors.primary}
+                      />
+                    }
+                  />
                 );
               })}
             </View>
-          </View>
+          </Card>
 
-          {/* 2. Budget & Days */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>2. Budget & Duration</Text>
+          {/* 2. Budget & Duration */}
+          <Card>
+            <SectionHeader
+              title="2. Budget & Duration"
+              subtitle="Set your spending limit and length of stay:"
+              icon={<Ionicons name="wallet-outline" size={20} color={colors.primary} />}
+            />
 
-            {/* Total Budget Input */}
+            {/* Quick Pick Chips */}
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>QUICK BUDGET PRESETS</Text>
+            <View style={styles.quickBudgetsRow}>
+              {QUICK_BUDGETS.map((amount) => {
+                const isSelected = currentBudgetNum === amount;
+                return (
+                  <Chip
+                    key={amount}
+                    label={`₹${amount}`}
+                    selected={isSelected}
+                    onPress={() => {
+                      setBudgetStr(String(amount));
+                      setErrors((e) => ({ ...e, budget: undefined }));
+                    }}
+                    size="sm"
+                  />
+                );
+              })}
+            </View>
+
+            {/* Custom Budget Input */}
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Total Budget (INR)</Text>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>TOTAL BUDGET (INR)</Text>
               <View
                 style={[
                   styles.inputWrapper,
-                  errors.budget ? styles.inputError : null,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    borderColor: errors.budget ? colors.danger : colors.border,
+                  },
                 ]}
               >
-                <Text style={styles.currencyPrefix}>₹</Text>
+                <Text style={[styles.currencyPrefix, { color: colors.primary }]}>₹</Text>
                 <TextInput
-                  style={styles.textInput}
+                  style={[styles.textInput, { color: colors.textPrimary }]}
                   value={budgetStr}
                   onChangeText={(val) => {
                     setBudgetStr(val);
@@ -207,71 +381,84 @@ export default function PreferencesScreen() {
                   }}
                   keyboardType="numeric"
                   placeholder="e.g. 3000"
-                  placeholderTextColor={Colors.light.textMuted}
+                  placeholderTextColor={colors.textMuted}
                   accessibilityLabel="Trip Budget in INR"
                 />
               </View>
               {errors.budget ? (
-                <Text style={styles.errorText}>{errors.budget}</Text>
+                <Text style={[styles.errorText, { color: colors.danger }]}>{errors.budget}</Text>
               ) : null}
             </View>
 
-            {/* Days Stepper */}
+            {/* Duration Stepper */}
             <View style={styles.stepperGroup}>
               <View style={styles.stepperInfo}>
-                <Text style={styles.inputLabel}>Trip Duration</Text>
-                <Text style={styles.stepperSub}>Between 1 and 7 days</Text>
+                <Text style={[Typography.bodyBold, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+                  Trip Duration
+                </Text>
+                <Text style={[Typography.caption, { color: colors.textMuted }]}>
+                  Select 1 to 7 days
+                </Text>
               </View>
 
               <View style={styles.stepperControls}>
                 <TouchableOpacity
-                  style={[styles.stepperBtn, days <= 1 && styles.stepperBtnDisabled]}
+                  style={[
+                    styles.stepperBtn,
+                    {
+                      backgroundColor: colors.surfaceAlt,
+                      borderColor: colors.border,
+                      opacity: days <= 1 ? 0.4 : 1,
+                    },
+                  ]}
                   onPress={() => handleDaysChange(-1)}
                   disabled={days <= 1}
                   accessibilityRole="button"
                   accessibilityLabel="Decrease days"
                 >
-                  <Ionicons
-                    name="remove"
-                    size={20}
-                    color={days <= 1 ? Colors.light.textMuted : Colors.light.text}
-                  />
+                  <Ionicons name="remove" size={18} color={colors.textPrimary} />
                 </TouchableOpacity>
 
                 <View style={styles.stepperValueBox}>
-                  <Text style={styles.stepperValueText}>
+                  <Text style={[Typography.title2, { color: colors.primary, fontFamily: FontFamily.bold }]}>
                     {days} {days === 1 ? 'Day' : 'Days'}
                   </Text>
                 </View>
 
                 <TouchableOpacity
-                  style={[styles.stepperBtn, days >= 7 && styles.stepperBtnDisabled]}
+                  style={[
+                    styles.stepperBtn,
+                    {
+                      backgroundColor: colors.surfaceAlt,
+                      borderColor: colors.border,
+                      opacity: days >= 7 ? 0.4 : 1,
+                    },
+                  ]}
                   onPress={() => handleDaysChange(1)}
                   disabled={days >= 7}
                   accessibilityRole="button"
                   accessibilityLabel="Increase days"
                 >
-                  <Ionicons
-                    name="add"
-                    size={20}
-                    color={days >= 7 ? Colors.light.textMuted : Colors.light.text}
-                  />
+                  <Ionicons name="add" size={18} color={colors.textPrimary} />
                 </TouchableOpacity>
               </View>
             </View>
 
             {/* Food Allowance */}
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Food Allowance (₹ / Day)</Text>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>FOOD ALLOWANCE (₹ / DAY)</Text>
               <View
                 style={[
                   styles.inputWrapper,
-                  errors.food ? styles.inputError : null,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    borderColor: errors.food ? colors.danger : colors.border,
+                  },
                 ]}
               >
-                <Text style={styles.currencyPrefix}>₹</Text>
+                <Text style={[styles.currencyPrefix, { color: colors.primary }]}>₹</Text>
                 <TextInput
-                  style={styles.textInput}
+                  style={[styles.textInput, { color: colors.textPrimary }]}
                   value={foodStr}
                   onChangeText={(val) => {
                     setFoodStr(val);
@@ -279,171 +466,274 @@ export default function PreferencesScreen() {
                   }}
                   keyboardType="numeric"
                   placeholder="300"
-                  placeholderTextColor={Colors.light.textMuted}
+                  placeholderTextColor={colors.textMuted}
                   accessibilityLabel="Food allowance per day in INR"
                 />
               </View>
               {errors.food ? (
-                <Text style={styles.errorText}>{errors.food}</Text>
+                <Text style={[styles.errorText, { color: colors.danger }]}>{errors.food}</Text>
               ) : null}
             </View>
-          </View>
+          </Card>
 
-          {/* 3. Interest Chips */}
-          <View style={styles.card}>
-            <View style={styles.cardHeaderRow}>
-              <Text style={styles.cardTitle}>3. Interests</Text>
-              <Text style={styles.selectionCount}>
-                {interests.length} selected
-              </Text>
-            </View>
-            <Text style={styles.cardHelper}>
-              Tap to select what you enjoy visiting:
-            </Text>
+          {/* 3. Interests */}
+          <Card>
+            <SectionHeader
+              title="3. Travel Interests"
+              subtitle="Pick the experiences you want in your plan:"
+              icon={<Ionicons name="heart-outline" size={20} color={colors.primary} />}
+              actionText={`${interests.length} selected`}
+            />
 
             <View style={styles.chipsContainer}>
               {CATEGORIES.map((cat) => {
                 const isSelected = interests.includes(cat.id);
                 return (
-                  <TouchableOpacity
+                  <Chip
                     key={cat.id}
-                    style={[
-                      styles.interestChip,
-                      isSelected && styles.chipSelected,
-                    ]}
+                    label={cat.label}
+                    selected={isSelected}
                     onPress={() => toggleInterest(cat.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Interest: ${cat.label}`}
-                  >
-                    <Text style={styles.chipIcon}>{cat.icon}</Text>
-                    <Text
-                      style={[
-                        styles.chipLabel,
-                        isSelected && styles.chipTextSelected,
-                      ]}
-                    >
-                      {cat.label}
-                    </Text>
-                  </TouchableOpacity>
+                    icon={<Text style={styles.emojiIcon}>{cat.icon}</Text>}
+                  />
                 );
               })}
             </View>
             {errors.interests ? (
-              <Text style={styles.errorText}>{errors.interests}</Text>
+              <Text style={[styles.errorText, { color: colors.danger }]}>{errors.interests}</Text>
             ) : null}
-          </View>
+          </Card>
 
-          {/* 4. Travel Mode Segmented Control */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>4. Travel Mode</Text>
-            <Text style={styles.cardHelper}>
-              Estimates travel speed and road fare:
-            </Text>
+          {/* 4. Travel Mode Tiles */}
+          <Card>
+            <SectionHeader
+              title="4. Travel Mode"
+              subtitle="Select how you plan to navigate the city:"
+              icon={<Ionicons name="car-outline" size={20} color={colors.primary} />}
+            />
 
-            <View style={styles.segmentedContainer}>
+            <View style={styles.travelTilesRow}>
               {TRAVEL_MODES.map((mode) => {
                 const isSelected = travelMode === mode.id;
                 return (
                   <TouchableOpacity
                     key={mode.id}
                     style={[
-                      styles.segmentItem,
-                      isSelected && styles.segmentItemSelected,
+                      styles.travelTile,
+                      {
+                        backgroundColor: isSelected ? colors.primarysoft : colors.surfaceAlt,
+                        borderColor: isSelected ? colors.primary : colors.border,
+                      },
+                      isSelected ? Shadows.sm : null,
                     ]}
                     onPress={() => setTravelMode(mode.id)}
+                    activeOpacity={0.8}
                     accessibilityRole="button"
-                    accessibilityLabel={`Travel mode ${mode.label}`}
+                    accessibilityLabel={`Mode ${mode.label}`}
                   >
-                    <Text style={styles.segmentIcon}>{mode.icon}</Text>
+                    <Ionicons
+                      name={mode.icon}
+                      size={24}
+                      color={isSelected ? colors.primary : colors.textSecondary}
+                    />
                     <Text
                       style={[
-                        styles.segmentLabel,
-                        isSelected && styles.segmentLabelSelected,
+                        Typography.caption,
+                        {
+                          fontFamily: FontFamily.bold,
+                          color: isSelected ? colors.primary : colors.textPrimary,
+                          marginTop: 4,
+                        },
                       ]}
                     >
                       {mode.label}
+                    </Text>
+                    <Text style={[Typography.tiny, { color: colors.textMuted }]}>
+                      {mode.speed}
                     </Text>
                   </TouchableOpacity>
                 );
               })}
             </View>
-          </View>
+          </Card>
 
           {/* 5. Daily Operating Hours */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>5. Daily Schedule Window</Text>
-            <Text style={styles.cardHelper}>
-              Active touring hours each day:
-            </Text>
+          <Card>
+            <SectionHeader
+              title="5. Daily Schedule Window"
+              subtitle="Active touring hours for each day:"
+              icon={<Ionicons name="time-outline" size={20} color={colors.primary} />}
+            />
 
             <View style={styles.timingSection}>
-              <Text style={styles.inputLabel}>Day Start Time</Text>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>DAY START TIME</Text>
               <View style={styles.timePillsRow}>
                 {START_TIMES.map((t) => (
-                  <TouchableOpacity
+                  <Chip
                     key={t}
-                    style={[
-                      styles.timePill,
-                      dayStart === t && styles.chipSelected,
-                    ]}
+                    label={t}
+                    selected={dayStart === t}
                     onPress={() => setDayStart(t)}
-                  >
-                    <Text
-                      style={[
-                        styles.timePillText,
-                        dayStart === t && styles.chipTextSelected,
-                      ]}
-                    >
-                      {t}
-                    </Text>
-                  </TouchableOpacity>
+                    size="sm"
+                  />
                 ))}
               </View>
             </View>
 
             <View style={[styles.timingSection, { marginTop: Spacing.md }]}>
-              <Text style={styles.inputLabel}>Day End Time</Text>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>DAY END TIME</Text>
               <View style={styles.timePillsRow}>
                 {END_TIMES.map((t) => (
-                  <TouchableOpacity
+                  <Chip
                     key={t}
-                    style={[
-                      styles.timePill,
-                      dayEnd === t && styles.chipSelected,
-                    ]}
+                    label={t}
+                    selected={dayEnd === t}
                     onPress={() => setDayEnd(t)}
-                  >
-                    <Text
-                      style={[
-                        styles.timePillText,
-                        dayEnd === t && styles.chipTextSelected,
-                      ]}
-                    >
-                      {t}
-                    </Text>
-                  </TouchableOpacity>
+                    size="sm"
+                  />
                 ))}
               </View>
             </View>
 
             {errors.timing ? (
-              <Text style={styles.errorText}>{errors.timing}</Text>
+              <Text style={[styles.errorText, { color: colors.danger }]}>{errors.timing}</Text>
             ) : null}
-          </View>
+          </Card>
 
-          {/* Submit Action */}
-          <TouchableOpacity
-            style={styles.startBtn}
-            onPress={handleStartPlanning}
-            activeOpacity={0.88}
-            accessibilityRole="button"
-            accessibilityLabel="Start planning trip"
-          >
-            <Text style={styles.startBtnText}>Start Planning</Text>
-            <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
-          </TouchableOpacity>
+          {/* Bottom Space for sticky action bar */}
+          <View style={{ height: 100 }} />
         </ScrollView>
+
+        {/* Sticky Bottom Action Bar */}
+        <View
+          style={[
+            styles.stickyBottomBar,
+            {
+              backgroundColor: colors.surface,
+              borderTopColor: colors.border,
+            },
+            Shadows.lg,
+          ]}
+        >
+          {isEditMode ? (
+            <View style={styles.actionButtonsContainer}>
+              <View style={styles.btnRow}>
+                <Button
+                  title="Cancel"
+                  onPress={handleCancel}
+                  variant="secondary"
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  title="Save changes"
+                  onPress={handleSave}
+                  variant="primary"
+                  icon={<Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />}
+                  style={{ flex: 1.6 }}
+                />
+              </View>
+
+              {stops.length > 0 ? (
+                <TouchableOpacity
+                  style={styles.newTripBtn}
+                  onPress={handleStartNewTrip}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Start a new trip"
+                >
+                  <Ionicons name="sparkles-outline" size={15} color={colors.primary} />
+                  <Text style={[Typography.caption, { color: colors.primary, fontFamily: FontFamily.bold }]}>
+                    Start a new trip
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : (
+            <Button
+              title="Start planning"
+              onPress={handleSave}
+              variant="primary"
+              size="lg"
+              icon={<Ionicons name="arrow-forward" size={20} color="#FFFFFF" />}
+              iconPosition="right"
+            />
+          )}
+        </View>
       </KeyboardAvoidingView>
+
+      {/* Destination / Days Change Confirmation Modal */}
+      <Modal
+        visible={showConfirmModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowConfirmModal(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <View style={[styles.modalIconCircle, { backgroundColor: colors.warningLight }]}>
+              <Ionicons name="alert-circle" size={32} color={colors.warning} />
+            </View>
+            <Text style={[Typography.title2, styles.modalTitle, { color: colors.textPrimary }]}>
+              Change Destination?
+            </Text>
+            <Text style={[Typography.body, styles.modalSub, { color: colors.textSecondary }]}>
+              Changing the destination will clear your current stops. Continue?
+            </Text>
+
+            <View style={styles.modalButtons}>
+              <Button
+                title="Cancel"
+                onPress={() => setShowConfirmModal(false)}
+                variant="secondary"
+                style={{ flex: 1 }}
+              />
+              <Button
+                title="Continue"
+                onPress={handleConfirmClearAndSave}
+                variant="primary"
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Start New Trip Confirmation Modal */}
+      <Modal
+        visible={showNewTripModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowNewTripModal(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <View style={[styles.modalIconCircle, { backgroundColor: colors.primarysoft }]}>
+              <Ionicons name="refresh" size={32} color={colors.primary} />
+            </View>
+            <Text style={[Typography.title2, styles.modalTitle, { color: colors.textPrimary }]}>
+              Start a New Trip?
+            </Text>
+            <Text style={[Typography.body, styles.modalSub, { color: colors.textSecondary }]}>
+              Starting a new trip will clear your current stops. Saved trips will not be affected. Continue?
+            </Text>
+
+            <View style={styles.modalButtons}>
+              <Button
+                title="Cancel"
+                onPress={() => setShowNewTripModal(false)}
+                variant="secondary"
+                style={{ flex: 1 }}
+              />
+              <Button
+                title="Continue"
+                onPress={handleConfirmNewTrip}
+                variant="primary"
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -451,7 +741,12 @@ export default function PreferencesScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+  },
+  headerBackBtn: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   keyboardView: {
     flex: 1,
@@ -459,147 +754,87 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.lg,
     gap: Spacing.lg,
-    paddingBottom: Spacing.xxxl,
   },
-  headerBox: {
-    gap: Spacing.xs,
-  },
-  headerTitle: {
-    ...Typography.hero,
-    color: Colors.light.primaryDark,
-  },
-  headerSubtitle: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
-  },
-  card: {
-    backgroundColor: Colors.light.card,
+  heroBanner: {
     borderRadius: Radius.card,
-    padding: Spacing.lg,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-    gap: Spacing.sm,
+    padding: Spacing.xl,
+    gap: Spacing.xs,
+    overflow: 'hidden',
   },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  heroIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    justifyContent: 'center',
     alignItems: 'center',
+    marginBottom: 4,
   },
-  cardTitle: {
-    ...Typography.title3,
-    color: Colors.light.text,
+  heroTitle: {
+    ...Typography.hero,
+    color: '#FFFFFF',
+    fontFamily: FontFamily.extraBold,
   },
-  cardHelper: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.xs,
-  },
-  selectionCount: {
-    ...Typography.caption,
-    color: Colors.light.primary,
-    fontWeight: '700',
+  heroSubtitle: {
+    ...Typography.body,
+    color: 'rgba(255, 255, 255, 0.9)',
+    fontFamily: FontFamily.regular,
+    lineHeight: 20,
   },
   chipsContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.sm,
   },
-  cityChip: {
+  quickBudgetsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 10,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    backgroundColor: Colors.light.backgroundAlt,
-    minHeight: 44, // Large touch target
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
   },
-  cityChipText: {
-    ...Typography.bodyMedium,
-    color: Colors.light.text,
-  },
-  interestChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 10,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    backgroundColor: Colors.light.surface,
-    minHeight: 44,
-  },
-  chipIcon: {
+  emojiIcon: {
     fontSize: 16,
   },
-  chipLabel: {
-    ...Typography.bodyMedium,
-    color: Colors.light.text,
-  },
-  chipSelected: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
-  },
-  chipTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+  fieldLabel: {
+    ...Typography.tiny,
+    fontFamily: FontFamily.bold,
+    textTransform: 'uppercase',
+    marginBottom: 6,
   },
   inputGroup: {
-    gap: 6,
-    marginTop: Spacing.xs,
-  },
-  inputLabel: {
-    ...Typography.caption,
-    fontWeight: '700',
-    color: Colors.light.textSecondary,
-    textTransform: 'uppercase',
+    marginTop: Spacing.sm,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: Colors.light.border,
     borderRadius: Radius.md,
-    backgroundColor: Colors.light.backgroundAlt,
     paddingHorizontal: Spacing.md,
     height: 48,
   },
-  inputError: {
-    borderColor: Colors.light.danger,
-    backgroundColor: Colors.light.dangerLight,
-  },
   currencyPrefix: {
     ...Typography.title3,
-    color: Colors.light.primary,
+    fontFamily: FontFamily.bold,
     marginRight: 6,
   },
   textInput: {
     flex: 1,
     ...Typography.bodyBold,
-    color: Colors.light.text,
+    fontFamily: FontFamily.bold,
     height: '100%',
   },
   stepperGroup: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: Spacing.xs,
-    marginTop: Spacing.xs,
+    paddingVertical: Spacing.md,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: 'rgba(0,0,0,0.05)',
+    marginVertical: Spacing.sm,
   },
   stepperInfo: {
     gap: 2,
-  },
-  stepperSub: {
-    ...Typography.caption,
-    color: Colors.light.textMuted,
   },
   stepperControls: {
     flexDirection: 'row',
@@ -610,105 +845,98 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: Radius.md,
-    backgroundColor: Colors.light.backgroundAlt,
     borderWidth: 1,
-    borderColor: Colors.light.border,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  stepperBtnDisabled: {
-    opacity: 0.4,
   },
   stepperValueBox: {
     minWidth: 80,
     alignItems: 'center',
   },
-  stepperValueText: {
-    ...Typography.bodyBold,
-    color: Colors.light.text,
-  },
-  segmentedContainer: {
+  travelTilesRow: {
     flexDirection: 'row',
-    backgroundColor: Colors.light.backgroundAlt,
-    borderRadius: Radius.md,
-    padding: 4,
-    gap: 4,
+    gap: Spacing.sm,
   },
-  segmentItem: {
+  travelTile: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: Radius.sm,
-    minHeight: 44,
-  },
-  segmentItemSelected: {
-    backgroundColor: Colors.light.primary,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  segmentIcon: {
-    fontSize: 18,
-  },
-  segmentLabel: {
-    ...Typography.caption,
-    fontWeight: '600',
-    color: Colors.light.textSecondary,
-    marginTop: 2,
-  },
-  segmentLabelSelected: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    minHeight: 80,
   },
   timingSection: {
-    gap: 6,
+    gap: 4,
   },
   timePillsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.xs,
   },
-  timePill: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 8,
-    borderRadius: Radius.sm,
-    backgroundColor: Colors.light.backgroundAlt,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    minHeight: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  timePillText: {
-    ...Typography.caption,
-    fontWeight: '600',
-    color: Colors.light.text,
-  },
   errorText: {
     ...Typography.caption,
-    color: Colors.light.danger,
-    marginTop: 2,
+    marginTop: 4,
   },
-  startBtn: {
+  stickyBottomBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: Spacing.lg,
+    borderTopWidth: 1,
+  },
+  actionButtonsContainer: {
+    gap: 6,
+  },
+  btnRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  newTripBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.sm,
-    backgroundColor: Colors.light.primary,
-    borderRadius: Radius.card,
-    height: 54, // Large touch target
-    shadowColor: Colors.light.primaryDark,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    gap: 6,
+    paddingVertical: 4,
   },
-  startBtnText: {
-    ...Typography.title3,
-    color: '#FFFFFF',
-    fontWeight: '700',
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing.xl,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 380,
+    borderRadius: Radius.card,
+    padding: Spacing.xl,
+    alignItems: 'center',
+    gap: Spacing.sm,
+    ...Shadows.lg,
+  },
+  modalIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: Spacing.xs,
+  },
+  modalTitle: {
+    textAlign: 'center',
+    fontFamily: FontFamily.bold,
+  },
+  modalSub: {
+    textAlign: 'center',
+    marginBottom: Spacing.sm,
+    lineHeight: 20,
+    fontFamily: FontFamily.regular,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+    width: '100%',
   },
 });

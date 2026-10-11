@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  Alert,
-  Platform,
+  Modal,
   ScrollView,
   Share,
   StyleSheet,
@@ -12,7 +13,17 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import {
+  FontFamily,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+  useThemeColors,
+} from '@/constants/theme';
 import placesData from '@/data/places.json';
 import { triggerHaptic } from '@/lib/haptics';
 import { useTripSummary } from '@/lib/hooks';
@@ -24,21 +35,25 @@ const allPlaces = placesData as Place[];
 const placesMap = new Map<string, Place>(allPlaces.map((p) => [p.id, p]));
 
 export default function SummaryScreen() {
+  const router = useRouter();
+  const colors = useThemeColors();
   const summary = useTripSummary();
   const preferences = useTripStore((state) => state.preferences);
   const stops = useTripStore((state) => state.stops);
   const saveTrip = useTripStore((state) => state.saveTrip);
+  const clearTrip = useTripStore((state) => state.clearTrip);
 
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [showNewTripConfirm, setShowNewTripConfirm] = useState(false);
 
   const totalCost = summary.totalCost;
   const budgetStatus = getBudgetStatus(summary.remainingBudget, preferences.budget);
   const statusColor =
     budgetStatus === 'green'
-      ? Colors.light.success
+      ? colors.success
       : budgetStatus === 'amber'
-      ? Colors.light.warning
-      : Colors.light.danger;
+      ? colors.warning
+      : colors.danger;
 
   // Stacked bar percentages
   const entryPercent =
@@ -55,6 +70,23 @@ export default function SummaryScreen() {
     const trip = saveTrip(title);
     setSavedNotice(`Saved as "${trip.title}"`);
     setTimeout(() => setSavedNotice(null), 4000);
+  };
+
+  // Start a new trip Action
+  const handleStartNewTrip = () => {
+    triggerHaptic('selection');
+    if (stops.length > 0) {
+      setShowNewTripConfirm(true);
+    } else {
+      router.push('/preferences');
+    }
+  };
+
+  const handleConfirmNewTrip = () => {
+    setShowNewTripConfirm(false);
+    triggerHaptic('medium');
+    clearTrip();
+    router.push('/preferences');
   };
 
   // Share as text Action
@@ -101,23 +133,41 @@ export default function SummaryScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['bottom']}
+    >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {/* Saved Alert Banner */}
         {savedNotice ? (
-          <View style={styles.savedAlert}>
-            <Ionicons name="checkmark-circle" size={18} color={Colors.light.success} />
-            <Text style={styles.savedAlertText}>{savedNotice}</Text>
+          <View
+            style={[
+              styles.savedAlert,
+              {
+                backgroundColor: colors.successLight,
+                borderColor: colors.success,
+              },
+            ]}
+          >
+            <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+            <Text style={[styles.savedAlertText, { color: colors.success }]}>
+              {savedNotice}
+            </Text>
           </View>
         ) : null}
 
-        {/* 1. Hero Card: "N-Day <City> Trip" */}
-        <View style={styles.heroCard}>
+        {/* 1. Polarsteps-Style Gradient Hero Card */}
+        <LinearGradient
+          colors={[colors.primary, colors.primaryDark]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.heroCard, Shadows.lg]}
+        >
           <View style={styles.heroHeader}>
-            <View>
+            <View style={styles.heroTitleGroup}>
               <Text style={styles.heroTitle}>
                 {preferences.days}-Day {preferences.city} Trip
               </Text>
@@ -132,14 +182,14 @@ export default function SummaryScreen() {
                 {
                   backgroundColor:
                     budgetStatus === 'green'
-                      ? Colors.light.successLight
+                      ? 'rgba(255, 255, 255, 0.22)'
                       : budgetStatus === 'amber'
-                      ? Colors.light.warningLight
-                      : Colors.light.dangerLight,
+                      ? 'rgba(245, 158, 11, 0.35)'
+                      : 'rgba(239, 68, 68, 0.35)',
                 },
               ]}
             >
-              <Text style={[styles.budgetPillText, { color: statusColor }]}>
+              <Text style={styles.budgetPillText}>
                 {budgetStatus === 'green'
                   ? 'On Track'
                   : budgetStatus === 'amber'
@@ -149,50 +199,69 @@ export default function SummaryScreen() {
             </View>
           </View>
 
-          {/* Quick Metrics Grid */}
+          {/* 2x2 Stats Grid with Icons & Big Numbers */}
           <View style={styles.heroMetricsGrid}>
             <View style={styles.heroMetricBox}>
-              <Text style={styles.heroMetricLabel}>Estimated Cost</Text>
-              <Text style={styles.heroMetricVal}>₹{summary.totalCost}</Text>
+              <View style={styles.metricIconPill}>
+                <Ionicons name="wallet-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.heroMetricLabel}>Estimated Cost</Text>
+              </View>
+              <Text style={styles.heroMetricVal}>₹{summary.totalCost.toLocaleString('en-IN')}</Text>
             </View>
 
             <View style={styles.heroMetricBox}>
-              <Text style={styles.heroMetricLabel}>Remaining Budget</Text>
-              <Text style={[styles.heroMetricVal, { color: statusColor }]}>
-                ₹{summary.remainingBudget}
+              <View style={styles.metricIconPill}>
+                <Ionicons name="cash-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.heroMetricLabel}>Remaining</Text>
+              </View>
+              <Text
+                style={[
+                  styles.heroMetricVal,
+                  budgetStatus === 'red' && { color: '#FCA5A5' },
+                ]}
+              >
+                ₹{summary.remainingBudget.toLocaleString('en-IN')}
               </Text>
             </View>
 
             <View style={styles.heroMetricBox}>
-              <Text style={styles.heroMetricLabel}>Total Time</Text>
+              <View style={styles.metricIconPill}>
+                <Ionicons name="time-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.heroMetricLabel}>Total Time</Text>
+              </View>
               <Text style={styles.heroMetricVal}>
                 {formatDurationMins(summary.totalMins)}
               </Text>
             </View>
 
             <View style={styles.heroMetricBox}>
-              <Text style={styles.heroMetricLabel}>Est. Distance</Text>
+              <View style={styles.metricIconPill}>
+                <Ionicons name="navigate-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.heroMetricLabel}>Distance</Text>
+              </View>
               <Text style={styles.heroMetricVal}>{summary.totalKm} km</Text>
             </View>
           </View>
-        </View>
+        </LinearGradient>
 
         {/* 2. Stacked Bar for Cost Breakdown */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Cost Breakdown</Text>
-          <Text style={styles.cardSubtitle}>
-            Entry tickets, transport fare, and daily food expenses:
+        <Card style={styles.card}>
+          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+            Cost Breakdown
+          </Text>
+          <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
+            Live allocation of entry tickets, transport fare, and daily food expenses:
           </Text>
 
           {/* Stacked Horizontal Progress Bar */}
-          <View style={styles.stackedBar}>
+          <View style={[styles.stackedBar, { backgroundColor: colors.surfaceAlt }]}>
             {entryPercent > 0 ? (
               <View
                 style={[
                   styles.stackedSegment,
                   {
                     flex: entryPercent,
-                    backgroundColor: Colors.light.primary,
+                    backgroundColor: colors.primary,
                   },
                 ]}
               />
@@ -214,7 +283,7 @@ export default function SummaryScreen() {
                   styles.stackedSegment,
                   {
                     flex: foodPercent,
-                    backgroundColor: '#F59E0B', // Amber
+                    backgroundColor: colors.accent,
                   },
                 ]}
               />
@@ -227,12 +296,14 @@ export default function SummaryScreen() {
               <View
                 style={[
                   styles.legendColorBox,
-                  { backgroundColor: Colors.light.primary },
+                  { backgroundColor: colors.primary },
                 ]}
               />
-              <Text style={styles.legendLabel}>Entry Tickets:</Text>
-              <Text style={styles.legendAmount}>
-                ₹{summary.entryCost} ({entryPercent}%)
+              <Text style={[styles.legendLabel, { color: colors.textSecondary }]}>
+                Entry Tickets
+              </Text>
+              <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
+                ₹{summary.entryCost.toLocaleString('en-IN')} ({entryPercent}%)
               </Text>
             </View>
 
@@ -240,70 +311,122 @@ export default function SummaryScreen() {
               <View
                 style={[styles.legendColorBox, { backgroundColor: '#0284C7' }]}
               />
-              <Text style={styles.legendLabel}>Travel Fare:</Text>
-              <Text style={styles.legendAmount}>
-                ₹{summary.travelCost} ({travelPercent}%)
+              <Text style={[styles.legendLabel, { color: colors.textSecondary }]}>
+                Travel Fare
+              </Text>
+              <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
+                ₹{summary.travelCost.toLocaleString('en-IN')} ({travelPercent}%)
               </Text>
             </View>
 
             <View style={styles.legendItem}>
               <View
-                style={[styles.legendColorBox, { backgroundColor: '#F59E0B' }]}
+                style={[styles.legendColorBox, { backgroundColor: colors.accent }]}
               />
-              <Text style={styles.legendLabel}>Food Allowance:</Text>
-              <Text style={styles.legendAmount}>
-                ₹{summary.foodCost} ({foodPercent}%)
+              <Text style={[styles.legendLabel, { color: colors.textSecondary }]}>
+                Food Allowance
+              </Text>
+              <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
+                ₹{summary.foodCost.toLocaleString('en-IN')} ({foodPercent}%)
               </Text>
             </View>
           </View>
-        </View>
+        </Card>
 
         {/* 3. Per-Day Timeline of Stops with Times */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Daily Timelines</Text>
-          <Text style={styles.cardSubtitle}>
-            Sequential arrival and departure times per stop:
+        <Card style={styles.card}>
+          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+            Daily Timelines
+          </Text>
+          <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
+            Sequential arrival and departure schedule across all trip days:
           </Text>
 
           {summary.perDay.map((dayPlan) => (
-            <View key={dayPlan.day} style={styles.dayTimelineContainer}>
+            <View
+              key={dayPlan.day}
+              style={[
+                styles.dayTimelineContainer,
+                { borderTopColor: colors.border },
+              ]}
+            >
               <View style={styles.dayTimelineHeader}>
-                <Text style={styles.dayTimelineTitle}>Day {dayPlan.day}</Text>
-                <Text style={styles.dayTimelineMeta}>
+                <View style={styles.dayBadge}>
+                  <Text style={[styles.dayTimelineTitle, { color: colors.primary }]}>
+                    Day {dayPlan.day}
+                  </Text>
+                </View>
+                <Text
+                  style={[styles.dayTimelineMeta, { color: colors.textSecondary }]}
+                >
                   {dayPlan.stops.length} stops • {dayPlan.km} km •{' '}
                   {formatDurationMins(dayPlan.visitMins + dayPlan.travelMins)}
                 </Text>
               </View>
 
               {dayPlan.stops.length === 0 ? (
-                <Text style={styles.noStopsDayText}>No stops scheduled</Text>
+                <Text style={[styles.noStopsDayText, { color: colors.textMuted }]}>
+                  No stops scheduled for this day
+                </Text>
               ) : (
                 <View style={styles.timelineList}>
                   {dayPlan.stops.map((schedStop, idx) => {
                     const place = placesMap.get(schedStop.placeId);
                     const isLast = idx === dayPlan.stops.length - 1;
                     return (
-                      <View key={`${schedStop.placeId}-${idx}`} style={styles.timelineItem}>
-                        {/* Timeline Node & Vertical Connector */}
+                      <View
+                        key={`${schedStop.placeId}-${idx}`}
+                        style={styles.timelineItem}
+                      >
+                        {/* Timeline Node & Connector */}
                         <View style={styles.timelineNodeCol}>
-                          <View style={styles.timelineDot} />
-                          {!isLast ? <View style={styles.timelineLine} /> : null}
+                          <View
+                            style={[
+                              styles.timelineDot,
+                              { backgroundColor: colors.primary },
+                            ]}
+                          />
+                          {!isLast ? (
+                            <View
+                              style={[
+                                styles.timelineLine,
+                                { backgroundColor: colors.border },
+                              ]}
+                            />
+                          ) : null}
                         </View>
 
                         {/* Stop Content */}
                         <View style={styles.timelineContent}>
                           <View style={styles.timelineTimeRow}>
-                            <Text style={styles.timelineTimeText}>
+                            <Text
+                              style={[
+                                styles.timelineTimeText,
+                                { color: colors.primary },
+                              ]}
+                            >
                               {schedStop.arrival} – {schedStop.departure}
                             </Text>
-                            <Text style={styles.timelineFeeText}>
-                              {place?.entryFee === 0 ? 'Free' : `₹${place?.entryFee ?? 0}`}
-                            </Text>
+                            <Badge
+                              label={place?.entryFee === 0 ? 'Free' : `₹${place?.entryFee ?? 0}`}
+                              variant={place?.entryFee === 0 ? 'success' : 'neutral'}
+                              size="sm"
+                            />
                           </View>
-                          <Text style={styles.timelinePlaceName}>
+                          <Text
+                            style={[
+                              styles.timelinePlaceName,
+                              { color: colors.textPrimary },
+                            ]}
+                          >
                             {place?.name ?? schedStop.placeId}
                           </Text>
-                          <Text style={styles.timelinePlaceCat}>
+                          <Text
+                            style={[
+                              styles.timelinePlaceCat,
+                              { color: colors.textSecondary },
+                            ]}
+                          >
                             {place?.category.toUpperCase()} • {place?.avgVisitMins}m visit
                           </Text>
                         </View>
@@ -314,19 +437,27 @@ export default function SummaryScreen() {
               )}
             </View>
           ))}
-        </View>
+        </Card>
 
         {/* 4. Active Warnings List with Icons */}
         {summary.warnings.length > 0 ? (
-          <View style={[styles.card, styles.warningsCard]}>
+          <View
+            style={[
+              styles.warningsCard,
+              {
+                backgroundColor: colors.warningLight,
+                borderColor: colors.warning,
+              },
+            ]}
+          >
             <View style={styles.warningsHeader}>
               <Ionicons
                 name="alert-circle"
                 size={22}
-                color={Colors.light.warning}
+                color={colors.warning}
               />
-              <Text style={styles.warningsTitle}>
-                Schedule & Budget Notices ({summary.warnings.length})
+              <Text style={[styles.warningsTitle, { color: colors.warning }]}>
+                Trip Notices ({summary.warnings.length})
               </Text>
             </View>
 
@@ -338,13 +469,16 @@ export default function SummaryScreen() {
                     <Ionicons
                       name={isOverBudget ? 'cash-outline' : 'time-outline'}
                       size={18}
-                      color={
-                        isOverBudget
-                          ? Colors.light.danger
-                          : Colors.light.warning
-                      }
+                      color={isOverBudget ? colors.danger : colors.warning}
                     />
-                    <Text style={styles.warningMessage}>{w.message}</Text>
+                    <Text
+                      style={[
+                        styles.warningMessage,
+                        { color: colors.textPrimary },
+                      ]}
+                    >
+                      {w.message}
+                    </Text>
                   </View>
                 );
               })}
@@ -354,29 +488,83 @@ export default function SummaryScreen() {
 
         {/* 5. Buttons: Save Trip and Share as Text */}
         <View style={styles.buttonRow}>
-          <TouchableOpacity
-            style={styles.saveBtn}
+          <Button
+            title="Save Trip"
+            variant="primary"
+            icon="bookmark-outline"
             onPress={handleSaveTrip}
-            activeOpacity={0.88}
-            accessibilityRole="button"
-            accessibilityLabel="Save this trip"
-          >
-            <Ionicons name="bookmark" size={18} color="#FFFFFF" />
-            <Text style={styles.saveBtnText}>Save Trip</Text>
-          </TouchableOpacity>
+            style={{ flex: 1 }}
+          />
 
-          <TouchableOpacity
-            style={styles.shareBtn}
+          <Button
+            title="Share Text"
+            variant="secondary"
+            icon="share-social-outline"
             onPress={handleShare}
-            activeOpacity={0.88}
-            accessibilityRole="button"
-            accessibilityLabel="Share itinerary as text"
-          >
-            <Ionicons name="share-social" size={18} color={Colors.light.primaryDark} />
-            <Text style={styles.shareBtnText}>Share Text</Text>
-          </TouchableOpacity>
+            style={{ flex: 1 }}
+          />
         </View>
+
+        {/* Start a New Trip button */}
+        <Button
+          title="Start a New Trip"
+          variant="ghost"
+          icon="add-circle-outline"
+          onPress={handleStartNewTrip}
+          style={{ width: '100%' }}
+        />
       </ScrollView>
+
+      {/* Start New Trip Confirmation Modal */}
+      <Modal
+        visible={showNewTripConfirm}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowNewTripConfirm(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                ...Shadows.card,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.modalIconCircle,
+                { backgroundColor: colors.warningLight },
+              ]}
+            >
+              <Ionicons name="alert-circle" size={32} color={colors.warning} />
+            </View>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+              Start a New Trip?
+            </Text>
+            <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+              Starting a new trip will reset your current itinerary stops. Your saved trips will remain safe. Continue?
+            </Text>
+
+            <View style={styles.modalButtons}>
+              <Button
+                title="Cancel"
+                variant="ghost"
+                onPress={() => setShowNewTripConfirm(false)}
+                style={{ flex: 1 }}
+              />
+              <Button
+                title="Continue"
+                variant="danger"
+                onPress={handleConfirmNewTrip}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -384,109 +572,101 @@ export default function SummaryScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.light.background,
   },
   scrollContent: {
     padding: Spacing.lg,
     gap: Spacing.lg,
-    paddingBottom: Spacing.xxxl,
+    paddingBottom: Spacing.xxxl + 20,
   },
   savedAlert: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    backgroundColor: Colors.light.successLight,
     padding: Spacing.md,
-    borderRadius: Radius.md,
+    borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.light.success,
   },
   savedAlertText: {
-    ...Typography.bodyBold,
-    color: Colors.light.success,
+    ...Typography.bodyMedium,
+    fontWeight: '700',
   },
   heroCard: {
-    backgroundColor: Colors.light.card,
     borderRadius: Radius.card,
     padding: Spacing.xl,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
-    gap: Spacing.md,
+    gap: Spacing.lg,
   },
   heroHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
   },
+  heroTitleGroup: {
+    flex: 1,
+    marginRight: Spacing.sm,
+  },
   heroTitle: {
     ...Typography.hero,
-    color: Colors.light.text,
+    color: '#FFFFFF',
   },
   heroSubtitle: {
     ...Typography.caption,
-    color: Colors.light.textSecondary,
+    color: 'rgba(255, 255, 255, 0.85)',
     fontWeight: '600',
-    marginTop: 2,
+    marginTop: 3,
   },
   budgetPill: {
     paddingHorizontal: Spacing.md,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: Radius.full,
   },
   budgetPillText: {
     ...Typography.tiny,
-    fontWeight: '700',
+    color: '#FFFFFF',
+    fontWeight: '800',
+    letterSpacing: 0.3,
   },
   heroMetricsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.sm,
-    marginTop: Spacing.xs,
   },
   heroMetricBox: {
     width: '48%',
-    backgroundColor: Colors.light.backgroundAlt,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
     borderRadius: Radius.md,
     padding: Spacing.md,
-    gap: 3,
+    gap: 4,
+  },
+  metricIconPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   heroMetricLabel: {
     ...Typography.tiny,
-    color: Colors.light.textSecondary,
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontWeight: '600',
     textTransform: 'uppercase',
   },
   heroMetricVal: {
-    ...Typography.title2,
-    color: Colors.light.text,
+    ...Typography.title,
+    color: '#FFFFFF',
   },
   card: {
-    backgroundColor: Colors.light.card,
-    borderRadius: Radius.card,
-    padding: Spacing.lg,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
     gap: Spacing.sm,
   },
   cardTitle: {
-    ...Typography.title2,
-    color: Colors.light.text,
+    ...Typography.title,
   },
   cardSubtitle: {
     ...Typography.caption,
-    color: Colors.light.textSecondary,
     marginBottom: Spacing.xs,
   },
   stackedBar: {
     flexDirection: 'row',
-    height: 14,
-    borderRadius: 7,
+    height: 16,
+    borderRadius: Radius.full,
     overflow: 'hidden',
-    backgroundColor: Colors.light.backgroundAlt,
     marginVertical: Spacing.xs,
   },
   stackedSegment: {
@@ -500,26 +680,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
+    paddingVertical: 2,
   },
   legendColorBox: {
     width: 12,
     height: 12,
-    borderRadius: 3,
+    borderRadius: Radius.xs,
   },
   legendLabel: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
+    ...Typography.bodyMedium,
   },
   legendAmount: {
     ...Typography.bodyBold,
-    color: Colors.light.text,
     marginLeft: 'auto',
   },
   dayTimelineContainer: {
     marginTop: Spacing.sm,
-    paddingTop: Spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: Colors.light.borderLight,
+    paddingTop: Spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   dayTimelineHeader: {
     flexDirection: 'row',
@@ -527,17 +705,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.sm,
   },
+  dayBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Radius.sm,
+  },
   dayTimelineTitle: {
     ...Typography.title3,
-    color: Colors.light.primaryDark,
+    fontWeight: '700',
   },
   dayTimelineMeta: {
     ...Typography.caption,
-    color: Colors.light.textSecondary,
   },
   noStopsDayText: {
     ...Typography.caption,
-    color: Colors.light.textMuted,
     fontStyle: 'italic',
     paddingVertical: Spacing.xs,
   },
@@ -556,20 +737,18 @@ const styles = StyleSheet.create({
   timelineDot: {
     width: 10,
     height: 10,
-    borderRadius: 5,
-    backgroundColor: Colors.light.primary,
-    marginTop: 4,
+    borderRadius: Radius.full,
+    marginTop: 5,
   },
   timelineLine: {
     width: 2,
     flex: 1,
-    minHeight: 40,
-    backgroundColor: Colors.light.border,
+    minHeight: 46,
   },
   timelineContent: {
     flex: 1,
     paddingBottom: Spacing.md,
-    gap: 2,
+    gap: 3,
   },
   timelineTimeRow: {
     flexDirection: 'row',
@@ -579,24 +758,18 @@ const styles = StyleSheet.create({
   timelineTimeText: {
     ...Typography.caption,
     fontWeight: '700',
-    color: Colors.light.primary,
-  },
-  timelineFeeText: {
-    ...Typography.caption,
-    fontWeight: '600',
-    color: Colors.light.textSecondary,
   },
   timelinePlaceName: {
     ...Typography.bodyBold,
-    color: Colors.light.text,
   },
   timelinePlaceCat: {
     ...Typography.tiny,
-    color: Colors.light.textMuted,
   },
   warningsCard: {
-    backgroundColor: '#FFFBEB',
-    borderColor: Colors.light.warning,
+    borderRadius: Radius.card,
+    padding: Spacing.lg,
+    borderWidth: 1,
+    gap: Spacing.sm,
   },
   warningsHeader: {
     flexDirection: 'row',
@@ -605,7 +778,7 @@ const styles = StyleSheet.create({
   },
   warningsTitle: {
     ...Typography.title3,
-    color: '#92400E',
+    fontWeight: '700',
   },
   warningsList: {
     gap: Spacing.xs,
@@ -616,8 +789,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   warningMessage: {
-    ...Typography.body,
-    color: '#78350F',
+    ...Typography.bodyMedium,
     flex: 1,
     lineHeight: 18,
   },
@@ -626,39 +798,41 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     marginTop: Spacing.xs,
   },
-  saveBtn: {
+  modalBackdrop: {
     flex: 1,
-    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing.lg,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 380,
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    padding: Spacing.xl,
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  modalIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.sm,
-    backgroundColor: Colors.light.primary,
-    borderRadius: Radius.card,
-    height: 52, // Large touch target
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
   },
-  saveBtnText: {
-    ...Typography.bodyBold,
-    color: '#FFFFFF',
+  modalTitle: {
+    ...Typography.title2,
   },
-  shareBtn: {
-    flex: 1,
+  modalSub: {
+    ...Typography.body,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  modalButtons: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-    backgroundColor: Colors.light.primarySubtle,
-    borderWidth: 1.5,
-    borderColor: Colors.light.primary,
-    borderRadius: Radius.card,
-    height: 52, // Large touch target
-  },
-  shareBtnText: {
-    ...Typography.bodyBold,
-    color: Colors.light.primaryDark,
+    gap: Spacing.md,
+    width: '100%',
+    marginTop: Spacing.xs,
   },
 });

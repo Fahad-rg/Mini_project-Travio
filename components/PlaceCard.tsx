@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
 import {
   GestureResponderEvent,
@@ -6,12 +7,21 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { Badge } from '@/components/ui/Badge';
+import {
+  FontFamily,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+  useThemeColors,
+} from '@/constants/theme';
 import { triggerHaptic } from '@/lib/haptics';
-import { Place } from '@/types';
+import { Category, Place } from '@/types';
 
 interface PlaceCardProps {
   place: Place;
@@ -21,14 +31,24 @@ interface PlaceCardProps {
   onToggleAdd: () => void;
 }
 
-const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
-  historical: { bg: '#FEF3C7', text: '#B45309' },
-  nature: { bg: '#D1FAE5', text: '#047857' },
-  religious: { bg: '#EDE9FE', text: '#6D28D9' },
-  food: { bg: '#FEE2E2', text: '#B91C1C' },
-  shopping: { bg: '#FCE7F3', text: '#BE185D' },
-  adventure: { bg: '#E0E7FF', text: '#4338CA' },
-  museum: { bg: '#E0F2FE', text: '#0369A1' },
+const CATEGORY_GRADIENTS: Record<Category, [string, string]> = {
+  historical: ['#78350F', '#B45309'],
+  nature: ['#064E3B', '#059669'],
+  religious: ['#4C1D95', '#7C3AED'],
+  food: ['#881337', '#E11D48'],
+  shopping: ['#701A75', '#C026D3'],
+  adventure: ['#1E3A8A', '#2563EB'],
+  museum: ['#0C4A6E', '#0284C7'],
+};
+
+const CATEGORY_ICONS: Record<Category, keyof typeof Ionicons.glyphMap> = {
+  historical: 'business-outline',
+  nature: 'leaf-outline',
+  religious: 'sparkles-outline',
+  food: 'restaurant-outline',
+  shopping: 'bag-handle-outline',
+  adventure: 'trail-sign-outline',
+  museum: 'color-palette-outline',
 };
 
 export function PlaceCard({
@@ -38,25 +58,33 @@ export function PlaceCard({
   onPress,
   onToggleAdd,
 }: PlaceCardProps) {
+  const colors = useThemeColors();
   const [imgError, setImgError] = useState(false);
-  const catStyle = CATEGORY_COLORS[place.category] ?? {
-    bg: Colors.light.backgroundAlt,
-    text: Colors.light.textSecondary,
-  };
 
   const formattedFee = place.entryFee === 0 ? 'Free' : `₹${place.entryFee}`;
+  const isFree = place.entryFee === 0;
+
+  const gradientColors =
+    CATEGORY_GRADIENTS[place.category] || [colors.primaryDark, colors.primary];
+  const categoryIcon = CATEGORY_ICONS[place.category] || 'location-outline';
 
   return (
     <Pressable
       style={({ pressed }) => [
         styles.card,
+        {
+          backgroundColor: colors.surface,
+          borderColor: isAdded ? colors.primary : colors.border,
+          borderWidth: isAdded ? 1.5 : 1,
+        },
+        Shadows.card,
         pressed && styles.cardPressed,
       ]}
       onPress={onPress}
-      accessibilityRole="none"
+      accessibilityRole="button"
       accessibilityLabel={`${place.name}, ${place.category}, ${formattedFee}, ${matchPercent}% match. Tap for details.`}
     >
-      {/* Top Image & Overlays */}
+      {/* Large Image Area with Overlays */}
       <View style={styles.imageContainer}>
         {place.imageUrl && !imgError ? (
           <Image
@@ -66,107 +94,156 @@ export function PlaceCard({
             resizeMode="cover"
           />
         ) : (
-          <View style={styles.imagePlaceholder}>
-            <Ionicons
-              name="image-outline"
-              size={32}
-              color={Colors.light.textMuted}
-            />
-          </View>
+          <LinearGradient
+            colors={gradientColors}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.gradientPlaceholder}
+          >
+            <Ionicons name={categoryIcon} size={42} color="rgba(255,255,255,0.85)" />
+            <Text style={styles.placeholderLabel}>{place.name}</Text>
+          </LinearGradient>
         )}
 
-        {/* Match Percentage Pill */}
-        <View style={styles.matchPill}>
-          <Text style={styles.matchPillText}>{matchPercent}% Match</Text>
+        {/* Top-Left Category Badge */}
+        <View style={styles.topLeftOverlay}>
+          <Badge
+            label={place.category.toUpperCase()}
+            variant="neutral"
+            size="sm"
+            style={styles.categoryBadge}
+          />
         </View>
 
-        {/* Category Pill */}
-        <View style={[styles.categoryPill, { backgroundColor: catStyle.bg }]}>
-          <Text style={[styles.categoryPillText, { color: catStyle.text }]}>
-            {place.category.toUpperCase()}
-          </Text>
+        {/* Top-Right Rating Pill & Match % Pill */}
+        <View style={styles.topRightOverlay}>
+          <View style={[styles.ratingPill, Shadows.sm]}>
+            <Ionicons name="star" size={13} color="#F59E0B" />
+            <Text style={styles.ratingPillText}>{place.rating.toFixed(1)}</Text>
+          </View>
+
+          <View style={[styles.matchPill, Shadows.sm]}>
+            <Ionicons name="sparkles" size={11} color="#FFFFFF" />
+            <Text style={styles.matchPillText}>{matchPercent}%</Text>
+          </View>
         </View>
       </View>
 
       {/* Card Body */}
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text
+            style={[
+              Typography.title3,
+              styles.name,
+              { color: colors.textPrimary, fontFamily: FontFamily.bold },
+            ]}
+            numberOfLines={1}
+          >
             {place.name}
           </Text>
-          <View style={styles.ratingBadge}>
-            <Ionicons name="star" size={13} color="#F59E0B" />
-            <Text style={styles.ratingText}>{place.rating.toFixed(1)}</Text>
-          </View>
         </View>
 
-        <Text style={styles.description} numberOfLines={2}>
+        <Text
+          style={[
+            Typography.body,
+            styles.description,
+            { color: colors.textSecondary, fontFamily: FontFamily.regular },
+          ]}
+          numberOfLines={2}
+        >
           {place.description}
         </Text>
 
-        {/* Meta Row: Fee, Duration, Hours */}
+        {/* Meta Chips: Fee, Duration, Hours */}
         <View style={styles.metaRow}>
-          <View style={styles.metaItem}>
+          <View
+            style={[
+              styles.metaBadge,
+              {
+                backgroundColor: isFree ? colors.successLight : colors.surfaceAlt,
+              },
+            ]}
+          >
             <Ionicons
-              name="cash-outline"
-              size={14}
-              color={Colors.light.textSecondary}
+              name={isFree ? 'gift-outline' : 'cash-outline'}
+              size={13}
+              color={isFree ? colors.success : colors.textSecondary}
             />
-            <Text style={styles.metaText}>{formattedFee}</Text>
+            <Text
+              style={[
+                styles.metaBadgeText,
+                {
+                  color: isFree ? colors.success : colors.textPrimary,
+                  fontFamily: FontFamily.bold,
+                },
+              ]}
+            >
+              {formattedFee}
+            </Text>
           </View>
 
-          <View style={styles.metaItem}>
-            <Ionicons
-              name="time-outline"
-              size={14}
-              color={Colors.light.textSecondary}
-            />
-            <Text style={styles.metaText}>{place.avgVisitMins}m visit</Text>
+          <View style={[styles.metaBadge, { backgroundColor: colors.surfaceAlt }]}>
+            <Ionicons name="time-outline" size={13} color={colors.textSecondary} />
+            <Text style={[styles.metaBadgeText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
+              {place.avgVisitMins} mins
+            </Text>
           </View>
 
-          <View style={styles.metaItem}>
-            <Ionicons
-              name="business-outline"
-              size={14}
-              color={Colors.light.textSecondary}
-            />
-            <Text style={styles.metaText}>{place.city}</Text>
+          <View style={[styles.metaBadge, { backgroundColor: colors.surfaceAlt }]}>
+            <Ionicons name="business-outline" size={13} color={colors.textSecondary} />
+            <Text style={[styles.metaBadgeText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
+              {place.city}
+            </Text>
           </View>
         </View>
 
-        {/* Bottom Action Row */}
-        <View style={styles.actionRow}>
-          <Text style={styles.timingsText}>
-            Open {place.openTime} – {place.closeTime}
-          </Text>
+        {/* Bottom Action Row: Timings & Round Add Button */}
+        <View style={[styles.actionRow, { borderTopColor: colors.borderLight }]}>
+          <View style={styles.timingsCol}>
+            <Text style={[Typography.tiny, { color: colors.textMuted, fontFamily: FontFamily.medium }]}>
+              Open {place.openTime} – {place.closeTime}
+            </Text>
+          </View>
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.addButton,
-              isAdded && styles.addedButton,
-              pressed && styles.addButtonPressed,
+          <TouchableOpacity
+            style={[
+              styles.roundAddBtn,
+              {
+                backgroundColor: isAdded ? colors.primary : colors.primarysoft,
+                borderColor: isAdded ? colors.primary : colors.primaryLight,
+              },
+              Shadows.sm,
             ]}
             onPress={(e: GestureResponderEvent) => {
               e.stopPropagation();
-              triggerHaptic(isAdded ? 'light' : 'medium');
+              triggerHaptic(isAdded ? 'light' : 'success');
               onToggleAdd();
             }}
+            activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel={
-              isAdded
-                ? `Remove ${place.name} from trip`
-                : `Add ${place.name} to trip`
+              isAdded ? `Remove ${place.name} from trip` : `Add ${place.name} to trip`
             }
           >
             <Ionicons
-              name={isAdded ? 'checkmark-circle' : 'add-circle-outline'}
-              size={18}
-              color={isAdded ? Colors.light.success : Colors.light.primary}
+              name={isAdded ? 'checkmark' : 'add'}
+              size={20}
+              color={isAdded ? '#FFFFFF' : colors.primary}
             />
-            <Text style={[styles.addButtonText, isAdded && styles.addedButtonText]}>
-              {isAdded ? 'Added' : 'Add to Trip'}
+            <Text
+              style={[
+                Typography.caption,
+                styles.addBtnLabel,
+                {
+                  color: isAdded ? '#FFFFFF' : colors.primary,
+                  fontFamily: FontFamily.bold,
+                },
+              ]}
+            >
+              {isAdded ? 'Added' : 'Add'}
             </Text>
-          </Pressable>
+          </TouchableOpacity>
         </View>
       </View>
     </Pressable>
@@ -175,152 +252,135 @@ export function PlaceCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.light.card,
     borderRadius: Radius.card,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.lg,
   },
   cardPressed: {
+    transform: [{ scale: 0.99 }],
     opacity: 0.95,
   },
-  addButtonPressed: {
-    opacity: 0.8,
-  },
   imageContainer: {
-    height: 140,
+    height: 160,
     width: '100%',
-    backgroundColor: Colors.light.backgroundAlt,
     position: 'relative',
+    overflow: 'hidden',
   },
   image: {
     width: '100%',
     height: '100%',
   },
-  imagePlaceholder: {
+  gradientPlaceholder: {
     width: '100%',
     height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: Colors.light.backgroundAlt,
+    padding: Spacing.lg,
   },
-  matchPill: {
+  placeholderLabel: {
+    ...Typography.caption,
+    color: 'rgba(255,255,255,0.9)',
+    fontFamily: FontFamily.bold,
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  topLeftOverlay: {
+    position: 'absolute',
+    top: Spacing.sm,
+    left: Spacing.sm,
+  },
+  categoryBadge: {
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+  },
+  topRightOverlay: {
     position: 'absolute',
     top: Spacing.sm,
     right: Spacing.sm,
-    backgroundColor: 'rgba(15, 118, 110, 0.92)',
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 4,
+    flexDirection: 'row',
+    gap: 6,
+  },
+  ratingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+  },
+  ratingPillText: {
+    ...Typography.tiny,
+    fontFamily: FontFamily.bold,
+    color: '#0F172A',
+  },
+  matchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#0F766E',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: Radius.full,
   },
   matchPillText: {
     ...Typography.tiny,
+    fontFamily: FontFamily.bold,
     color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  categoryPill: {
-    position: 'absolute',
-    top: Spacing.sm,
-    left: Spacing.sm,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 3,
-    borderRadius: Radius.full,
-  },
-  categoryPillText: {
-    ...Typography.tiny,
-    fontWeight: '700',
-    letterSpacing: 0.5,
   },
   body: {
-    padding: Spacing.lg,
-    gap: Spacing.sm,
+    padding: Spacing.md,
+    gap: 8,
   },
   titleRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: Spacing.sm,
+    justifyContent: 'space-between',
   },
   name: {
-    ...Typography.title3,
-    color: Colors.light.text,
     flex: 1,
   },
-  ratingBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: Spacing.xs,
-    paddingVertical: 2,
-    borderRadius: Radius.sm,
-  },
-  ratingText: {
-    ...Typography.caption,
-    fontWeight: '700',
-    color: '#92400E',
-  },
   description: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
+    lineHeight: 19,
   },
   metaRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     flexWrap: 'wrap',
-    gap: Spacing.md,
-    paddingVertical: 2,
+    gap: 6,
+    marginTop: 2,
   },
-  metaItem: {
+  metaBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: Radius.sm,
   },
-  metaText: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    fontWeight: '500',
+  metaBadgeText: {
+    fontSize: 12,
   },
   actionRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: Spacing.xs,
+    justifyContent: 'space-between',
+    paddingTop: Spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: Colors.light.borderLight,
+    marginTop: 4,
   },
-  timingsText: {
-    ...Typography.caption,
-    color: Colors.light.textMuted,
+  timingsCol: {
+    flex: 1,
   },
-  addButton: {
+  roundAddBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingVertical: 8,
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.md,
+    paddingHorizontal: 12,
+    height: 38,
+    borderRadius: Radius.full,
     borderWidth: 1.5,
-    borderColor: Colors.light.primary,
-    backgroundColor: Colors.light.primarySubtle,
-    minHeight: 44, // Large touch target
+    justifyContent: 'center',
   },
-  addedButton: {
-    borderColor: Colors.light.success,
-    backgroundColor: Colors.light.successLight,
-  },
-  addButtonText: {
-    ...Typography.caption,
-    fontWeight: '700',
-    color: Colors.light.primary,
-  },
-  addedButtonText: {
-    color: Colors.light.success,
+  addBtnLabel: {
+    fontSize: 12,
   },
 });

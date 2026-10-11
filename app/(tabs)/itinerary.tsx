@@ -19,9 +19,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StopItem } from '@/components/StopItem';
 import { SuggestionsCard } from '@/components/SuggestionsCard';
 import { SummaryBar } from '@/components/SummaryBar';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { WarningBanner } from '@/components/WarningBanner';
 import { WeatherChip } from '@/components/WeatherChip';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
 import placesData from '@/data/places.json';
 import { roadKm, travelMins } from '@/lib/distance';
 import { triggerHaptic } from '@/lib/haptics';
@@ -43,6 +45,7 @@ const placesMap = new Map<string, Place>(allPlaces.map((p) => [p.id, p]));
 
 export default function ItineraryScreen() {
   const router = useRouter();
+  const colors = useThemeColors();
   const summary = useTripSummary();
 
   const stops = useTripStore((state) => state.stops);
@@ -229,9 +232,20 @@ export default function ItineraryScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      {/* Day Tabs Bar (Day 1..N) */}
-      <View style={styles.daysTabBar}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['bottom']}
+    >
+      {/* Day Tabs Bar (Day 1..N) with per-day mini summary */}
+      <View
+        style={[
+          styles.daysTabBar,
+          {
+            backgroundColor: colors.surface,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -240,42 +254,73 @@ export default function ItineraryScreen() {
           {Array.from({ length: totalDays }, (_, i) => i + 1).map((d) => {
             const isSelected = activeDay === d;
             const dayStopCount = stops.filter((s) => s.day === d).length;
+            const daySummaryItem = summary.perDay.find((p) => p.day === d);
+            const dayHours = daySummaryItem
+              ? ((daySummaryItem.visitMins + daySummaryItem.travelMins) / 60).toFixed(1)
+              : '0';
+
             return (
               <TouchableOpacity
                 key={d}
                 style={[
                   styles.dayTabPill,
-                  isSelected && styles.dayTabPillSelected,
+                  {
+                    backgroundColor: isSelected ? colors.primary : colors.surfaceAlt,
+                    borderColor: isSelected ? colors.primary : colors.border,
+                  },
                 ]}
                 onPress={() => {
                   triggerHaptic('light');
                   setActiveDay(d);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`View Day ${d}, ${dayStopCount} stops`}
+                accessibilityLabel={`View Day ${d}, ${dayStopCount} stops, ₹${daySummaryItem?.cost ?? 0}`}
               >
-                <Text
-                  style={[
-                    styles.dayTabTitle,
-                    isSelected && styles.dayTabTitleSelected,
-                  ]}
-                >
-                  Day {d}
-                </Text>
-                <View
-                  style={[
-                    styles.countBadge,
-                    isSelected && styles.countBadgeSelected,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.countBadgeText,
-                      isSelected && styles.countBadgeTextSelected,
-                    ]}
-                  >
-                    {dayStopCount}
-                  </Text>
+                <View style={styles.dayTabContent}>
+                  <View style={styles.dayTabMainRow}>
+                    <Text
+                      style={[
+                        styles.dayTabTitle,
+                        { color: isSelected ? '#FFFFFF' : colors.textPrimary },
+                      ]}
+                    >
+                      Day {d}
+                    </Text>
+                    <View
+                      style={[
+                        styles.countBadge,
+                        {
+                          backgroundColor: isSelected
+                            ? 'rgba(255, 255, 255, 0.25)'
+                            : colors.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.countBadgeText,
+                          { color: isSelected ? '#FFFFFF' : colors.textSecondary },
+                        ]}
+                      >
+                        {dayStopCount}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {dayStopCount > 0 && (
+                    <Text
+                      style={[
+                        styles.dayTabMiniMeta,
+                        {
+                          color: isSelected
+                            ? 'rgba(255, 255, 255, 0.85)'
+                            : colors.textSecondary,
+                        },
+                      ]}
+                    >
+                      ₹{daySummaryItem?.cost ?? 0} • {dayHours}h
+                    </Text>
+                  )}
                 </View>
               </TouchableOpacity>
             );
@@ -297,8 +342,8 @@ export default function ItineraryScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[Colors.light.primary]}
-              tintColor={Colors.light.primary}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
             />
           }
         >
@@ -311,27 +356,13 @@ export default function ItineraryScreen() {
               />
             </View>
           )}
-          <View style={styles.emptyContainer}>
-            <Ionicons
-              name="map-outline"
-              size={56}
-              color={Colors.light.textMuted}
-            />
-            <Text style={styles.emptyTitle}>No Stops Planned</Text>
-            <Text style={styles.emptyText}>
-              You haven't added any attractions to your itinerary yet. Explore
-              places and add your favorites to build your custom schedule.
-            </Text>
-            <TouchableOpacity
-              style={styles.discoverBtn}
-              onPress={() => router.push('/(tabs)/discover')}
-              accessibilityRole="button"
-              accessibilityLabel="Discover attractions"
-            >
-              <Ionicons name="compass" size={18} color="#FFFFFF" />
-              <Text style={styles.discoverBtnText}>Explore Places</Text>
-            </TouchableOpacity>
-          </View>
+          <EmptyState
+            icon="map-outline"
+            title="No Stops Planned"
+            description="You haven't added any attractions to your itinerary yet. Explore places and add your favorites to build your custom schedule."
+            actionTitle="Explore Places"
+            onActionPress={() => router.push('/(tabs)/discover')}
+          />
         </ScrollView>
       ) : activeDayStops.length === 0 ? (
         <ScrollView
@@ -341,8 +372,8 @@ export default function ItineraryScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[Colors.light.primary]}
-              tintColor={Colors.light.primary}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
             />
           }
         >
@@ -355,28 +386,16 @@ export default function ItineraryScreen() {
               />
             </View>
           )}
-          <View style={styles.emptyDayContainer}>
+          <View style={styles.emptyWeatherContainer}>
             <WeatherChip weather={weatherByDay[activeDay]} day={activeDay} />
-            <Ionicons
-              name="calendar-outline"
-              size={48}
-              color={Colors.light.textMuted}
-            />
-            <Text style={styles.emptyTitle}>Day {activeDay} is Empty</Text>
-            <Text style={styles.emptyText}>
-              Add places from Discover or move stops from other days to schedule
-              Day {activeDay}.
-            </Text>
-            <TouchableOpacity
-              style={styles.discoverBtn}
-              onPress={() => router.push('/(tabs)/discover')}
-              accessibilityRole="button"
-              accessibilityLabel="Add places to Day"
-            >
-              <Ionicons name="add" size={18} color="#FFFFFF" />
-              <Text style={styles.discoverBtnText}>Add Stops</Text>
-            </TouchableOpacity>
           </View>
+          <EmptyState
+            icon="calendar-outline"
+            title={`Day ${activeDay} is Empty`}
+            description={`Add places from Discover or move stops from other days to schedule Day ${activeDay}.`}
+            actionTitle="Add Stops"
+            onActionPress={() => router.push('/(tabs)/discover')}
+          />
         </ScrollView>
       ) : (
         <DraggableFlatList
@@ -393,8 +412,8 @@ export default function ItineraryScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[Colors.light.primary]}
-              tintColor={Colors.light.primary}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
             />
           }
           ListHeaderComponent={
@@ -412,10 +431,12 @@ export default function ItineraryScreen() {
               <View style={styles.dayHeaderRow}>
                 <View style={styles.dayTitleGroup}>
                   <View style={styles.dayHeadingWithChip}>
-                    <Text style={styles.dayHeading}>Day {activeDay} Route</Text>
+                    <Text style={[styles.dayHeading, { color: colors.textPrimary }]}>
+                      Day {activeDay} Route
+                    </Text>
                     <WeatherChip weather={weatherByDay[activeDay]} day={activeDay} />
                   </View>
-                  <Text style={styles.daySubheading}>
+                  <Text style={[styles.daySubheading, { color: colors.textSecondary }]}>
                     Drag handle to reorder stops •{' '}
                     {activeDaySummary ? `${activeDaySummary.km} km total` : ''}
                   </Text>
@@ -423,7 +444,13 @@ export default function ItineraryScreen() {
 
                 {activeDayStops.length > 1 ? (
                   <TouchableOpacity
-                    style={styles.optimizeBtn}
+                    style={[
+                      styles.optimizeBtn,
+                      {
+                        backgroundColor: colors.primarySoft,
+                        borderColor: colors.primary,
+                      },
+                    ]}
                     onPress={handleOpenOptimization}
                     accessibilityRole="button"
                     accessibilityLabel="Optimize stops route order"
@@ -431,9 +458,11 @@ export default function ItineraryScreen() {
                     <Ionicons
                       name="sparkles"
                       size={15}
-                      color={Colors.light.primary}
+                      color={colors.primary}
                     />
-                    <Text style={styles.optimizeBtnText}>Optimize</Text>
+                    <Text style={[styles.optimizeBtnText, { color: colors.primary }]}>
+                      Optimize
+                    </Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -455,28 +484,60 @@ export default function ItineraryScreen() {
         onRequestClose={() => setOptimizationResult(null)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                ...Shadows.card,
+              },
+            ]}
+          >
             <View style={styles.modalHeader}>
-              <View style={styles.sparkleIcon}>
+              <View
+                style={[
+                  styles.sparkleIcon,
+                  { backgroundColor: colors.primarySoft },
+                ]}
+              >
                 <Ionicons
                   name="sparkles"
                   size={22}
-                  color={Colors.light.primary}
+                  color={colors.primary}
                 />
               </View>
               <View style={styles.modalHeaderText}>
-                <Text style={styles.modalTitle}>Route Optimization</Text>
-                <Text style={styles.modalSubtitle}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+                  Route Optimization
+                </Text>
+                <Text
+                  style={[styles.modalSubtitle, { color: colors.textSecondary }]}
+                >
                   Nearest-neighbour route comparison for Day {activeDay}
                 </Text>
               </View>
             </View>
 
             {optimizationResult ? (
-              <View style={styles.metricsComparison}>
+              <View
+                style={[
+                  styles.metricsComparison,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
                 <View style={styles.compareBox}>
-                  <Text style={styles.compareLabel}>Current Distance</Text>
-                  <Text style={styles.compareValue}>
+                  <Text
+                    style={[styles.compareLabel, { color: colors.textSecondary }]}
+                  >
+                    Current Distance
+                  </Text>
+                  <Text
+                    style={[styles.compareValue, { color: colors.textPrimary }]}
+                  >
                     {optimizationResult.originalDistanceKm} km
                   </Text>
                 </View>
@@ -484,15 +545,28 @@ export default function ItineraryScreen() {
                 <Ionicons
                   name="arrow-forward"
                   size={20}
-                  color={Colors.light.textMuted}
+                  color={colors.textSecondary}
                 />
 
-                <View style={[styles.compareBox, styles.compareBoxOptimized]}>
-                  <Text style={styles.compareLabel}>Optimized</Text>
+                <View
+                  style={[
+                    styles.compareBox,
+                    styles.compareBoxOptimized,
+                    {
+                      backgroundColor: colors.primarySoft,
+                      borderColor: colors.primary,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[styles.compareLabel, { color: colors.primary }]}
+                  >
+                    Optimized
+                  </Text>
                   <Text
                     style={[
                       styles.compareValue,
-                      { color: Colors.light.primaryDark },
+                      { color: colors.primary, fontWeight: '800' },
                     ]}
                   >
                     {optimizationResult.optimizedDistanceKm} km
@@ -502,34 +576,62 @@ export default function ItineraryScreen() {
             ) : null}
 
             {optimizationResult && optimizationResult.savingsKm > 0 ? (
-              <View style={styles.savingsPill}>
+              <View
+                style={[
+                  styles.savingsPill,
+                  { backgroundColor: colors.successLight },
+                ]}
+              >
                 <Ionicons
                   name="trending-down"
                   size={16}
-                  color={Colors.light.success}
+                  color={colors.success}
                 />
-                <Text style={styles.savingsText}>
+                <Text style={[styles.savingsText, { color: colors.success }]}>
                   Saves {optimizationResult.savingsKm} km of road travel!
                 </Text>
               </View>
             ) : (
-              <Text style={styles.optimalNotice}>
+              <Text
+                style={[styles.optimalNotice, { color: colors.textSecondary }]}
+              >
                 Your current stop order is already optimal or near-optimal.
               </Text>
             )}
 
             {/* Suggested Order Preview */}
             <View style={styles.previewOrderContainer}>
-              <Text style={styles.previewTitle}>Suggested Stop Sequence:</Text>
+              <Text
+                style={[styles.previewTitle, { color: colors.textSecondary }]}
+              >
+                Suggested Stop Sequence:
+              </Text>
               <ScrollView style={styles.previewScroll}>
                 {optimizationResult?.suggestedStops.map((stop, idx) => {
                   const place = placesMap.get(stop.placeId);
                   return (
-                    <View key={stop.placeId} style={styles.previewItem}>
-                      <View style={styles.previewBadge}>
+                    <View
+                      key={stop.placeId}
+                      style={[
+                        styles.previewItem,
+                        { borderBottomColor: colors.border },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.previewBadge,
+                          { backgroundColor: colors.primary },
+                        ]}
+                      >
                         <Text style={styles.previewBadgeText}>{idx + 1}</Text>
                       </View>
-                      <Text style={styles.previewName} numberOfLines={1}>
+                      <Text
+                        style={[
+                          styles.previewName,
+                          { color: colors.textPrimary },
+                        ]}
+                        numberOfLines={1}
+                      >
                         {place?.name ?? stop.placeId}
                       </Text>
                     </View>
@@ -540,23 +642,19 @@ export default function ItineraryScreen() {
 
             {/* Action Buttons */}
             <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
+              <Button
+                title="Cancel"
+                variant="ghost"
                 onPress={() => setOptimizationResult(null)}
-                accessibilityRole="button"
-                accessibilityLabel="Cancel optimization"
-              >
-                <Text style={styles.cancelBtnText}>Cancel</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.applyBtn}
+                style={{ flex: 1 }}
+              />
+              <Button
+                title="Apply Order"
+                variant="primary"
+                icon="checkmark"
                 onPress={handleApplyOptimization}
-                accessibilityRole="button"
-                accessibilityLabel="Apply optimized stop order"
-              >
-                <Text style={styles.applyBtnText}>Apply Order</Text>
-              </TouchableOpacity>
+                style={{ flex: 1.5 }}
+              />
             </View>
           </View>
         </View>
@@ -568,58 +666,46 @@ export default function ItineraryScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.light.background,
   },
   daysTabBar: {
-    backgroundColor: Colors.light.surface,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
     paddingVertical: Spacing.sm,
   },
   daysScroll: {
     paddingHorizontal: Spacing.lg,
-    gap: Spacing.xs,
+    gap: Spacing.sm,
   },
   dayTabPill: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 8,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    minHeight: 46,
+    justifyContent: 'center',
+  },
+  dayTabContent: {
+    gap: 2,
+  },
+  dayTabMainRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 8,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.light.backgroundAlt,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    minHeight: 40,
-  },
-  dayTabPillSelected: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
   },
   dayTabTitle: {
     ...Typography.bodyMedium,
-    color: Colors.light.textSecondary,
-    fontWeight: '600',
-  },
-  dayTabTitleSelected: {
-    color: '#FFFFFF',
     fontWeight: '700',
+  },
+  dayTabMiniMeta: {
+    ...Typography.tiny,
+    fontWeight: '500',
   },
   countBadge: {
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: Radius.full,
-    backgroundColor: Colors.light.border,
-  },
-  countBadgeSelected: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
   },
   countBadgeText: {
     ...Typography.tiny,
-    color: Colors.light.textSecondary,
-  },
-  countBadgeTextSelected: {
-    color: '#FFFFFF',
     fontWeight: '700',
   },
   bannerWrapper: {
@@ -628,7 +714,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: Spacing.lg,
-    paddingBottom: 120,
+    paddingBottom: 130,
     gap: Spacing.xs,
   },
   dayHeaderRow: {
@@ -649,76 +735,38 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.sm,
   },
-  suggestionsWrapper: {
-    marginBottom: Spacing.sm,
-  },
-  emptyScrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: 120,
-  },
   dayHeading: {
-    ...Typography.title2,
-    color: Colors.light.text,
+    ...Typography.title,
   },
   daySubheading: {
     ...Typography.caption,
-    color: Colors.light.textSecondary,
   },
   optimizeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: Colors.light.primarySubtle,
-    borderWidth: 1,
-    borderColor: Colors.light.primary,
-    borderRadius: Radius.md,
+    gap: 6,
+    borderWidth: 1.5,
+    borderRadius: Radius.full,
     paddingHorizontal: Spacing.md,
-    paddingVertical: 7,
-    minHeight: 38,
+    paddingVertical: 8,
+    minHeight: 44,
   },
   optimizeBtnText: {
-    ...Typography.caption,
+    ...Typography.bodyMedium,
     fontWeight: '700',
-    color: Colors.light.primaryDark,
   },
-  emptyContainer: {
-    flex: 1,
+  emptyScrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: 130,
+  },
+  emptyWeatherContainer: {
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.xxl,
-    gap: Spacing.md,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.sm,
   },
-  emptyDayContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.xxl,
-    gap: Spacing.md,
-    marginTop: Spacing.xl,
-  },
-  emptyTitle: {
-    ...Typography.title2,
-    color: Colors.light.text,
-  },
-  emptyText: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  discoverBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-    backgroundColor: Colors.light.primary,
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.md,
-    borderRadius: Radius.md,
-    minHeight: 46,
-  },
-  discoverBtnText: {
-    ...Typography.bodyBold,
-    color: '#FFFFFF',
+  suggestionsWrapper: {
+    marginBottom: Spacing.sm,
   },
   summaryBarWrapper: {
     position: 'absolute',
@@ -728,18 +776,18 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.lg,
   },
   modalCard: {
     width: '100%',
-    backgroundColor: Colors.light.surface,
     borderRadius: Radius.card,
+    borderWidth: 1,
     padding: Spacing.xl,
     gap: Spacing.md,
-    maxHeight: '80%',
+    maxHeight: '85%',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -750,7 +798,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: Radius.full,
-    backgroundColor: Colors.light.primarySubtle,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -759,19 +806,17 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   modalTitle: {
-    ...Typography.title2,
-    color: Colors.light.text,
+    ...Typography.title,
   },
   modalSubtitle: {
     ...Typography.caption,
-    color: Colors.light.textSecondary,
   },
   metricsComparison: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: Colors.light.backgroundAlt,
-    borderRadius: Radius.md,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
     padding: Spacing.md,
   },
   compareBox: {
@@ -780,36 +825,33 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   compareBoxOptimized: {
-    backgroundColor: Colors.light.primarySubtle,
-    borderRadius: Radius.sm,
-    paddingVertical: 4,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
   },
   compareLabel: {
     ...Typography.tiny,
-    color: Colors.light.textSecondary,
+    fontWeight: '600',
   },
   compareValue: {
-    ...Typography.title2,
-    color: Colors.light.text,
+    ...Typography.title,
   },
   savingsPill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: Colors.light.successLight,
-    paddingVertical: 6,
+    paddingVertical: 8,
     paddingHorizontal: Spacing.md,
     borderRadius: Radius.full,
   },
   savingsText: {
     ...Typography.caption,
     fontWeight: '700',
-    color: Colors.light.success,
   },
   optimalNotice: {
     ...Typography.caption,
-    color: Colors.light.textSecondary,
     textAlign: 'center',
     fontStyle: 'italic',
   },
@@ -819,63 +861,39 @@ const styles = StyleSheet.create({
   previewTitle: {
     ...Typography.caption,
     fontWeight: '700',
-    color: Colors.light.textSecondary,
     textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   previewScroll: {
-    maxHeight: 140,
+    maxHeight: 150,
   },
   previewItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    paddingVertical: 4,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   previewBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: Colors.light.primary,
+    width: 24,
+    height: 24,
+    borderRadius: Radius.full,
     justifyContent: 'center',
     alignItems: 'center',
   },
   previewBadgeText: {
     ...Typography.tiny,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontWeight: '800',
   },
   previewName: {
     ...Typography.bodyMedium,
-    color: Colors.light.text,
+    fontWeight: '600',
     flex: 1,
   },
   modalActions: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: Spacing.md,
+    gap: Spacing.sm,
     paddingTop: Spacing.xs,
-  },
-  cancelBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: Radius.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  cancelBtnText: {
-    ...Typography.bodyBold,
-    color: Colors.light.textSecondary,
-  },
-  applyBtn: {
-    backgroundColor: Colors.light.primary,
-    paddingVertical: 10,
-    paddingHorizontal: Spacing.xl,
-    borderRadius: Radius.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  applyBtnText: {
-    ...Typography.bodyBold,
-    color: '#FFFFFF',
   },
 });

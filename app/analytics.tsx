@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Dimensions,
   Pressable,
@@ -15,16 +15,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import placesData from '@/data/places.json';
 import {
-  CategoryBarItem,
-  CostDonutItem,
   PlaceScatterPoint,
-  PlaceVisitTimeItem,
   TripInsights,
   getCostBreakdownDonut,
   getFeeVsPopularityScatter,
   getPlacesPerCategory,
   getTripInsights,
-  getVisitTimePerPlaceBars,
+  getVisitTimePerPlaceBars
 } from '@/lib/analytics';
 import { triggerHaptic } from '@/lib/haptics';
 import { useTripSummary } from '@/lib/hooks';

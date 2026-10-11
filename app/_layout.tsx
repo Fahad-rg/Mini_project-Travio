@@ -1,85 +1,123 @@
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
-import { StyleSheet } from 'react-native';
+import React, { useEffect } from 'react';
+import { StyleSheet, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { Colors } from '@/constants/theme';
+import { FontFamily, useThemeColors } from '@/constants/theme';
+
+// Prevent native splash screen from auto-hiding before fonts are ready
+SplashScreen.preventAutoHideAsync().catch(() => {
+  /* ignore on web/hot-reload */
+});
 
 export default function RootLayout() {
+  const scheme = useColorScheme();
+  const colors = useThemeColors();
+  const isDark = scheme === 'dark';
+
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+
+  useEffect(() => {
+    if (fontsLoaded || fontError) {
+      SplashScreen.hideAsync().catch(() => {
+        /* ignore */
+      });
+    }
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
+
   return (
     <ErrorBoundary>
-      <GestureHandlerRootView style={styles.container}>
+      <GestureHandlerRootView style={[styles.container, { backgroundColor: colors.background }]}>
         <SafeAreaProvider>
-          <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerStyle: {
-              backgroundColor: Colors.light.surface,
-            },
-            headerTintColor: Colors.light.primary,
-            headerTitleStyle: {
-              fontWeight: '700',
-              color: Colors.light.text,
-            },
-            contentStyle: {
-              backgroundColor: Colors.light.background,
-            },
-          }}
-        >
-          <Stack.Screen
-            name="index"
-            options={{
-              headerShown: false,
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          <Stack
+            screenOptions={{
+              headerStyle: {
+                backgroundColor: colors.surface,
+              },
+              headerTintColor: colors.primary,
+              headerTitleStyle: {
+                fontWeight: '700',
+                color: colors.textPrimary,
+                fontFamily: FontFamily.bold,
+              },
+              contentStyle: {
+                backgroundColor: colors.background,
+              },
             }}
-          />
-          <Stack.Screen
-            name="(tabs)"
-            options={{
-              headerShown: false,
-            }}
-          />
-          <Stack.Screen
-            name="preferences"
-            options={{
-              title: 'Trip Preferences',
-              headerBackTitle: 'Back',
-            }}
-          />
-          <Stack.Screen
-            name="saved"
-            options={{
-              title: 'Saved Trips',
-              headerBackTitle: 'Back',
-            }}
-          />
-          <Stack.Screen
-            name="analytics"
-            options={{
-              title: 'Trip Analytics',
-              headerBackTitle: 'Back',
-            }}
-          />
-          <Stack.Screen
-            name="place-detail"
-            options={{
-              title: 'Place Details',
-              presentation: 'modal',
-              headerShown: false, // We render a custom modal header
-            }}
-          />
-        </Stack>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
-  </ErrorBoundary>
+          >
+            <Stack.Screen
+              name="index"
+              options={{
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="(tabs)"
+              options={{
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="preferences"
+              options={{
+                title: 'Trip Preferences',
+                headerBackTitle: 'Back',
+              }}
+            />
+            <Stack.Screen
+              name="saved"
+              options={{
+                title: 'Saved Trips',
+                headerBackTitle: 'Back',
+              }}
+            />
+            <Stack.Screen
+              name="analytics"
+              options={{
+                title: 'Trip Analytics',
+                headerBackTitle: 'Back',
+              }}
+            />
+            <Stack.Screen
+              name="place-detail"
+              options={{
+                title: 'Place Details',
+                presentation: 'modal',
+                headerShown: false,
+              }}
+            />
+          </Stack>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    </ErrorBoundary>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
   },
 });

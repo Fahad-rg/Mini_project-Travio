@@ -15,7 +15,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlaceCard } from '@/components/PlaceCard';
 import { SummaryBar } from '@/components/SummaryBar';
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { Chip, EmptyState } from '@/components/ui';
+import {
+  FontFamily,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+  useThemeColors,
+} from '@/constants/theme';
 import placesData from '@/data/places.json';
 import { rankPlaces, SortOption, sortRankedPlaces } from '@/lib/scoring';
 import { useTripStore } from '@/store/tripStore';
@@ -23,18 +31,18 @@ import { Category, Place, ScoredPlace } from '@/types';
 
 const allPlaces = placesData as Place[];
 
-const CATEGORIES: { id: Category | 'all'; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'historical', label: 'Historical' },
-  { id: 'nature', label: 'Nature' },
-  { id: 'religious', label: 'Religious' },
-  { id: 'food', label: 'Food' },
-  { id: 'shopping', label: 'Shopping' },
-  { id: 'adventure', label: 'Adventure' },
-  { id: 'museum', label: 'Museum' },
+const CATEGORIES: { id: Category | 'all'; label: string; icon: string }[] = [
+  { id: 'all', label: 'All', icon: '✨' },
+  { id: 'historical', label: 'Historical', icon: '🏛️' },
+  { id: 'nature', label: 'Nature', icon: '🌿' },
+  { id: 'religious', label: 'Religious', icon: '🛕' },
+  { id: 'food', label: 'Food', icon: '🍛' },
+  { id: 'shopping', label: 'Shopping', icon: '🛍️' },
+  { id: 'adventure', label: 'Adventure', icon: '🧗' },
+  { id: 'museum', label: 'Museum', icon: '🖼️' },
 ];
 
-const SORT_OPTIONS: { id: SortOption; label: string; icon: string }[] = [
+const SORT_OPTIONS: { id: SortOption; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { id: 'match', label: 'Best match', icon: 'sparkles' },
   { id: 'cheapest', label: 'Cheapest', icon: 'pricetag-outline' },
   { id: 'nearest', label: 'Nearest', icon: 'navigate-outline' },
@@ -43,6 +51,7 @@ const SORT_OPTIONS: { id: SortOption; label: string; icon: string }[] = [
 
 export default function DiscoverScreen() {
   const router = useRouter();
+  const colors = useThemeColors();
   const preferences = useTripStore((state) => state.preferences);
   const stops = useTripStore((state) => state.stops);
   const addStop = useTripStore((state) => state.addStop);
@@ -62,16 +71,13 @@ export default function DiscoverScreen() {
 
   // Filter and rank places
   const displayedPlaces: ScoredPlace[] = useMemo(() => {
-    // 1. Filter by city: Prefer places in the selected city, or all if none
     const cityPlaces = allPlaces.filter((p) =>
       preferences.city ? p.city.toLowerCase() === preferences.city.toLowerCase() : true
     );
     const candidatePlaces = cityPlaces.length > 0 ? cityPlaces : allPlaces;
 
-    // 2. Rank using multi-factor scoring
     const ranked = rankPlaces(candidatePlaces, preferences);
 
-    // 3. Search text filter
     const query = searchQuery.trim().toLowerCase();
     const searched = query
       ? ranked.filter(
@@ -82,19 +88,16 @@ export default function DiscoverScreen() {
         )
       : ranked;
 
-    // 4. Category filter
     const categorized =
       selectedCategory === 'all'
         ? searched
         : searched.filter((item) => item.place.category === selectedCategory);
 
-    // 5. Reference coordinate for "nearest" sort (center around first stop if available)
     const refPoint =
       candidatePlaces.length > 0
         ? { lat: candidatePlaces[0].lat, lng: candidatePlaces[0].lng }
         : undefined;
 
-    // 6. Sort according to user preference
     return sortRankedPlaces(categorized, sortBy, refPoint);
   }, [preferences, searchQuery, selectedCategory, sortBy]);
 
@@ -115,16 +118,33 @@ export default function DiscoverScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['bottom']}>
       {/* Search & Filter Header Bar */}
-      <View style={styles.headerContainer}>
+      <View
+        style={[
+          styles.headerContainer,
+          {
+            backgroundColor: colors.surface,
+            borderBottomColor: colors.border,
+          },
+          Shadows.sm,
+        ]}
+      >
         {/* Search Input */}
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={18} color={Colors.light.textMuted} />
+        <View
+          style={[
+            styles.searchBar,
+            {
+              backgroundColor: colors.surfaceAlt,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <Ionicons name="search" size={18} color={colors.textMuted} />
           <TextInput
-            style={styles.searchInput}
-            placeholder={`Search ${preferences.city} attractions...`}
-            placeholderTextColor={Colors.light.textMuted}
+            style={[styles.searchInput, { color: colors.textPrimary }]}
+            placeholder={`Search ${preferences.city || 'all'} places...`}
+            placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
             accessibilityLabel="Search attractions"
@@ -134,12 +154,9 @@ export default function DiscoverScreen() {
               onPress={() => setSearchQuery('')}
               accessibilityRole="button"
               accessibilityLabel="Clear search text"
+              style={styles.clearBtn}
             >
-              <Ionicons
-                name="close-circle"
-                size={18}
-                color={Colors.light.textMuted}
-              />
+              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -153,33 +170,26 @@ export default function DiscoverScreen() {
           {CATEGORIES.map((cat) => {
             const isSelected = selectedCategory === cat.id;
             return (
-              <TouchableOpacity
+              <Chip
                 key={cat.id}
-                style={[
-                  styles.categoryChip,
-                  isSelected && styles.categoryChipSelected,
-                ]}
+                label={cat.label}
+                selected={isSelected}
                 onPress={() => setSelectedCategory(cat.id)}
-                activeOpacity={0.75}
-                accessibilityRole="button"
-                accessibilityLabel={`Filter by ${cat.label}`}
-              >
-                <Text
-                  style={[
-                    styles.categoryChipText,
-                    isSelected && styles.categoryChipTextSelected,
-                  ]}
-                >
-                  {cat.label}
-                </Text>
-              </TouchableOpacity>
+                icon={<Text style={styles.catEmoji}>{cat.icon}</Text>}
+                size="sm"
+              />
             );
           })}
         </ScrollView>
 
-        {/* Sort Options Bar */}
+        {/* Sort Options Bar & Results Count */}
         <View style={styles.sortBar}>
-          <Text style={styles.sortLabel}>Sort by:</Text>
+          <View style={styles.countBadge}>
+            <Text style={[Typography.tiny, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
+              {displayedPlaces.length} Places
+            </Text>
+          </View>
+
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -188,31 +198,20 @@ export default function DiscoverScreen() {
             {SORT_OPTIONS.map((opt) => {
               const isSelected = sortBy === opt.id;
               return (
-                <TouchableOpacity
+                <Chip
                   key={opt.id}
-                  style={[
-                    styles.sortPill,
-                    isSelected && styles.sortPillSelected,
-                  ]}
+                  label={opt.label}
+                  selected={isSelected}
                   onPress={() => setSortBy(opt.id)}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Sort by ${opt.label}`}
-                >
-                  <Ionicons
-                    name={opt.icon as keyof typeof Ionicons.glyphMap}
-                    size={13}
-                    color={isSelected ? '#FFFFFF' : Colors.light.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.sortPillText,
-                      isSelected && styles.sortPillTextSelected,
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
+                  icon={
+                    <Ionicons
+                      name={opt.icon}
+                      size={12}
+                      color={isSelected ? '#FFFFFF' : colors.textSecondary}
+                    />
+                  }
+                  size="sm"
+                />
               );
             })}
           </ScrollView>
@@ -229,8 +228,8 @@ export default function DiscoverScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={[Colors.light.primary]}
-            tintColor={Colors.light.primary}
+            colors={[colors.primary]}
+            tintColor={colors.primary}
           />
         }
         renderItem={({ item }) => {
@@ -246,21 +245,21 @@ export default function DiscoverScreen() {
           );
         }}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons
-              name="search-outline"
-              size={48}
-              color={Colors.light.textMuted}
-            />
-            <Text style={styles.emptyTitle}>No Attractions Found</Text>
-            <Text style={styles.emptySubtitle}>
-              Try adjusting your search query, city, or category filter.
-            </Text>
-          </View>
+          <EmptyState
+            icon="search-outline"
+            title="No Places Found"
+            description="Try clearing your search query or selecting a different interest category."
+            actionTitle="Reset filters"
+            onActionPress={() => {
+              setSearchQuery('');
+              setSelectedCategory('all');
+            }}
+            style={{ marginTop: Spacing.xl }}
+          />
         }
       />
 
-      {/* Sticky Bottom Summary Bar */}
+      {/* Sticky Bottom Floating Summary Bar */}
       <View style={styles.summaryBarWrapper}>
         <SummaryBar />
       </View>
@@ -271,120 +270,59 @@ export default function DiscoverScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.light.background,
   },
   headerContainer: {
-    backgroundColor: Colors.light.surface,
     paddingTop: Spacing.sm,
     paddingBottom: Spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.light.border,
     gap: Spacing.sm,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.light.backgroundAlt,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md,
     marginHorizontal: Spacing.lg,
-    height: 44, // Large touch target
-    gap: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    height: 44,
+    borderRadius: Radius.full,
+    borderWidth: 1,
   },
   searchInput: {
     flex: 1,
     ...Typography.bodyMedium,
-    color: Colors.light.text,
+    fontFamily: FontFamily.medium,
+    marginLeft: Spacing.sm,
     height: '100%',
+  },
+  clearBtn: {
+    padding: 4,
   },
   categoriesScroll: {
     paddingHorizontal: Spacing.lg,
     gap: Spacing.xs,
   },
-  categoryChip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 7,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.light.backgroundAlt,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    minHeight: 36,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  categoryChipSelected: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
-  },
-  categoryChipText: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    fontWeight: '600',
-  },
-  categoryChipTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+  catEmoji: {
+    fontSize: 14,
   },
   sortBar: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing.lg,
-    gap: Spacing.xs,
+    gap: Spacing.sm,
   },
-  sortLabel: {
-    ...Typography.tiny,
-    color: Colors.light.textMuted,
-    textTransform: 'uppercase',
+  countBadge: {
+    paddingRight: 4,
   },
   sortPillsScroll: {
-    gap: 6,
-    paddingVertical: 2,
-  },
-  sortPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 5,
-    borderRadius: Radius.sm,
-    backgroundColor: Colors.light.backgroundAlt,
-    minHeight: 32,
-  },
-  sortPillSelected: {
-    backgroundColor: Colors.light.primary,
-  },
-  sortPillText: {
-    ...Typography.tiny,
-    color: Colors.light.textSecondary,
-  },
-  sortPillTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+    gap: Spacing.xs,
   },
   listContent: {
     padding: Spacing.lg,
-    paddingBottom: 110, // Avoid overlapping sticky summary bar
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.xxxl,
-    paddingHorizontal: Spacing.xl,
-    gap: Spacing.sm,
-  },
-  emptyTitle: {
-    ...Typography.title2,
-    color: Colors.light.text,
-  },
-  emptySubtitle: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
-    textAlign: 'center',
+    paddingBottom: 110, // Avoid overlapping floating summary bar
   },
   summaryBarWrapper: {
     position: 'absolute',
-    bottom: Spacing.sm,
-    left: Spacing.md,
-    right: Spacing.md,
+    bottom: 0,
+    left: 0,
+    right: 0,
   },
 });

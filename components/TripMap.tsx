@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import { CITY_CENTERS } from '@/constants/config';
-import { Colors, DAY_COLORS, Radius, Spacing, Typography } from '@/constants/theme';
+import { DAY_COLORS, Radius, Spacing, Typography, useThemeColors } from '@/constants/theme';
 import { Place, Stop } from '@/types';
 
 export interface TripMapRef {
@@ -258,6 +258,7 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
     },
     ref
   ) => {
+    const colors = useThemeColors();
     const webViewRef = useRef<WebView>(null);
 
     const htmlContent = useMemo(() => {
@@ -311,7 +312,7 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
     // Web Platform Fallback / iFrame
     if (Platform.OS === 'web') {
       return (
-        <View style={[styles.container, style]}>
+        <View style={[styles.container, { backgroundColor: colors.background }, style]}>
           <iframe
             srcDoc={htmlContent}
             style={{ width: '100%', height: '100%', border: 'none' } as unknown as React.CSSProperties}
@@ -322,7 +323,7 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
     }
 
     return (
-      <View style={[styles.container, style]}>
+      <View style={[styles.container, { backgroundColor: colors.background }, style]}>
         <WebView
           ref={webViewRef}
           originWhitelist={['*']}
@@ -343,7 +344,7 @@ TripMap.displayName = 'TripMap';
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: 'transparent',
     overflow: 'hidden',
   },
   webView: {

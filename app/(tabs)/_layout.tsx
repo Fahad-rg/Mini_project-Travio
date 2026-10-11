@@ -1,43 +1,62 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
 import React from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { FontFamily, Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
+import { useTripStore } from '@/store/tripStore';
 
 export default function TabLayout() {
   const router = useRouter();
+  const colors = useThemeColors();
+  const currentCity = useTripStore((state) => state.preferences.city);
 
   const renderHeaderRightBtns = () => (
     <View style={styles.headerBtnGroup}>
       <TouchableOpacity
-        style={styles.headerBtn}
+        style={[
+          styles.cityHeaderBtn,
+          {
+            backgroundColor: colors.primarysoft,
+            borderColor: colors.border,
+          },
+        ]}
+        onPress={() => router.push('/preferences')}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="Edit trip preferences"
+      >
+        <Ionicons name="location-sharp" size={14} color={colors.primary} />
+        <Text
+          style={[
+            Typography.caption,
+            styles.cityHeaderBtnText,
+            { color: colors.primary, fontFamily: FontFamily.bold },
+          ]}
+          numberOfLines={1}
+        >
+          {currentCity || 'Mysuru'}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.headerBtn, { backgroundColor: colors.surfaceAlt }]}
         onPress={() => router.push('/analytics')}
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityLabel="View trip analytics"
       >
-        <Ionicons name="bar-chart-outline" size={19} color={Colors.light.text} />
+        <Ionicons name="bar-chart-outline" size={18} color={colors.textPrimary} />
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={styles.headerBtn}
+        style={[styles.headerBtn, { backgroundColor: colors.surfaceAlt }]}
         onPress={() => router.push('/saved')}
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityLabel="View saved trips"
       >
-        <Ionicons name="bookmark-outline" size={19} color={Colors.light.text} />
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={styles.headerBtn}
-        onPress={() => router.push('/preferences')}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityLabel="Edit travel preferences"
-      >
-        <Ionicons name="options-outline" size={19} color={Colors.light.text} />
+        <Ionicons name="bookmark-outline" size={18} color={colors.textPrimary} />
       </TouchableOpacity>
     </View>
   );
@@ -46,30 +65,33 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerStyle: {
-          backgroundColor: Colors.light.surface,
-          shadowColor: Colors.light.shadow,
+          backgroundColor: colors.surface,
+          shadowColor: colors.shadow,
           elevation: 2,
         },
         headerTitleStyle: {
           fontWeight: '700',
-          color: Colors.light.text,
+          color: colors.textPrimary,
+          fontFamily: FontFamily.bold,
           fontSize: 18,
         },
-        headerTintColor: Colors.light.primary,
+        headerTintColor: colors.primary,
         headerRight: renderHeaderRightBtns,
-        tabBarActiveTintColor: Colors.light.primary,
-        tabBarInactiveTintColor: Colors.light.textMuted,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
-          backgroundColor: Colors.light.surface,
-          borderTopColor: Colors.light.border,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
+          height: Platform.OS === 'ios' ? 84 : 64,
+          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
           paddingTop: 6,
+          ...Shadows.sm,
         },
         tabBarLabelStyle: {
-          fontWeight: '600',
+          fontFamily: FontFamily.semiBold,
           fontSize: 11,
+          marginTop: -2,
         },
       }}
     >
@@ -78,8 +100,14 @@ export default function TabLayout() {
         options={{
           title: 'Discover',
           headerTitle: 'Discover Places',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="compass-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
+              <Ionicons
+                name={focused ? 'compass' : 'compass-outline'}
+                size={22}
+                color={color}
+              />
+            </View>
           ),
         }}
       />
@@ -88,8 +116,14 @@ export default function TabLayout() {
         options={{
           title: 'Itinerary',
           headerTitle: 'My Itinerary',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="list-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
+              <Ionicons
+                name={focused ? 'calendar' : 'calendar-outline'}
+                size={21}
+                color={color}
+              />
+            </View>
           ),
         }}
       />
@@ -98,8 +132,14 @@ export default function TabLayout() {
         options={{
           title: 'Map',
           headerTitle: 'Tour Map',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="map-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
+              <Ionicons
+                name={focused ? 'map' : 'map-outline'}
+                size={21}
+                color={color}
+              />
+            </View>
           ),
         }}
       />
@@ -108,8 +148,14 @@ export default function TabLayout() {
         options={{
           title: 'Summary',
           headerTitle: 'Trip Summary',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="pie-chart-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
+              <Ionicons
+                name={focused ? 'pie-chart' : 'pie-chart-outline'}
+                size={21}
+                color={color}
+              />
+            </View>
           ),
         }}
       />
@@ -122,13 +168,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginRight: Spacing.md,
-    gap: 6,
+    gap: 8,
+  },
+  cityHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    height: 36,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  cityHeaderBtnText: {
+    fontWeight: '700',
+    maxWidth: 90,
   },
   headerBtn: {
     width: 36,
     height: 36,
     borderRadius: Radius.full,
-    backgroundColor: Colors.light.backgroundAlt,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  tabIconBox: {
+    width: 38,
+    height: 28,
+    borderRadius: Radius.full,
     justifyContent: 'center',
     alignItems: 'center',
   },

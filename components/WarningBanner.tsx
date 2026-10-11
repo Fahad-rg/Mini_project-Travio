@@ -2,7 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import {
+  FontFamily,
+  Radius,
+  Spacing,
+  Typography,
+  useThemeColors,
+} from '@/constants/theme';
 import { Warning } from '@/types';
 
 interface WarningBannerProps {
@@ -10,6 +16,7 @@ interface WarningBannerProps {
 }
 
 export function WarningBanner({ warnings }: WarningBannerProps) {
+  const colors = useThemeColors();
   const [expanded, setExpanded] = useState(false);
 
   if (!warnings || warnings.length === 0) {
@@ -17,10 +24,10 @@ export function WarningBanner({ warnings }: WarningBannerProps) {
   }
 
   const hasOverBudget = warnings.some((w) => w.type === 'OVER_BUDGET');
-  const bannerBg = hasOverBudget ? Colors.light.dangerLight : Colors.light.warningLight;
-  const bannerBorder = hasOverBudget ? Colors.light.danger : Colors.light.warning;
-  const iconColor = hasOverBudget ? Colors.light.danger : Colors.light.warning;
-  const titleColor = hasOverBudget ? '#991B1B' : '#92400E';
+  const bannerBg = hasOverBudget ? colors.dangerLight : colors.warningLight;
+  const bannerBorder = hasOverBudget ? colors.danger : colors.warning;
+  const iconColor = hasOverBudget ? colors.danger : colors.warning;
+  const titleColor = hasOverBudget ? colors.danger : colors.warning;
 
   const previewWarning = warnings[0];
 
@@ -35,11 +42,11 @@ export function WarningBanner({ warnings }: WarningBannerProps) {
       >
         <Ionicons name="alert-circle" size={20} color={iconColor} />
         <View style={styles.headerInfo}>
-          <Text style={[styles.headerTitle, { color: titleColor }]}>
+          <Text style={[styles.headerTitle, { color: titleColor, fontFamily: FontFamily.bold }]}>
             {warnings.length} Schedule & Budget {warnings.length === 1 ? 'Notice' : 'Notices'}
           </Text>
           {!expanded && previewWarning ? (
-            <Text style={[styles.previewText, { color: titleColor }]} numberOfLines={1}>
+            <Text style={[styles.previewText, { color: titleColor, fontFamily: FontFamily.regular }]} numberOfLines={1}>
               {previewWarning.message}
             </Text>
           ) : null}
@@ -60,10 +67,10 @@ export function WarningBanner({ warnings }: WarningBannerProps) {
               <View key={`${w.type}-${idx}`} style={styles.warningItem}>
                 <Ionicons
                   name={isDanger ? 'wallet-outline' : 'time-outline'}
-                  size={16}
-                  color={isDanger ? Colors.light.danger : Colors.light.warning}
+                  size={15}
+                  color={isDanger ? colors.danger : colors.warning}
                 />
-                <Text style={[styles.warningText, { color: titleColor }]}>
+                <Text style={[styles.warningText, { color: titleColor, fontFamily: FontFamily.medium }]}>
                   {w.message}
                 </Text>
               </View>
@@ -80,7 +87,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     borderWidth: 1,
     padding: Spacing.md,
-    gap: Spacing.sm,
+    gap: Spacing.xs,
     marginBottom: Spacing.md,
   },
   headerRow: {
@@ -99,20 +106,17 @@ const styles = StyleSheet.create({
     ...Typography.caption,
   },
   expandedList: {
+    gap: 6,
     paddingTop: Spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.08)',
-    gap: Spacing.xs,
   },
   warningItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: Spacing.xs,
-    paddingVertical: 2,
+    gap: 6,
   },
   warningText: {
     ...Typography.caption,
     flex: 1,
-    lineHeight: 16,
+    lineHeight: 18,
   },
 });

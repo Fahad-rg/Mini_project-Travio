@@ -9,7 +9,16 @@ import {
   View,
 } from 'react-native';
 
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import {
+  FontFamily,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+  useThemeColors,
+} from '@/constants/theme';
 import { triggerHaptic } from '@/lib/haptics';
 import { Place, Stop } from '@/types';
 
@@ -44,6 +53,7 @@ export function StopItem({
   onEditCustomMins,
   onMoveToDay,
 }: StopItemProps) {
+  const colors = useThemeColors();
   const [showEditDurationModal, setShowEditDurationModal] = useState(false);
   const [showMoveDayModal, setShowMoveDayModal] = useState(false);
   const [customInputStr, setCustomInputStr] = useState(
@@ -59,7 +69,7 @@ export function StopItem({
     if (!isNaN(parsed) && parsed > 0) {
       onEditCustomMins(parsed);
     } else {
-      onEditCustomMins(undefined); // Reset to default
+      onEditCustomMins(undefined);
     }
     setShowEditDurationModal(false);
   };
@@ -71,114 +81,163 @@ export function StopItem({
   };
 
   return (
-    <View style={[styles.wrapper, isActive && styles.wrapperActive]}>
-      <View style={styles.card}>
-        {/* Left: Drag Handle & Order */}
-        <TouchableOpacity
-          style={styles.dragHandle}
-          onLongPress={drag}
-          delayLongPress={100}
-          accessibilityRole="button"
-          accessibilityLabel={`Drag to reorder stop ${orderNumber}`}
-        >
-          <Ionicons name="reorder-two" size={24} color={Colors.light.textMuted} />
-          <View style={styles.orderBadge}>
-            <Text style={styles.orderText}>{orderNumber}</Text>
+    <View style={styles.outerContainer}>
+      {/* Timeline Row */}
+      <View style={styles.timelineRow}>
+        {/* Timeline Indicator Column */}
+        <View style={styles.timelineCol}>
+          <View
+            style={[
+              styles.timelineDot,
+              {
+                backgroundColor: colors.primary,
+                borderColor: colors.surface,
+              },
+              Shadows.sm,
+            ]}
+          >
+            <Text style={styles.timelineOrderText}>{orderNumber}</Text>
           </View>
-        </TouchableOpacity>
+          <View style={[styles.timelineConnectorLine, { backgroundColor: colors.border }]} />
+        </View>
 
-        {/* Center: Stop Info */}
-        <View style={styles.centerInfo}>
-          <Text style={styles.placeName} numberOfLines={1}>
-            {place.name}
-          </Text>
+        {/* Card on Right */}
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: isActive ? colors.primary : colors.border,
+              borderWidth: isActive ? 2 : 1,
+            },
+            isActive ? Shadows.lg : Shadows.card,
+            isActive && { transform: [{ scale: 1.02 }] },
+          ]}
+        >
+          {/* Card Header: Drag Handle & Times */}
+          <View style={styles.cardHeader}>
+            <TouchableOpacity
+              style={styles.dragHandle}
+              onLongPress={() => {
+                triggerHaptic('medium');
+                drag();
+              }}
+              delayLongPress={80}
+              accessibilityRole="button"
+              accessibilityLabel={`Long press and drag to reorder stop ${orderNumber}`}
+            >
+              <Ionicons name="reorder-two" size={22} color={colors.textMuted} />
+            </TouchableOpacity>
 
-          {/* Time & Duration Row */}
-          <View style={styles.timeRow}>
-            <View style={styles.clockTag}>
-              <Ionicons
-                name="time-outline"
-                size={13}
-                color={Colors.light.primary}
-              />
-              <Text style={styles.clockText}>
+            <View style={styles.timeTag}>
+              <Ionicons name="time-outline" size={13} color={colors.primary} />
+              <Text style={[styles.timeTagText, { color: colors.primary, fontFamily: FontFamily.bold }]}>
                 {scheduledArrival} – {scheduledDeparture}
               </Text>
             </View>
 
+            {/* Duration pill button */}
             <TouchableOpacity
-              style={[styles.durationPill, isCustomized && styles.durationPillCustom]}
+              style={[
+                styles.durationPill,
+                {
+                  backgroundColor: isCustomized ? colors.accentLight : colors.surfaceAlt,
+                  borderColor: isCustomized ? colors.accent : colors.border,
+                },
+              ]}
               onPress={() => setShowEditDurationModal(true)}
               accessibilityRole="button"
               accessibilityLabel={`Visit duration ${currentDuration} minutes. Tap to edit.`}
             >
-              <Text style={styles.durationPillText}>{currentDuration}m visit</Text>
+              <Text
+                style={[
+                  styles.durationPillText,
+                  {
+                    color: isCustomized ? colors.accentDark : colors.textSecondary,
+                    fontFamily: FontFamily.bold,
+                  },
+                ]}
+              >
+                {currentDuration}m
+              </Text>
               <Ionicons
                 name="pencil"
                 size={11}
-                color={Colors.light.primaryDark}
+                color={isCustomized ? colors.accentDark : colors.textMuted}
               />
             </TouchableOpacity>
+
+            {/* Actions: Move Day & Remove */}
+            <View style={styles.actions}>
+              {totalDays > 1 ? (
+                <TouchableOpacity
+                  style={[styles.miniIconBtn, { backgroundColor: colors.surfaceAlt }]}
+                  onPress={() => setShowMoveDayModal(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Move ${place.name} to another day`}
+                >
+                  <Ionicons name="calendar-outline" size={15} color={colors.primary} />
+                </TouchableOpacity>
+              ) : null}
+
+              <TouchableOpacity
+                style={[styles.miniIconBtn, { backgroundColor: colors.dangerLight }]}
+                onPress={() => {
+                  triggerHaptic('light');
+                  onRemove();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${place.name} from itinerary`}
+              >
+                <Ionicons name="trash-outline" size={15} color={colors.danger} />
+              </TouchableOpacity>
+            </View>
           </View>
 
-          {/* Meta: Fee */}
-          <View style={styles.metaRow}>
-            <Text style={styles.feeText}>{formattedFee}</Text>
-            <Text style={styles.dot}>•</Text>
-            <Text style={styles.categoryText}>{place.category}</Text>
-          </View>
-        </View>
-
-        {/* Right: Actions */}
-        <View style={styles.actionsGroup}>
-          {totalDays > 1 ? (
-            <TouchableOpacity
-              style={styles.iconBtn}
-              onPress={() => setShowMoveDayModal(true)}
-              accessibilityRole="button"
-              accessibilityLabel={`Move ${place.name} to another day`}
+          {/* Place Name and Meta */}
+          <View style={styles.placeInfo}>
+            <Text
+              style={[
+                Typography.title3,
+                styles.placeName,
+                { color: colors.textPrimary, fontFamily: FontFamily.bold },
+              ]}
+              numberOfLines={1}
             >
-              <Ionicons
-                name="calendar-outline"
-                size={18}
-                color={Colors.light.primary}
-              />
-            </TouchableOpacity>
-          ) : null}
+              {place.name}
+            </Text>
 
-          <TouchableOpacity
-            style={[styles.iconBtn, styles.deleteBtn]}
-            onPress={() => {
-              triggerHaptic('light');
-              onRemove();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`Remove ${place.name} from itinerary`}
-          >
-            <Ionicons
-              name="trash-outline"
-              size={18}
-              color={Colors.light.danger}
-            />
-          </TouchableOpacity>
+            <View style={styles.metaRow}>
+              <Badge label={formattedFee} variant={place.entryFee === 0 ? 'success' : 'neutral'} size="sm" />
+              <Badge label={place.category} variant="outline" size="sm" />
+              <Text style={[Typography.tiny, { color: colors.textMuted, fontFamily: FontFamily.medium }]}>
+                {place.city}
+              </Text>
+            </View>
+          </View>
         </View>
       </View>
 
-      {/* Next Leg Travel Indicator (between consecutive stops) */}
+      {/* Leg Travel Indicator between consecutive stops */}
       {nextLegKm !== undefined && nextLegKm > 0 && nextLegMins !== undefined ? (
-        <View style={styles.legConnector}>
-          <View style={styles.connectorLine} />
-          <View style={styles.legChip}>
-            <Ionicons
-              name="arrow-down"
-              size={12}
-              color={Colors.light.primaryDark}
-            />
-            <Text style={styles.legText}>
-              {nextLegKm} km • {nextLegMins}m travel
+        <View style={styles.legConnectorRow}>
+          <View style={styles.legLineCol}>
+            <View style={[styles.dashedLine, { borderColor: colors.border }]} />
+          </View>
+          <View
+            style={[
+              styles.legChip,
+              {
+                backgroundColor: colors.surfaceAlt,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Ionicons name="navigate-outline" size={12} color={colors.primary} />
+            <Text style={[styles.legText, { color: colors.textSecondary, fontFamily: FontFamily.semiBold }]}>
+              {nextLegKm} km • ~{nextLegMins} mins travel
             </Text>
           </View>
-          <View style={styles.connectorLine} />
         </View>
       ) : null}
 
@@ -190,56 +249,58 @@ export function StopItem({
         onRequestClose={() => setShowEditDurationModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Visit Duration</Text>
-            <Text style={styles.modalSubtitle}>
-              Default for {place.name} is {place.avgVisitMins} mins. Set custom
-              duration for your pace:
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <Text style={[Typography.title2, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+              Visit Duration
+            </Text>
+            <Text style={[Typography.body, { color: colors.textSecondary, textAlign: 'center' }]}>
+              Default for {place.name} is {place.avgVisitMins} mins. Set custom duration for your pace:
             </Text>
 
-            <View style={styles.durationInputRow}>
+            <View style={[styles.durationInputRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
               <TextInput
-                style={styles.durationInput}
+                style={[styles.durationInput, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}
                 value={customInputStr}
                 onChangeText={setCustomInputStr}
                 keyboardType="numeric"
                 selectTextOnFocus
               />
-              <Text style={styles.durationInputUnit}>minutes</Text>
+              <Text style={[styles.durationInputUnit, { color: colors.textMuted }]}>minutes</Text>
             </View>
 
             <View style={styles.quickDurationRow}>
               {[30, 45, 60, 90, 120].map((mins) => (
                 <TouchableOpacity
                   key={mins}
-                  style={styles.quickPill}
+                  style={[styles.quickPill, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
                   onPress={() => setCustomInputStr(String(mins))}
                 >
-                  <Text style={styles.quickPillText}>{mins}m</Text>
+                  <Text style={[styles.quickPillText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+                    {mins}m
+                  </Text>
                 </TouchableOpacity>
               ))}
             </View>
 
-            <View style={styles.modalActionsRow}>
-              <TouchableOpacity
-                style={styles.modalSecondaryBtn}
+            <View style={styles.modalButtons}>
+              <Button
+                title="Reset to default"
                 onPress={handleResetDuration}
-              >
-                <Text style={styles.modalSecondaryText}>Reset Default</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.modalPrimaryBtn}
+                variant="ghost"
+                style={{ flex: 1 }}
+              />
+              <Button
+                title="Save"
                 onPress={handleSaveDuration}
-              >
-                <Text style={styles.modalPrimaryText}>Save</Text>
-              </TouchableOpacity>
+                variant="primary"
+                style={{ flex: 1 }}
+              />
             </View>
           </View>
         </View>
       </Modal>
 
-      {/* Modal: Move to Another Day */}
+      {/* Modal: Move Stop to Another Day */}
       <Modal
         visible={showMoveDayModal}
         transparent
@@ -247,22 +308,29 @@ export function StopItem({
         onRequestClose={() => setShowMoveDayModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Move to Day</Text>
-            <Text style={styles.modalSubtitle}>
-              Select target day for {place.name}:
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <Text style={[Typography.title2, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+              Move Stop to Day
+            </Text>
+            <Text style={[Typography.body, { color: colors.textSecondary, textAlign: 'center' }]}>
+              Move {place.name} to another day of your itinerary:
             </Text>
 
-            <View style={styles.daysList}>
+            <View style={styles.daysGrid}>
               {Array.from({ length: totalDays }, (_, i) => i + 1).map((d) => {
                 const isCurrent = d === stop.day;
                 return (
                   <TouchableOpacity
                     key={d}
-                    style={[styles.dayChoiceBtn, isCurrent && styles.dayChoiceCurrent]}
+                    style={[
+                      styles.daySelectBtn,
+                      {
+                        backgroundColor: isCurrent ? colors.primarysoft : colors.surfaceAlt,
+                        borderColor: isCurrent ? colors.primary : colors.border,
+                      },
+                    ]}
                     onPress={() => {
                       if (!isCurrent) {
-                        triggerHaptic('light');
                         onMoveToDay(d);
                       }
                       setShowMoveDayModal(false);
@@ -271,23 +339,29 @@ export function StopItem({
                   >
                     <Text
                       style={[
-                        styles.dayChoiceText,
-                        isCurrent && styles.dayChoiceTextCurrent,
+                        Typography.bodyBold,
+                        {
+                          color: isCurrent ? colors.primary : colors.textPrimary,
+                          fontFamily: FontFamily.bold,
+                        },
                       ]}
                     >
-                      Day {d} {isCurrent ? '(Current)' : ''}
+                      Day {d}
                     </Text>
+                    {isCurrent ? (
+                      <Text style={[Typography.tiny, { color: colors.primary }]}>Current</Text>
+                    ) : null}
                   </TouchableOpacity>
                 );
               })}
             </View>
 
-            <TouchableOpacity
-              style={styles.modalCancelBtn}
+            <Button
+              title="Cancel"
               onPress={() => setShowMoveDayModal(false)}
-            >
-              <Text style={styles.modalCancelText}>Cancel</Text>
-            </TouchableOpacity>
+              variant="secondary"
+              style={{ width: '100%', marginTop: Spacing.sm }}
+            />
           </View>
         </View>
       </Modal>
@@ -296,263 +370,189 @@ export function StopItem({
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    marginBottom: Spacing.xs,
+  outerContainer: {
+    marginBottom: Spacing.sm,
   },
-  wrapperActive: {
-    opacity: 0.9,
-    transform: [{ scale: 1.02 }],
-  },
-  card: {
+  timelineRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.light.card,
-    borderRadius: Radius.card,
-    padding: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-    gap: Spacing.sm,
   },
-  dragHandle: {
+  timelineCol: {
+    width: 32,
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    paddingRight: 4,
   },
-  orderBadge: {
+  timelineDot: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: Colors.light.primary,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 2,
+    zIndex: 2,
   },
-  orderText: {
-    ...Typography.tiny,
+  timelineOrderText: {
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '800',
   },
-  centerInfo: {
+  timelineConnectorLine: {
+    width: 2,
     flex: 1,
+    marginTop: 2,
+  },
+  card: {
+    flex: 1,
+    borderRadius: Radius.card,
+    padding: Spacing.md,
+    marginLeft: Spacing.sm,
+    gap: 8,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dragHandle: {
+    padding: 2,
+  },
+  timeTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 4,
+    flex: 1,
   },
-  placeName: {
-    ...Typography.bodyBold,
-    color: Colors.light.text,
-  },
-  timeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: Spacing.xs,
-  },
-  clockTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  clockText: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
-    fontWeight: '600',
+  timeTagText: {
+    fontSize: 12,
   },
   durationPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    backgroundColor: Colors.light.backgroundAlt,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: Radius.full,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-  },
-  durationPillCustom: {
-    backgroundColor: Colors.light.primarySubtle,
-    borderColor: Colors.light.primary,
   },
   durationPillText: {
-    ...Typography.tiny,
-    color: Colors.light.primaryDark,
-    fontWeight: '600',
+    fontSize: 11,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  miniIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: Radius.full,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  placeInfo: {
+    gap: 4,
+  },
+  placeName: {
+    flex: 1,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  feeText: {
-    ...Typography.caption,
-    fontWeight: '600',
-    color: Colors.light.text,
-  },
-  dot: {
-    color: Colors.light.textMuted,
-    fontSize: 10,
-  },
-  categoryText: {
-    ...Typography.caption,
-    color: Colors.light.textMuted,
-    textTransform: 'capitalize',
-  },
-  actionsGroup: {
+  legConnectorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    paddingVertical: 4,
   },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.light.backgroundAlt,
-    justifyContent: 'center',
+  legLineCol: {
+    width: 32,
     alignItems: 'center',
   },
-  deleteBtn: {
-    backgroundColor: Colors.light.dangerLight,
-  },
-  legConnector: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: Spacing.xl,
-    gap: Spacing.xs,
-  },
-  connectorLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: Colors.light.border,
+  dashedLine: {
+    width: 2,
+    height: 20,
+    borderLeftWidth: 2,
+    borderStyle: 'dashed',
   },
   legChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: Colors.light.backgroundAlt,
-    paddingHorizontal: Spacing.sm,
+    paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: Radius.full,
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    marginLeft: Spacing.sm,
   },
   legText: {
-    ...Typography.tiny,
-    color: Colors.light.textSecondary,
-    fontWeight: '600',
+    fontSize: 11,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: Spacing.lg,
+    padding: Spacing.xl,
   },
   modalCard: {
     width: '100%',
-    backgroundColor: Colors.light.surface,
+    maxWidth: 360,
     borderRadius: Radius.card,
     padding: Spacing.xl,
+    alignItems: 'center',
     gap: Spacing.md,
-  },
-  modalTitle: {
-    ...Typography.title2,
-    color: Colors.light.text,
-  },
-  modalSubtitle: {
-    ...Typography.body,
-    color: Colors.light.textSecondary,
+    ...Shadows.lg,
   },
   durationInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
-    backgroundColor: Colors.light.backgroundAlt,
-    borderRadius: Radius.md,
     borderWidth: 1.5,
-    borderColor: Colors.light.border,
+    borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     height: 48,
+    width: '100%',
   },
   durationInput: {
     flex: 1,
-    ...Typography.title3,
-    color: Colors.light.text,
+    fontSize: 18,
+    height: '100%',
   },
   durationInputUnit: {
-    ...Typography.bodyBold,
-    color: Colors.light.textSecondary,
+    ...Typography.bodyMedium,
   },
   quickDurationRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.xs,
+    justifyContent: 'center',
   },
   quickPill: {
-    flex: 1,
-    backgroundColor: Colors.light.backgroundAlt,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: Radius.sm,
-    alignItems: 'center',
+    borderWidth: 1,
   },
   quickPillText: {
-    ...Typography.caption,
-    fontWeight: '700',
-    color: Colors.light.text,
+    fontSize: 12,
   },
-  modalActionsRow: {
+  modalButtons: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: Spacing.md,
+    gap: Spacing.sm,
+    width: '100%',
     marginTop: Spacing.xs,
   },
-  modalSecondaryBtn: {
+  daysGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+    width: '100%',
+    justifyContent: 'center',
+  },
+  daySelectBtn: {
+    paddingHorizontal: 16,
     paddingVertical: 10,
-    paddingHorizontal: Spacing.md,
-  },
-  modalSecondaryText: {
-    ...Typography.bodyBold,
-    color: Colors.light.textSecondary,
-  },
-  modalPrimaryBtn: {
-    backgroundColor: Colors.light.primary,
-    paddingVertical: 10,
-    paddingHorizontal: Spacing.xl,
     borderRadius: Radius.md,
-  },
-  modalPrimaryText: {
-    ...Typography.bodyBold,
-    color: '#FFFFFF',
-  },
-  daysList: {
-    gap: Spacing.xs,
-  },
-  dayChoiceBtn: {
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.light.backgroundAlt,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-  },
-  dayChoiceCurrent: {
-    opacity: 0.5,
-  },
-  dayChoiceText: {
-    ...Typography.bodyBold,
-    color: Colors.light.text,
-  },
-  dayChoiceTextCurrent: {
-    color: Colors.light.textMuted,
-  },
-  modalCancelBtn: {
+    borderWidth: 1.5,
     alignItems: 'center',
-    paddingVertical: Spacing.md,
-    marginTop: Spacing.xs,
-  },
-  modalCancelText: {
-    ...Typography.bodyBold,
-    color: Colors.light.textSecondary,
+    minWidth: 80,
   },
 });

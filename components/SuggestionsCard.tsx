@@ -2,7 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import {
+  FontFamily,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+  useThemeColors,
+} from '@/constants/theme';
 import { TripSuggestion } from '@/types';
 
 export interface SuggestionsCardProps {
@@ -16,20 +23,43 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
   onApplySuggestion,
   onDismissSuggestion,
 }) => {
+  const colors = useThemeColors();
+
   if (suggestions.length === 0) {
     return null;
   }
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+        },
+        Shadows.card,
+      ]}
+    >
       <View style={styles.header}>
         <View style={styles.headerTitleGroup}>
-          <View style={styles.iconCircle}>
-            <Ionicons name="sparkles" size={16} color={Colors.light.primary} />
+          <View style={[styles.iconCircle, { backgroundColor: colors.accentLight }]}>
+            <Ionicons name="sparkles" size={16} color={colors.accentDark} />
           </View>
-          <Text style={styles.headerTitle}>Trip Assist Suggestions</Text>
+          <Text
+            style={[
+              Typography.title3,
+              styles.headerTitle,
+              { color: colors.textPrimary, fontFamily: FontFamily.bold },
+            ]}
+          >
+            Smart Suggestions
+          </Text>
         </View>
-        <Text style={styles.badge}>{suggestions.length} active</Text>
+        <View style={[styles.badge, { backgroundColor: colors.primarysoft }]}>
+          <Text style={[styles.badgeText, { color: colors.primary, fontFamily: FontFamily.bold }]}>
+            {suggestions.length} active
+          </Text>
+        </View>
       </View>
 
       <View style={styles.suggestionsList}>
@@ -38,25 +68,41 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
           const isRain = suggestion.type === 'RAIN_INDOOR';
 
           let iconName: keyof typeof Ionicons.glyphMap = 'bulb-outline';
-          let accentColor: string = Colors.light.primary;
+          let accentColor: string = colors.primary;
 
           if (isOverBudget) {
             iconName = 'wallet-outline';
-            accentColor = Colors.light.danger;
+            accentColor = colors.danger;
           } else if (isRain) {
             iconName = 'rainy-outline';
             accentColor = '#0284C7';
           } else if (suggestion.type === 'SWAP_ORDER') {
             iconName = 'swap-vertical-outline';
-            accentColor = Colors.light.warning;
+            accentColor = colors.warning;
           }
 
           return (
-            <View key={suggestion.id} style={styles.suggestionItem}>
+            <View
+              key={suggestion.id}
+              style={[
+                styles.suggestionItem,
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  borderColor: colors.borderLight,
+                },
+              ]}
+            >
               <View style={styles.itemTopRow}>
                 <View style={styles.iconAndTitle}>
                   <Ionicons name={iconName} size={18} color={accentColor} />
-                  <Text style={styles.itemTitle} numberOfLines={1}>
+                  <Text
+                    style={[
+                      Typography.bodyBold,
+                      styles.itemTitle,
+                      { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                    ]}
+                    numberOfLines={1}
+                  >
                     {suggestion.title}
                   </Text>
                 </View>
@@ -68,33 +114,45 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
                   accessibilityRole="button"
                   accessibilityLabel="Dismiss suggestion"
                 >
-                  <Ionicons name="close" size={16} color={Colors.light.textMuted} />
+                  <Ionicons name="close" size={16} color={colors.textMuted} />
                 </Pressable>
               </View>
 
-              <Text style={styles.itemDesc}>{suggestion.description}</Text>
+              <Text
+                style={[
+                  Typography.caption,
+                  styles.itemDesc,
+                  { color: colors.textSecondary, fontFamily: FontFamily.regular },
+                ]}
+              >
+                {suggestion.description}
+              </Text>
 
               <View style={styles.actionRow}>
-                {suggestion.savingsOrCost !== undefined && (
-                  <View style={styles.savingsPill}>
-                    <Text style={styles.savingsText}>
+                {suggestion.savingsOrCost !== undefined ? (
+                  <View style={[styles.savingsPill, { backgroundColor: colors.successLight }]}>
+                    <Text
+                      style={[
+                        Typography.tiny,
+                        styles.savingsText,
+                        { color: colors.success, fontFamily: FontFamily.bold },
+                      ]}
+                    >
                       {isOverBudget ? `Save ₹${suggestion.savingsOrCost}` : `₹${suggestion.savingsOrCost}`}
                     </Text>
                   </View>
-                )}
+                ) : null}
 
                 <Pressable
-                  style={[
-                    styles.applyBtn,
-                    { backgroundColor: accentColor },
-                  ]}
+                  style={[styles.applyBtn, { backgroundColor: accentColor }]}
                   onPress={() => onApplySuggestion(suggestion)}
                   accessibilityRole="button"
+                  accessibilityLabel={suggestion.actionText}
                 >
-                  <Text style={styles.applyBtnText}>
+                  <Text style={[styles.applyBtnText, { fontFamily: FontFamily.bold }]}>
                     {suggestion.actionText}
                   </Text>
-                  <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+                  <Ionicons name="arrow-forward" size={13} color="#FFFFFF" />
                 </Pressable>
               </View>
             </View>
@@ -107,122 +165,96 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: Colors.light.surface,
     borderRadius: Radius.card,
-    padding: Spacing.md,
     borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
-    marginBottom: Spacing.md,
-    gap: Spacing.sm,
+    padding: Spacing.lg,
+    marginBottom: Spacing.lg,
+    gap: Spacing.md,
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingBottom: Spacing.xs,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.light.borderLight,
+    justifyContent: 'space-between',
   },
   headerTitleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    gap: Spacing.sm,
   },
   iconCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.light.primarySubtle,
-    alignItems: 'center',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     justifyContent: 'center',
+    alignItems: 'center',
   },
   headerTitle: {
-    ...Typography.title3,
-    fontSize: 14,
-    color: Colors.light.text,
+    flex: 1,
   },
   badge: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: Colors.light.primary,
-    backgroundColor: Colors.light.primarySubtle,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: Radius.full,
+  },
+  badgeText: {
+    fontSize: 11,
   },
   suggestionsList: {
     gap: Spacing.sm,
   },
   suggestionItem: {
-    backgroundColor: Colors.light.backgroundAlt,
     borderRadius: Radius.md,
-    padding: Spacing.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    gap: Spacing.xs,
+    padding: Spacing.md,
+    gap: 8,
   },
   itemTopRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
   iconAndTitle: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     flex: 1,
-    marginRight: Spacing.xs,
   },
   itemTitle: {
-    ...Typography.bodyBold,
-    fontSize: 13,
-    color: Colors.light.text,
+    flex: 1,
   },
   dismissBtn: {
-    padding: 2,
+    padding: 4,
   },
   itemDesc: {
-    ...Typography.body,
-    fontSize: 12,
-    color: Colors.light.textSecondary,
     lineHeight: 18,
   },
   actionRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: Spacing.xs,
+    justifyContent: 'flex-end',
+    gap: Spacing.sm,
+    marginTop: 2,
   },
   savingsPill: {
-    backgroundColor: Colors.light.surface,
-    paddingHorizontal: Spacing.sm,
+    paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
+    marginRight: 'auto',
   },
   savingsText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: Colors.light.textSecondary,
+    fontWeight: '700',
   },
   applyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: Radius.md,
-    minHeight: 36,
+    borderRadius: Radius.full,
+    minHeight: 34,
   },
   applyBtnText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '700',
   },
 });
