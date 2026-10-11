@@ -38,6 +38,19 @@ export function Chip({
   const isSmall = size === 'sm';
   const minHeight = isSmall ? 36 : 44; // min touch target friendly
 
+  let renderedIcon: React.ReactNode = null;
+  if (icon) {
+    if (React.isValidElement(icon)) {
+      renderedIcon = icon;
+    } else {
+      renderedIcon = (
+        <Text style={{ color: selected ? '#FFFFFF' : colors.textPrimary }}>
+          {String(icon)}
+        </Text>
+      );
+    }
+  }
+
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -58,7 +71,7 @@ export function Chip({
         style,
       ]}
     >
-      {icon ? <View style={styles.icon}>{icon}</View> : null}
+      {renderedIcon ? <View style={styles.icon}>{renderedIcon}</View> : null}
       <Text
         style={[
           styles.label,

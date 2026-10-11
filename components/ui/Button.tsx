@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
   ActivityIndicator,
@@ -19,7 +20,7 @@ export interface ButtonProps {
   onPress: () => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
-  icon?: React.ReactNode;
+  icon?: React.ReactNode | keyof typeof Ionicons.glyphMap;
   iconPosition?: 'left' | 'right';
   loading?: boolean;
   disabled?: boolean;
@@ -79,6 +80,30 @@ export function Button({
     fontSize = Typography.title3.fontSize;
   }
 
+  let renderedIcon: React.ReactNode = null;
+  if (icon) {
+    if (React.isValidElement(icon)) {
+      renderedIcon = icon;
+    } else if (typeof icon === 'string') {
+      const iconSize = size === 'sm' ? 16 : size === 'lg' ? 22 : 18;
+      if (icon in Ionicons.glyphMap) {
+        renderedIcon = (
+          <Ionicons
+            name={icon as keyof typeof Ionicons.glyphMap}
+            size={iconSize}
+            color={textColor}
+          />
+        );
+      } else {
+        renderedIcon = (
+          <Text style={{ color: textColor, fontSize: iconSize }}>{icon}</Text>
+        );
+      }
+    } else {
+      renderedIcon = <Text style={{ color: textColor }}>{String(icon)}</Text>;
+    }
+  }
+
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -106,7 +131,9 @@ export function Button({
         <ActivityIndicator size="small" color={textColor} />
       ) : (
         <View style={styles.content}>
-          {icon && iconPosition === 'left' ? <View style={styles.iconLeft}>{icon}</View> : null}
+          {renderedIcon && iconPosition === 'left' ? (
+            <View style={styles.iconLeft}>{renderedIcon}</View>
+          ) : null}
           <Text
             style={[
               styles.text,
@@ -120,7 +147,9 @@ export function Button({
           >
             {title}
           </Text>
-          {icon && iconPosition === 'right' ? <View style={styles.iconRight}>{icon}</View> : null}
+          {renderedIcon && iconPosition === 'right' ? (
+            <View style={styles.iconRight}>{renderedIcon}</View>
+          ) : null}
         </View>
       )}
     </TouchableOpacity>

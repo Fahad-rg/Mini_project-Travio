@@ -28,10 +28,19 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   const colors = useThemeColors();
 
+  let renderedIcon: React.ReactNode = null;
+  if (icon) {
+    if (React.isValidElement(icon)) {
+      renderedIcon = icon;
+    } else {
+      renderedIcon = <Text style={{ color: colors.primary }}>{String(icon)}</Text>;
+    }
+  }
+
   return (
     <View style={[styles.container, style]}>
       <View style={styles.titleRow}>
-        {icon ? <View style={styles.icon}>{icon}</View> : null}
+        {renderedIcon ? <View style={styles.icon}>{renderedIcon}</View> : null}
         <View style={styles.textCol}>
           <Text
             style={[

@@ -76,6 +76,15 @@ export function Badge({
 
   const isSmall = size === 'sm';
 
+  let renderedIcon: React.ReactNode = null;
+  if (icon) {
+    if (React.isValidElement(icon)) {
+      renderedIcon = icon;
+    } else {
+      renderedIcon = <Text style={{ color: text }}>{String(icon)}</Text>;
+    }
+  }
+
   return (
     <View
       style={[
@@ -90,7 +99,7 @@ export function Badge({
         style,
       ]}
     >
-      {icon ? <View style={styles.icon}>{icon}</View> : null}
+      {renderedIcon ? <View style={styles.icon}>{renderedIcon}</View> : null}
       <Text
         style={[
           styles.text,
