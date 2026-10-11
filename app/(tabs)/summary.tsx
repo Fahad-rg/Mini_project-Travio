@@ -120,7 +120,7 @@ export default function SummaryScreen() {
       message += `\n`;
     }
 
-    message += `Planned with Trip Planner mobile app.`;
+    message += `Planned with Travio`;
 
     try {
       await Share.share({

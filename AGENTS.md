@@ -1,11 +1,12 @@
-# AGENTS.md — Trip Planner Project Guidelines
+# AGENTS.md — Travio Project Guidelines
 
-This file defines the project instructions, architectural boundaries, and coding standards for "Trip Planner". Read this document before starting any task.
+This file defines the project instructions, architectural boundaries, and coding standards for "Travio" ("Your places. Your budget. Your plan."). Read this document before starting any task.
 
 ---
 
 ## 1. Project Goal
-**Trip Planner** (Customizable Tourism Trip Planner) is a college mini project mobile app.
+**Travio** (Customizable Tourism & Itinerary Planner) is a college mini project mobile app.
+- Tagline: *"Your places. Your budget. Your plan."*
 - The tourist chooses places; the app calculates cost, time, distance, and remaining budget live.
 - **The user stays in control**: The system only calculates, suggests, and visualizes.
 - **Strict principle**: Never change the user's plan without an explicit user action.
@@ -25,7 +26,7 @@ This file defines the project instructions, architectural boundaries, and coding
 
 ## 3. Folder Structure
 ```
-mini_project/
+travio/
 ├── app/              # Expo Router screens and layouts (app/_layout.tsx, app/index.tsx, etc.)
 ├── components/       # Reusable, small, functional UI components
 ├── constants/        # Fixed configurations (travel speeds, costs per km, roadFactor, theme)

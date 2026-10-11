@@ -1,6 +1,6 @@
-# Tourism Places Dataset (Mysuru & Vicinity)
+# Travio — Tourism Places Dataset (Mysuru & Vicinity)
 
-This folder contains curated geographical, pricing, scheduling, and descriptive data for tourist destinations in and around Mysuru (`data/places.json`).
+This folder contains curated geographical, pricing, scheduling, and descriptive data for tourist destinations in and around Mysuru (`data/places.json`) used by the **Travio** mobile app.
 
 ---
 

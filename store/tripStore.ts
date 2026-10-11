@@ -265,7 +265,7 @@ export const useTripStore = create<TripState>()(
       },
     }),
     {
-      name: 'trip-planner-storage',
+      name: 'travio-storage',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         preferences: state.preferences,

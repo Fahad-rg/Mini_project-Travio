@@ -1,4 +1,6 @@
-# 🌍 Trip Planner (Customizable Tourism Trip Planner)
+# 🌍 Travio (Customizable Tourism & Itinerary Planner)
+
+> **"Your places. Your budget. Your plan."**
 
 A production-grade mobile application built with **Expo**, **React Native**, and **TypeScript**, designed for personalized, cost-effective tourism trip planning. Tourists choose destinations, customize their schedule across multiple days, and receive instant, real-time recalculations of travel costs, travel times, distances, scheduled time windows, and remaining budget.
 
@@ -140,7 +142,7 @@ flowchart TD
 ## 📁 Folder Structure
 
 ```
-mini_project/
+travio/
 ├── app/                      # Expo Router screens and layouts
 │   ├── (tabs)/               # Bottom tab navigation
 │   │   ├── _layout.tsx       # Tab bar navigation configuration
@@ -202,7 +204,7 @@ mini_project/
 ### Installation
 ```bash
 # Clone the repository and navigate to the project directory
-cd mini_project
+cd travio
 
 # Install dependencies
 npm install

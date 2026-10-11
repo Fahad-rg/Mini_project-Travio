@@ -295,10 +295,13 @@ export default function PreferencesScreen() {
               <Ionicons name="compass" size={28} color="#FFFFFF" />
             </View>
             <Text style={styles.heroTitle}>
-              {isEditMode ? 'Tailor Your Journey' : 'Where To Next?'}
+              {isEditMode ? 'Tailor Your Journey' : 'Travio'}
+            </Text>
+            <Text style={styles.heroTagline}>
+              Your places. Your budget. Your plan.
             </Text>
             <Text style={styles.heroSubtitle}>
-              Customize your itinerary live. Our smart algorithm balances travel time, budget and attractions automatically.
+              Customize your itinerary live. Travio balances travel time, budget and attractions automatically.
             </Text>
           </LinearGradient>
 
@@ -774,6 +777,13 @@ const styles = StyleSheet.create({
     ...Typography.hero,
     color: '#FFFFFF',
     fontFamily: FontFamily.extraBold,
+  },
+  heroTagline: {
+    ...Typography.subtitle,
+    color: '#FDE68A',
+    fontFamily: FontFamily.bold,
+    marginTop: -2,
+    marginBottom: 4,
   },
   heroSubtitle: {
     ...Typography.body,

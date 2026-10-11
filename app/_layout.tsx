@@ -6,16 +6,17 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { FontFamily, useThemeColors } from '@/constants/theme';
+import { FontFamily, Radius, useThemeColors } from '@/constants/theme';
 
 // Prevent native splash screen from auto-hiding before fonts are ready
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -44,7 +45,15 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) {
-    return null;
+    return (
+      <View style={styles.splashScreen}>
+        <View style={styles.splashIconCircle}>
+          <Ionicons name="compass" size={52} color="#0F766E" />
+        </View>
+        <Text style={styles.splashTitle}>Travio</Text>
+        <Text style={styles.splashTagline}>Your places. Your budget. Your plan.</Text>
+      </View>
+    );
   }
 
   return (
@@ -83,7 +92,7 @@ export default function RootLayout() {
             <Stack.Screen
               name="preferences"
               options={{
-                title: 'Trip Preferences',
+                title: 'Travio Preferences',
                 headerBackTitle: 'Back',
               }}
             />
@@ -119,5 +128,39 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  splashScreen: {
+    flex: 1,
+    backgroundColor: '#0F766E',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  splashIconCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  splashTitle: {
+    fontSize: 40,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: -0.5,
+  },
+  splashTagline: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: 'rgba(255, 255, 255, 0.9)',
+    marginTop: 8,
+    textAlign: 'center',
   },
 });
