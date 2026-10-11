@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Dimensions,
   Pressable,
@@ -12,7 +12,14 @@ import {
 import { BarChart, PieChart } from 'react-native-gifted-charts';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import {
+  FontFamily,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+  useThemeColors,
+} from '@/constants/theme';
 import {
   getCostBreakdownDonut,
   getFeeVsPopularityScatter,
@@ -22,16 +29,16 @@ import {
   PlaceScatterPoint,
   TripInsights,
 } from '@/lib/analytics';
+import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
-import { formatINR } from '@/lib/format';
 import { useTripStore } from '@/store/tripStore';
-import { Place } from '@/types';
 
 const screenWidth = Dimensions.get('window').width;
 
 export default function AnalyticsScreen() {
   const router = useRouter();
+  const colors = useThemeColors();
 
   const stops = useTripStore((state) => state.stops);
   const preferences = useTripStore((state) => state.preferences);
@@ -44,12 +51,12 @@ export default function AnalyticsScreen() {
   // 1. Places per category data
   const categoryBarData = useMemo(() => {
     return getPlacesPerCategory(allPlaces, preferences.city);
-  }, [preferences.city]);
+  }, [allPlaces, preferences.city]);
 
   // 2. Fee vs Popularity scatter points
   const scatterPoints = useMemo(() => {
     return getFeeVsPopularityScatter(allPlaces, preferences.city);
-  }, [preferences.city]);
+  }, [allPlaces, preferences.city]);
 
   // 3. Cost breakdown donut data
   const costDonutData = useMemo(() => {
@@ -59,35 +66,73 @@ export default function AnalyticsScreen() {
   // 4. Visit time per place data
   const visitTimeBars = useMemo(() => {
     return getVisitTimePerPlaceBars(stops, allPlaces);
-  }, [stops]);
+  }, [stops, allPlaces]);
 
   // 5. Tourist Insight cards computation
   const insights: TripInsights = useMemo(() => {
     return getTripInsights(allPlaces, preferences.city, stops);
-  }, [preferences.city, stops]);
+  }, [allPlaces, preferences.city, stops]);
 
   const maxFee = useMemo(() => {
     return Math.max(...scatterPoints.map((p) => p.entryFee), 100);
   }, [scatterPoints]);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['bottom']}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {/* Header Summary Banner */}
-        <View style={styles.headerCard}>
+        <View
+          style={[
+            styles.headerCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              shadowColor: colors.shadow,
+            },
+          ]}
+        >
           <View style={styles.headerRow}>
             <View>
-              <Text style={styles.headerCity}>{preferences.city} Insights</Text>
-              <Text style={styles.headerSub}>
+              <Text
+                style={[
+                  Typography.title2,
+                  styles.headerCity,
+                  { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                ]}
+              >
+                {preferences.city} Insights
+              </Text>
+              <Text
+                style={[
+                  Typography.caption,
+                  styles.headerSub,
+                  { color: colors.textSecondary },
+                ]}
+              >
                 {preferences.days}-Day Itinerary • {stops.length} Stops Planned
               </Text>
             </View>
-            <View style={styles.cityPill}>
-              <Ionicons name="analytics" size={14} color={Colors.light.primary} />
-              <Text style={styles.cityPillText}>Live Data</Text>
+            <View
+              style={[
+                styles.cityPill,
+                {
+                  backgroundColor: colors.primarysoft,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons name="analytics" size={14} color={colors.primary} />
+              <Text
+                style={[
+                  styles.cityPillText,
+                  { color: colors.primary, fontFamily: FontFamily.semiBold },
+                ]}
+              >
+                Live Data
+              </Text>
             </View>
           </View>
         </View>
@@ -95,63 +140,148 @@ export default function AnalyticsScreen() {
         {/* 4 Insight Cards (2x2 Grid) */}
         <View style={styles.insightsGrid}>
           {/* 1. Cheapest Category */}
-          <View style={styles.insightCard}>
-            <View style={[styles.insightIcon, { backgroundColor: Colors.light.primarySubtle }]}>
-              <Ionicons name="pricetag" size={20} color={Colors.light.primary} />
+          <View
+            style={[
+              styles.insightCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                shadowColor: colors.shadow,
+              },
+            ]}
+          >
+            <View style={[styles.insightIcon, { backgroundColor: colors.primarysoft }]}>
+              <Ionicons name="pricetag" size={20} color={colors.primary} />
             </View>
-            <Text style={styles.insightLabel}>Cheapest Category</Text>
-            <Text style={styles.insightValue}>{insights.cheapestCategory.category}</Text>
-            <Text style={styles.insightSub}>Avg {formatINR(insights.cheapestCategory.avgFee)} fee</Text>
+            <Text style={[styles.insightLabel, { color: colors.textSecondary }]}>Cheapest Category</Text>
+            <Text
+              style={[
+                Typography.bodyBold,
+                styles.insightValue,
+                { color: colors.textPrimary, fontFamily: FontFamily.bold },
+              ]}
+            >
+              {insights.cheapestCategory.category}
+            </Text>
+            <Text style={[styles.insightSub, { color: colors.textMuted }]}>
+              Avg {formatINR(insights.cheapestCategory.avgFee)} fee
+            </Text>
           </View>
 
           {/* 2. Most Popular Free Place */}
-          <View style={styles.insightCard}>
-            <View style={[styles.insightIcon, { backgroundColor: '#FEF3C7' }]}>
-              <Ionicons name="sparkles" size={20} color="#D97706" />
+          <View
+            style={[
+              styles.insightCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                shadowColor: colors.shadow,
+              },
+            ]}
+          >
+            <View style={[styles.insightIcon, { backgroundColor: colors.accentLight }]}>
+              <Ionicons name="sparkles" size={20} color={colors.accentDark} />
             </View>
-            <Text style={styles.insightLabel}>Top Free Attraction</Text>
-            <Text style={styles.insightValue} numberOfLines={1}>
+            <Text style={[styles.insightLabel, { color: colors.textSecondary }]}>Top Free Attraction</Text>
+            <Text
+              style={[
+                Typography.bodyBold,
+                styles.insightValue,
+                { color: colors.textPrimary, fontFamily: FontFamily.bold },
+              ]}
+              numberOfLines={1}
+            >
               {insights.mostPopularFreePlace?.name ?? 'None'}
             </Text>
-            <Text style={styles.insightSub}>
+            <Text style={[styles.insightSub, { color: colors.textMuted }]}>
               ★ {insights.mostPopularFreePlace?.rating ?? 0} • {insights.freePlacesCount} free in city
             </Text>
           </View>
 
           {/* 3. Best Value Place */}
-          <View style={styles.insightCard}>
-            <View style={[styles.insightIcon, { backgroundColor: '#EDE9FE' }]}>
+          <View
+            style={[
+              styles.insightCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                shadowColor: colors.shadow,
+              },
+            ]}
+          >
+            <View style={[styles.insightIcon, { backgroundColor: 'rgba(124, 58, 237, 0.12)' }]}>
               <Ionicons name="ribbon" size={20} color="#7C3AED" />
             </View>
-            <Text style={styles.insightLabel}>Best Rating / ₹</Text>
-            <Text style={styles.insightValue} numberOfLines={1}>
+            <Text style={[styles.insightLabel, { color: colors.textSecondary }]}>Best Rating / ₹</Text>
+            <Text
+              style={[
+                Typography.bodyBold,
+                styles.insightValue,
+                { color: colors.textPrimary, fontFamily: FontFamily.bold },
+              ]}
+              numberOfLines={1}
+            >
               {insights.bestValuePlace?.name ?? 'N/A'}
             </Text>
-            <Text style={styles.insightSub}>
+            <Text style={[styles.insightSub, { color: colors.textMuted }]}>
               ★ {insights.bestValuePlace?.rating} • {formatINR(insights.bestValuePlace?.entryFee ?? 0)}
             </Text>
           </View>
 
           {/* 4. Average Visit Time */}
-          <View style={styles.insightCard}>
-            <View style={[styles.insightIcon, { backgroundColor: '#E0F2FE' }]}>
+          <View
+            style={[
+              styles.insightCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                shadowColor: colors.shadow,
+              },
+            ]}
+          >
+            <View style={[styles.insightIcon, { backgroundColor: 'rgba(2, 132, 199, 0.12)' }]}>
               <Ionicons name="time" size={20} color="#0284C7" />
             </View>
-            <Text style={styles.insightLabel}>Avg Visit Duration</Text>
-            <Text style={styles.insightValue}>{insights.averageVisitTimeMins} mins</Text>
-            <Text style={styles.insightSub}>
+            <Text style={[styles.insightLabel, { color: colors.textSecondary }]}>Avg Visit Duration</Text>
+            <Text
+              style={[
+                Typography.bodyBold,
+                styles.insightValue,
+                { color: colors.textPrimary, fontFamily: FontFamily.bold },
+              ]}
+            >
+              {insights.averageVisitTimeMins} mins
+            </Text>
+            <Text style={[styles.insightSub, { color: colors.textMuted }]}>
               {stops.length > 0 ? 'Across your stops' : 'City average'}
             </Text>
           </View>
         </View>
 
         {/* Chart 1: Places per Category (Bar) */}
-        <View style={styles.chartCard}>
+        <View
+          style={[
+            styles.chartCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              shadowColor: colors.shadow,
+            },
+          ]}
+        >
           <View style={styles.chartHeader}>
-            <Ionicons name="grid-outline" size={18} color={Colors.light.primary} />
-            <Text style={styles.chartTitle}>Attractions by Category</Text>
+            <Ionicons name="grid-outline" size={18} color={colors.primary} />
+            <Text
+              style={[
+                Typography.title3,
+                styles.chartTitle,
+                { color: colors.textPrimary, fontFamily: FontFamily.bold },
+              ]}
+            >
+              Attractions by Category
+            </Text>
           </View>
-          <Text style={styles.chartSub}>
+          <Text style={[Typography.caption, styles.chartSub, { color: colors.textSecondary }]}>
             Distribution of {insights.totalPlacesInCity} places across categories in {preferences.city}
           </Text>
 
@@ -164,10 +294,10 @@ export default function AnalyticsScreen() {
               roundedBottom={false}
               xAxisThickness={1}
               yAxisThickness={1}
-              xAxisColor={Colors.light.border}
-              yAxisColor={Colors.light.border}
-              yAxisTextStyle={styles.axisText}
-              xAxisLabelTextStyle={styles.axisText}
+              xAxisColor={colors.border}
+              yAxisColor={colors.border}
+              yAxisTextStyle={[styles.axisText, { color: colors.textMuted }]}
+              xAxisLabelTextStyle={[styles.axisText, { color: colors.textMuted }]}
               noOfSections={4}
               maxValue={Math.max(...categoryBarData.map((d) => d.value), 4)}
               height={180}
@@ -178,20 +308,39 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Chart 2: Cost Breakdown of Current Trip (Donut) */}
-        <View style={styles.chartCard}>
+        <View
+          style={[
+            styles.chartCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              shadowColor: colors.shadow,
+            },
+          ]}
+        >
           <View style={styles.chartHeader}>
-            <Ionicons name="pie-chart-outline" size={18} color={Colors.light.primary} />
-            <Text style={styles.chartTitle}>Trip Cost Breakdown</Text>
+            <Ionicons name="pie-chart-outline" size={18} color={colors.primary} />
+            <Text
+              style={[
+                Typography.title3,
+                styles.chartTitle,
+                { color: colors.textPrimary, fontFamily: FontFamily.bold },
+              ]}
+            >
+              Trip Cost Breakdown
+            </Text>
           </View>
-          <Text style={styles.chartSub}>
+          <Text style={[Typography.caption, styles.chartSub, { color: colors.textSecondary }]}>
             Estimated {formatINR(tripSummary.totalCost)} total expense for your {preferences.days}-day tour
           </Text>
 
           {tripSummary.totalCost === 0 ? (
             <View style={styles.emptyChartNotice}>
-              <Ionicons name="wallet-outline" size={32} color={Colors.light.textMuted} />
-              <Text style={styles.emptyNoticeText}>No costs calculated yet.</Text>
-              <Text style={styles.emptyNoticeSub}>
+              <Ionicons name="wallet-outline" size={32} color={colors.textMuted} />
+              <Text style={[Typography.bodyBold, styles.emptyNoticeText, { color: colors.textSecondary }]}>
+                No costs calculated yet.
+              </Text>
+              <Text style={[Typography.caption, styles.emptyNoticeSub, { color: colors.textMuted }]}>
                 Add places in Discover to generate ticket, travel, and meal breakdowns.
               </Text>
             </View>
@@ -205,8 +354,10 @@ export default function AnalyticsScreen() {
                   innerRadius={50}
                   centerLabelComponent={() => (
                     <View style={styles.donutCenter}>
-                      <Text style={styles.donutCenterLabel}>Total</Text>
-                      <Text style={styles.donutCenterValue}>{formatINR(tripSummary.totalCost)}</Text>
+                      <Text style={[styles.donutCenterLabel, { color: colors.textMuted }]}>Total</Text>
+                      <Text style={[styles.donutCenterValue, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+                        {formatINR(tripSummary.totalCost)}
+                      </Text>
                     </View>
                   )}
                 />
@@ -218,8 +369,10 @@ export default function AnalyticsScreen() {
                   <View key={slice.label} style={styles.legendItem}>
                     <View style={[styles.legendDot, { backgroundColor: slice.color }]} />
                     <View style={styles.legendTextGroup}>
-                      <Text style={styles.legendLabel}>{slice.label}</Text>
-                      <Text style={styles.legendAmount}>
+                      <Text style={[Typography.caption, styles.legendLabel, { color: colors.textPrimary }]}>
+                        {slice.label}
+                      </Text>
+                      <Text style={[styles.legendAmount, { color: colors.textSecondary }]}>
                         {formatINR(slice.value)} ({slice.percentage}%)
                       </Text>
                     </View>
@@ -231,24 +384,47 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Chart 3: Visit Time Per Place (Horizontal Bars) */}
-        <View style={styles.chartCard}>
+        <View
+          style={[
+            styles.chartCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              shadowColor: colors.shadow,
+            },
+          ]}
+        >
           <View style={styles.chartHeader}>
-            <Ionicons name="hourglass-outline" size={18} color={Colors.light.primary} />
-            <Text style={styles.chartTitle}>Visit Duration per Stop</Text>
+            <Ionicons name="hourglass-outline" size={18} color={colors.primary} />
+            <Text
+              style={[
+                Typography.title3,
+                styles.chartTitle,
+                { color: colors.textPrimary, fontFamily: FontFamily.bold },
+              ]}
+            >
+              Visit Duration per Stop
+            </Text>
           </View>
-          <Text style={styles.chartSub}>
+          <Text style={[Typography.caption, styles.chartSub, { color: colors.textSecondary }]}>
             Estimated time spent exploring each planned place (in minutes)
           </Text>
 
           {visitTimeBars.length === 0 ? (
             <View style={styles.emptyChartNotice}>
-              <Ionicons name="list-outline" size={32} color={Colors.light.textMuted} />
-              <Text style={styles.emptyNoticeText}>No stops in itinerary</Text>
+              <Ionicons name="list-outline" size={32} color={colors.textMuted} />
+              <Text style={[Typography.bodyBold, styles.emptyNoticeText, { color: colors.textSecondary }]}>
+                No stops in itinerary
+              </Text>
               <Pressable
-                style={styles.inlineActionBtn}
+                style={[styles.inlineActionBtn, { backgroundColor: colors.primarysoft }]}
                 onPress={() => router.push('/(tabs)/discover')}
+                accessibilityRole="button"
+                accessibilityLabel="Add Places from Discover"
               >
-                <Text style={styles.inlineActionText}>Add Places from Discover</Text>
+                <Text style={[styles.inlineActionText, { color: colors.primary, fontFamily: FontFamily.semiBold }]}>
+                  Add Places from Discover
+                </Text>
               </Pressable>
             </View>
           ) : (
@@ -256,13 +432,13 @@ export default function AnalyticsScreen() {
               {visitTimeBars.map((bar, idx) => (
                 <View key={`${bar.fullName}-${bar.day}-${idx}`} style={styles.barRow}>
                   <View style={styles.barLabelGroup}>
-                    <Text style={styles.barPlaceName} numberOfLines={1}>
+                    <Text style={[styles.barPlaceName, { color: colors.textPrimary }]} numberOfLines={1}>
                       {bar.fullName}
                     </Text>
-                    <Text style={styles.barPlaceDay}>Day {bar.day}</Text>
+                    <Text style={[styles.barPlaceDay, { color: colors.textMuted }]}>Day {bar.day}</Text>
                   </View>
 
-                  <View style={styles.barTrack}>
+                  <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
                     <View
                       style={[
                         styles.barFill,
@@ -274,7 +450,7 @@ export default function AnalyticsScreen() {
                     />
                   </View>
 
-                  <Text style={styles.barValueText}>{bar.value}m</Text>
+                  <Text style={[styles.barValueText, { color: colors.textSecondary }]}>{bar.value}m</Text>
                 </View>
               ))}
             </View>
@@ -282,30 +458,55 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Chart 4: Entry Fee vs Popularity (Scatter / Bubble Plot) */}
-        <View style={styles.chartCard}>
+        <View
+          style={[
+            styles.chartCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              shadowColor: colors.shadow,
+            },
+          ]}
+        >
           <View style={styles.chartHeader}>
-            <Ionicons name="stats-chart-outline" size={18} color={Colors.light.primary} />
-            <Text style={styles.chartTitle}>Entry Fee vs Popularity</Text>
+            <Ionicons name="stats-chart-outline" size={18} color={colors.primary} />
+            <Text
+              style={[
+                Typography.title3,
+                styles.chartTitle,
+                { color: colors.textPrimary, fontFamily: FontFamily.bold },
+              ]}
+            >
+              Entry Fee vs Popularity
+            </Text>
           </View>
-          <Text style={styles.chartSub}>
+          <Text style={[Typography.caption, styles.chartSub, { color: colors.textSecondary }]}>
             Tap any bubble to inspect place ticket fees, popularity score (1-5), and rating
           </Text>
 
           {/* Scatter Plot Visualizer */}
-          <View style={styles.scatterPlotBox}>
+          <View
+            style={[
+              styles.scatterPlotBox,
+              {
+                backgroundColor: colors.surfaceAlt,
+                borderColor: colors.border,
+              },
+            ]}
+          >
             {/* Y Axis Legend */}
             <View style={styles.scatterYAxis}>
-              <Text style={styles.scatterAxisLabel}>5★</Text>
-              <Text style={styles.scatterAxisLabel}>4★</Text>
-              <Text style={styles.scatterAxisLabel}>3★</Text>
+              <Text style={[styles.scatterAxisLabel, { color: colors.textMuted }]}>5★</Text>
+              <Text style={[styles.scatterAxisLabel, { color: colors.textMuted }]}>4★</Text>
+              <Text style={[styles.scatterAxisLabel, { color: colors.textMuted }]}>3★</Text>
             </View>
 
             {/* Grid Area with Bubbles */}
-            <View style={styles.scatterGridArea}>
+            <View style={[styles.scatterGridArea, { borderColor: colors.border }]}>
               {/* Horizontal Grid lines */}
-              <View style={[styles.gridLine, { top: '0%' }]} />
-              <View style={[styles.gridLine, { top: '50%' }]} />
-              <View style={[styles.gridLine, { top: '100%' }]} />
+              <View style={[styles.gridLine, { top: '0%', backgroundColor: colors.border }]} />
+              <View style={[styles.gridLine, { top: '50%', backgroundColor: colors.border }]} />
+              <View style={[styles.gridLine, { top: '100%', backgroundColor: colors.border }]} />
 
               {scatterPoints.map((point) => {
                 // X Position: normalized by maxFee (0 to 100%)
@@ -331,7 +532,7 @@ export default function AnalyticsScreen() {
                         width: bubbleSize,
                         height: bubbleSize,
                         backgroundColor: point.color,
-                        borderColor: isSelected ? Colors.light.text : '#FFFFFF',
+                        borderColor: isSelected ? colors.primary : '#FFFFFF',
                         borderWidth: isSelected ? 3 : 2,
                         transform: [{ scale: isSelected ? 1.25 : 1 }],
                       },
@@ -340,6 +541,8 @@ export default function AnalyticsScreen() {
                       triggerHaptic('selection');
                       setSelectedScatterPoint(point);
                     }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${point.name}, Entry Fee ${point.entryFee}, Popularity ${point.popularity}`}
                   />
                 );
               })}
@@ -348,16 +551,32 @@ export default function AnalyticsScreen() {
 
           {/* X Axis Legend */}
           <View style={styles.scatterXAxis}>
-            <Text style={styles.scatterAxisLabel}>₹0 (Free)</Text>
-            <Text style={styles.scatterAxisLabel}>{formatINR(Math.round(maxFee / 2))}</Text>
-            <Text style={styles.scatterAxisLabel}>{formatINR(maxFee)}</Text>
+            <Text style={[styles.scatterAxisLabel, { color: colors.textMuted }]}>₹0 (Free)</Text>
+            <Text style={[styles.scatterAxisLabel, { color: colors.textMuted }]}>{formatINR(Math.round(maxFee / 2))}</Text>
+            <Text style={[styles.scatterAxisLabel, { color: colors.textMuted }]}>{formatINR(maxFee)}</Text>
           </View>
 
           {/* Selected Bubble Callout Banner */}
           {selectedScatterPoint ? (
-            <View style={styles.calloutCard}>
+            <View
+              style={[
+                styles.calloutCard,
+                {
+                  backgroundColor: colors.surfaceAlt,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
               <View style={styles.calloutHeader}>
-                <Text style={styles.calloutTitle}>{selectedScatterPoint.name}</Text>
+                <Text
+                  style={[
+                    Typography.bodyBold,
+                    styles.calloutTitle,
+                    { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                  ]}
+                >
+                  {selectedScatterPoint.name}
+                </Text>
                 <View
                   style={[
                     styles.calloutCategoryPill,
@@ -369,13 +588,13 @@ export default function AnalyticsScreen() {
                   </Text>
                 </View>
               </View>
-              <Text style={styles.calloutMeta}>
+              <Text style={[styles.calloutMeta, { color: colors.textSecondary }]}>
                 Entry Fee: {selectedScatterPoint.entryFee > 0 ? formatINR(selectedScatterPoint.entryFee) : 'Free'} •{' '}
                 Popularity: {selectedScatterPoint.popularity}/5 • Rating: ★ {selectedScatterPoint.rating}
               </Text>
             </View>
           ) : (
-            <Text style={styles.calloutHint}>
+            <Text style={[styles.calloutHint, { color: colors.textMuted }]}>
               Showing {scatterPoints.length} places in {preferences.city}. Bubble size = rating.
             </Text>
           )}
@@ -388,7 +607,6 @@ export default function AnalyticsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.light.background,
   },
   scrollContent: {
     padding: Spacing.lg,
@@ -396,16 +614,10 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xxl,
   },
   headerCard: {
-    backgroundColor: Colors.light.surface,
     borderRadius: Radius.card,
     padding: Spacing.lg,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    ...Shadows.sm,
   },
   headerRow: {
     flexDirection: 'row',
@@ -413,29 +625,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerCity: {
-    ...Typography.title2,
-    color: Colors.light.text,
+    fontSize: 20,
   },
   headerSub: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
     marginTop: 2,
   },
   cityPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: Colors.light.primarySubtle,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 4,
     borderRadius: Radius.full,
     borderWidth: 1,
-    borderColor: Colors.light.primaryLight,
   },
   cityPillText: {
     fontSize: 11,
-    fontWeight: '600',
-    color: Colors.light.primary,
   },
   insightsGrid: {
     flexDirection: 'row',
@@ -444,16 +649,10 @@ const styles = StyleSheet.create({
   },
   insightCard: {
     width: (screenWidth - Spacing.lg * 2 - Spacing.md) / 2,
-    backgroundColor: Colors.light.surface,
     borderRadius: Radius.card,
     padding: Spacing.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    ...Shadows.sm,
     gap: 4,
   },
   insightIcon: {
@@ -465,31 +664,20 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   insightLabel: {
-    ...Typography.caption,
     fontSize: 11,
-    color: Colors.light.textSecondary,
   },
   insightValue: {
-    ...Typography.bodyBold,
     fontSize: 14,
-    color: Colors.light.text,
   },
   insightSub: {
     fontSize: 11,
-    color: Colors.light.textMuted,
     fontWeight: '500',
   },
   chartCard: {
-    backgroundColor: Colors.light.surface,
     borderRadius: Radius.card,
     padding: Spacing.lg,
     borderWidth: 1,
-    borderColor: Colors.light.border,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
+    ...Shadows.sm,
     gap: Spacing.sm,
   },
   chartHeader: {
@@ -498,12 +686,9 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   chartTitle: {
-    ...Typography.title3,
-    color: Colors.light.text,
+    fontSize: 17,
   },
   chartSub: {
-    ...Typography.caption,
-    color: Colors.light.textSecondary,
     marginBottom: Spacing.sm,
   },
   chartWrapper: {
@@ -512,7 +697,6 @@ const styles = StyleSheet.create({
   },
   axisText: {
     fontSize: 10,
-    color: Colors.light.textMuted,
     fontWeight: '500',
   },
   emptyChartNotice: {
@@ -521,12 +705,9 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   emptyNoticeText: {
-    ...Typography.bodyBold,
-    color: Colors.light.textSecondary,
+    fontSize: 14,
   },
   emptyNoticeSub: {
-    ...Typography.caption,
-    color: Colors.light.textMuted,
     textAlign: 'center',
     paddingHorizontal: Spacing.lg,
   },
@@ -548,13 +729,10 @@ const styles = StyleSheet.create({
   },
   donutCenterLabel: {
     fontSize: 11,
-    color: Colors.light.textMuted,
     fontWeight: '500',
   },
   donutCenterValue: {
     fontSize: 14,
-    fontWeight: '700',
-    color: Colors.light.text,
   },
   legendContainer: {
     gap: Spacing.sm,
@@ -574,14 +752,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   legendLabel: {
-    ...Typography.caption,
     fontSize: 12,
-    color: Colors.light.text,
   },
   legendAmount: {
     fontSize: 11,
     fontWeight: '600',
-    color: Colors.light.textSecondary,
   },
   horizontalBarsContainer: {
     gap: Spacing.sm,
@@ -598,16 +773,13 @@ const styles = StyleSheet.create({
   barPlaceName: {
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.light.text,
   },
   barPlaceDay: {
     fontSize: 10,
-    color: Colors.light.textMuted,
   },
   barTrack: {
     flex: 1,
     height: 14,
-    backgroundColor: Colors.light.backgroundAlt,
     borderRadius: Radius.full,
     overflow: 'hidden',
   },
@@ -620,28 +792,25 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.light.textSecondary,
   },
   inlineActionBtn: {
     marginTop: Spacing.xs,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
-    backgroundColor: Colors.light.primarySubtle,
     borderRadius: Radius.full,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   inlineActionText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: Colors.light.primary,
   },
   scatterPlotBox: {
     flexDirection: 'row',
     height: 160,
-    backgroundColor: Colors.light.backgroundAlt,
     borderRadius: Radius.md,
     padding: Spacing.sm,
     borderWidth: 1,
-    borderColor: Colors.light.border,
   },
   scatterYAxis: {
     width: 28,
@@ -653,23 +822,17 @@ const styles = StyleSheet.create({
     position: 'relative',
     borderLeftWidth: 1,
     borderBottomWidth: 1,
-    borderColor: Colors.light.border,
   },
   gridLine: {
     position: 'absolute',
     left: 0,
     right: 0,
     height: 1,
-    backgroundColor: 'rgba(226, 232, 240, 0.7)',
   },
   scatterBubble: {
     position: 'absolute',
     borderRadius: Radius.full,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 3,
+    ...Shadows.sm,
   },
   scatterXAxis: {
     flexDirection: 'row',
@@ -680,16 +843,13 @@ const styles = StyleSheet.create({
   },
   scatterAxisLabel: {
     fontSize: 10,
-    color: Colors.light.textMuted,
     fontWeight: '500',
   },
   calloutCard: {
     marginTop: Spacing.sm,
-    backgroundColor: Colors.light.backgroundAlt,
     padding: Spacing.sm,
     borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
   },
   calloutHeader: {
     flexDirection: 'row',
@@ -698,9 +858,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   calloutTitle: {
-    ...Typography.bodyBold,
     fontSize: 13,
-    color: Colors.light.text,
   },
   calloutCategoryPill: {
     paddingHorizontal: Spacing.xs,
@@ -715,11 +873,9 @@ const styles = StyleSheet.create({
   },
   calloutMeta: {
     fontSize: 11,
-    color: Colors.light.textSecondary,
   },
   calloutHint: {
     fontSize: 11,
-    color: Colors.light.textMuted,
     textAlign: 'center',
     marginTop: 4,
   },

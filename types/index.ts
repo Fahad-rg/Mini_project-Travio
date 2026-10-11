@@ -100,6 +100,10 @@ export interface Trip {
   preferences: Preferences;
   stops: Stop[];
   createdAt: string; // ISO 8601 string timestamp
+  /** Destination the trip was planned for (snapshot at save time). */
+  city?: City;
+  /** Places referenced by the trip's stops (snapshot so saved trips work offline / across cities). */
+  placesSnapshot?: Place[];
 }
 
 export type WarningType =

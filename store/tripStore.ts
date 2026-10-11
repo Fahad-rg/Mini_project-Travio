@@ -203,12 +203,15 @@ export const useTripStore = create<TripState>()(
           title?.trim() ||
           `${state.preferences.city} Trip (${new Date().toLocaleDateString()})`;
 
+        const usedIds = new Set(state.stops.map((s) => s.placeId));
         const newTrip: Trip = {
           id: `trip_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
           title: tripTitle,
           preferences: { ...state.preferences },
           stops: reindexContiguous([...state.stops]),
           createdAt: new Date().toISOString(),
+          city: state.currentCity ?? undefined,
+          placesSnapshot: state.places.filter((p) => usedIds.has(p.id)),
         };
 
         set({
@@ -225,9 +228,26 @@ export const useTripStore = create<TripState>()(
           return;
         }
 
+        const switchingCity =
+          found.city !== undefined && found.city.id !== state.currentCity?.id;
+
+        if (switchingCity && found.city) {
+          // Restore the trip's destination with the snapshot of places it uses.
+          // Screens may later replace `places` with the full list for that city.
+          set({
+            preferences: { ...found.preferences },
+            stops: reindexContiguous([...found.stops]),
+            currentCity: found.city,
+            places: found.placesSnapshot ?? [],
+            routeOverrides: undefined,
+          });
+          return;
+        }
+
         set({
           preferences: { ...found.preferences },
           stops: reindexContiguous([...found.stops]),
+          routeOverrides: undefined,
         });
       },
 
@@ -256,6 +276,8 @@ export const useTripStore = create<TripState>()(
           preferences: { ...found.preferences },
           stops: reindexContiguous([...found.stops]),
           createdAt: new Date().toISOString(),
+          city: found.city,
+          placesSnapshot: found.placesSnapshot ? [...found.placesSnapshot] : undefined,
         };
 
         set({
