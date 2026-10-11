@@ -23,9 +23,8 @@ import {
   Typography,
   useThemeColors,
 } from '@/constants/theme';
+import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
-import { formatCurrency } from '@/lib/tripCalc';
-import { useTripStore } from '@/store/tripStore';
 import { Category, Place } from '@/types';
 
 interface PlaceCardProps {
@@ -34,7 +33,6 @@ interface PlaceCardProps {
   isAdded: boolean;
   onPress: () => void;
   onToggleAdd: () => void;
-  currency?: string;
 }
 
 const CATEGORY_GRADIENTS: Record<Category, [string, string]> = {
@@ -57,24 +55,36 @@ const CATEGORY_ICONS: Record<Category, keyof typeof Ionicons.glyphMap> = {
   museum: 'color-palette-outline',
 };
 
+const FULL_DAYS = [
+  'Sundays',
+  'Mondays',
+  'Tuesdays',
+  'Wednesdays',
+  'Thursdays',
+  'Fridays',
+  'Saturdays',
+];
+
 export function PlaceCard({
   place,
   matchPercent,
   isAdded,
   onPress,
   onToggleAdd,
-  currency: propCurrency,
 }: PlaceCardProps) {
   const colors = useThemeColors();
-  const storeCurrency = useTripStore((state) => state.preferences.currency);
-  const currency = propCurrency ?? storeCurrency;
   const [imgError, setImgError] = useState(false);
   const [showAiModal, setShowAiModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
 
   const formattedFee =
-    place.entryFee === 0 ? 'Free' : formatCurrency(place.entryFee, currency);
+    place.entryFee === 0 ? 'Free' : formatINR(place.entryFee);
   const isFree = place.entryFee === 0;
+
+  const closedDaysText =
+    place.closedDays && place.closedDays.length > 0
+      ? `Closed on ${place.closedDays.map((d) => FULL_DAYS[d] || `Day ${d}`).join(', ')}`
+      : null;
 
   const gradientColors =
     CATEGORY_GRADIENTS[place.category] || [colors.primaryDark, colors.primary];
@@ -235,6 +245,45 @@ export function PlaceCard({
             </Text>
           </View>
         </View>
+
+        {/* Closed Days & Seasonal Note */}
+        {closedDaysText || place.seasonalNote ? (
+          <View style={styles.noticesContainer}>
+            {closedDaysText ? (
+              <View style={[styles.noticeBadge, { backgroundColor: '#FEF3C7' }]}>
+                <Ionicons name="time-outline" size={12} color="#B45309" />
+                <Text
+                  style={[
+                    Typography.tiny,
+                    { color: '#B45309', fontFamily: FontFamily.medium },
+                  ]}
+                >
+                  {closedDaysText}
+                </Text>
+              </View>
+            ) : null}
+
+            {place.seasonalNote ? (
+              <View
+                style={[
+                  styles.noticeBadge,
+                  { backgroundColor: colors.primarysoft },
+                ]}
+              >
+                <Ionicons name="sunny-outline" size={12} color={colors.primary} />
+                <Text
+                  style={[
+                    Typography.tiny,
+                    { color: colors.primary, fontFamily: FontFamily.medium, flex: 1 },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {place.seasonalNote}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
         {/* Bottom Action Row: Timings & Round Add Button */}
         <View style={[styles.actionRow, { borderTopColor: colors.borderLight }]}>
@@ -431,5 +480,17 @@ const styles = StyleSheet.create({
   },
   addBtnLabel: {
     fontSize: 12,
+  },
+  noticesContainer: {
+    gap: 4,
+    marginTop: 2,
+  },
+  noticeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.sm,
   },
 });

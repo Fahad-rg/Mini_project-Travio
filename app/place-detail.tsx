@@ -15,10 +15,10 @@ import { AiInfoModal } from '@/components/AiInfoModal';
 import { ReportModal } from '@/components/ReportModal';
 import { Badge } from '@/components/ui/Badge';
 import { Colors, Radius, Spacing, Typography, useThemeColors } from '@/constants/theme';
+import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces } from '@/lib/hooks';
 import { scorePlace } from '@/lib/scoring';
-import { formatCurrency } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 import { Place } from '@/types';
 
@@ -58,9 +58,7 @@ export default function PlaceDetailModal() {
   const score = scorePlace(place, preferences);
   const matchPercent = Math.round(score * 100);
   const formattedFee =
-    place.entryFee === 0
-      ? 'Free Entry'
-      : formatCurrency(place.entryFee, preferences.currency);
+    place.entryFee === 0 ? 'Free Entry' : formatINR(place.entryFee);
 
   const handleToggle = () => {
     triggerHaptic(isAdded ? 'light' : 'medium');
@@ -175,25 +173,19 @@ export default function PlaceDetailModal() {
                 size={22}
                 color={Colors.light.primary}
               />
-              <Text style={styles.infoLabel}>Indian Citizens</Text>
+              <Text style={styles.infoLabel}>Admission</Text>
               <Text style={styles.infoValue}>{formattedFee}</Text>
-            </View>
-
-            {place.foreignerFee !== undefined && place.foreignerFee !== null ? (
-              <View style={styles.infoBox}>
-                <Ionicons
-                  name="globe-outline"
-                  size={22}
-                  color={Colors.light.primary}
-                />
-                <Text style={styles.infoLabel}>Foreign Tourists</Text>
-                <Text style={styles.infoValue}>
-                  {place.foreignerFee === 0
-                    ? 'Free Entry'
-                    : formatCurrency(place.foreignerFee, 'INR')}
+              {place.foreignerFee !== undefined && place.foreignerFee !== null ? (
+                <Text
+                  style={[
+                    Typography.tiny,
+                    { color: colors.textSecondary, marginTop: 2, textAlign: 'center' },
+                  ]}
+                >
+                  Foreigners: {place.foreignerFee === 0 ? 'Free' : formatINR(place.foreignerFee)}
                 </Text>
-              </View>
-            ) : null}
+              ) : null}
+            </View>
 
             <View style={styles.infoBox}>
               <Ionicons
@@ -223,11 +215,11 @@ export default function PlaceDetailModal() {
             <View style={styles.noticeBox}>
               <Ionicons name="alert-circle-outline" size={18} color="#D97706" />
               <Text style={styles.noticeText}>
-                Closed every{' '}
+                Closed on{' '}
                 {place.closedDays
                   .map(
                     (d) =>
-                      ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d]
+                      ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][d]
                   )
                   .join(', ')}
               </Text>

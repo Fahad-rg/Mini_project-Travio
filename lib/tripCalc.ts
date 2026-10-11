@@ -66,36 +66,21 @@ export function formatDurationMins(totalMins: number): string {
   return `${hours}h ${mins}m`;
 }
 
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  INR: '₹',
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  JPY: '¥',
-  CAD: 'CA$',
-  AUD: 'A$',
-  CHF: 'CHF',
-  SGD: 'S$',
-  AED: 'AED',
-  THB: '฿',
-};
+import { formatINR } from './format';
+export { formatINR };
 
 /**
- * Maps standard currency codes to symbols, defaulting to ₹ if unknown or undefined.
+ * Maps to Indian Rupee symbol ₹.
  */
-export function getCurrencySymbol(currency?: string): string {
-  if (!currency) return '₹';
-  const upper = currency.toUpperCase().trim();
-  return CURRENCY_SYMBOLS[upper] ?? currency;
+export function getCurrencySymbol(_currency?: string): string {
+  return '₹';
 }
 
 /**
- * Formats an amount with the corresponding currency symbol.
+ * Formats an amount using Indian Rupee formatINR (e.g. ₹1,25,000).
  */
-export function formatCurrency(amount: number, currency?: string): string {
-  const symbol = getCurrencySymbol(currency);
-  const rounded = Math.round(amount);
-  return `${symbol}${rounded.toLocaleString()}`;
+export function formatCurrency(amount: number, _currency?: string): string {
+  return formatINR(amount);
 }
 
 
@@ -310,10 +295,9 @@ export function calculateTrip(
   const remainingBudget = prefs.budget - totalCost;
 
   if (totalCost > prefs.budget) {
-    const symbol = getCurrencySymbol(prefs.currency);
     warnings.unshift({
       type: 'OVER_BUDGET',
-      message: `Total trip cost (${symbol}${totalCost}) exceeds budget (${symbol}${prefs.budget}) by ${symbol}${totalCost - prefs.budget}.`,
+      message: `Total trip cost (${formatINR(totalCost)}) exceeds budget (${formatINR(prefs.budget)}) by ${formatINR(totalCost - prefs.budget)}.`,
     });
   }
 

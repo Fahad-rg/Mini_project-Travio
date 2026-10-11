@@ -14,9 +14,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces } from '@/lib/hooks';
-import { calculateTrip, getCurrencySymbol } from '@/lib/tripCalc';
+import { calculateTrip } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 import { Place, Trip } from '@/types';
 
@@ -158,7 +159,7 @@ export default function SavedTripsScreen() {
                   <View style={styles.metricItem}>
                     <Text style={styles.metricLabel}>Total Cost</Text>
                     <Text style={styles.metricValuePrimary}>
-                      {getCurrencySymbol(item.preferences.currency)}{summary.totalCost}
+                      {formatINR(summary.totalCost)}
                     </Text>
                   </View>
                 </View>

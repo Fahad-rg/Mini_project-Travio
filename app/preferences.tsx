@@ -31,11 +31,28 @@ import {
 } from '@/constants/theme';
 import { MYSURU_CITY, placesRepository } from '@/lib/data/placesRepository';
 import { triggerHaptic } from '@/lib/haptics';
-import { getCurrencySymbol, timeStringToMinutes } from '@/lib/tripCalc';
+import { formatINR } from '@/lib/format';
+import { timeStringToMinutes } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 import { Category, City, DestinationOption, TravelMode } from '@/types';
 
 const QUICK_BUDGETS = [500, 1000, 1500, 3000];
+
+export const POPULAR_INDIA_STARTERS: {
+  name: string;
+  state: string;
+  slug: string;
+  isVerified?: boolean;
+}[] = [
+  { name: 'Mysuru', state: 'Karnataka', slug: 'mysuru-karnataka', isVerified: true },
+  { name: 'Goa', state: 'Goa', slug: 'goa-goa' },
+  { name: 'Jaipur', state: 'Rajasthan', slug: 'jaipur-rajasthan' },
+  { name: 'Manali', state: 'Himachal Pradesh', slug: 'manali-himachal-pradesh' },
+  { name: 'Hampi', state: 'Karnataka', slug: 'hampi-karnataka' },
+  { name: 'Kochi', state: 'Kerala', slug: 'kochi-kerala' },
+  { name: 'Varanasi', state: 'Uttar Pradesh', slug: 'varanasi-uttar-pradesh' },
+  { name: 'Udaipur', state: 'Rajasthan', slug: 'udaipur-rajasthan' },
+];
 
 const CATEGORIES: { id: Category; label: string; icon: string }[] = [
   { id: 'historical', label: 'Historical', icon: '🏛️' },
@@ -122,10 +139,6 @@ export default function PreferencesScreen() {
     food?: string;
     startDate?: string;
   }>({});
-
-  // Currency (All Travio destinations are in India, prices in INR)
-  const currency = 'INR';
-  const currencySymbol = '₹';
 
   // Load Recent & Popular Destinations
   useEffect(() => {
@@ -284,7 +297,7 @@ export default function PreferencesScreen() {
 
       if (result.status === 'generating') {
         setResolutionStatus('generating');
-        const cityName = `${option.name} (${option.state})`;
+        const cityName = `${option.name}, ${option.state}`;
         setGenerationMessage(
           `Building ${cityName} for the first time, this takes about 20 seconds`
         );
@@ -310,6 +323,34 @@ export default function PreferencesScreen() {
       const msg = err instanceof Error ? err.message : String(err);
       setErrorMessage(msg || 'An error occurred while connecting to the server.');
     }
+  };
+
+  const handleSelectStarterChip = async (item: (typeof POPULAR_INDIA_STARTERS)[0]) => {
+    triggerHaptic('selection');
+    // If Mysuru, instant offline bundled fallback
+    if (item.name === 'Mysuru') {
+      await applyResolvedCity(MYSURU_CITY);
+      return;
+    }
+
+    // Check if city is cached already in repository
+    const cached =
+      (await placesRepository.getCityBySlug(item.slug)) ??
+      (await placesRepository.getCityBySlug(item.name.toLowerCase()));
+
+    if (cached && cached.status === 'ready') {
+      await applyResolvedCity(cached);
+      return;
+    }
+
+    // Unseen: trigger resolution with state
+    setSearchQuery(`${item.name}, ${item.state}`);
+    await handleSelectAmbiguousOption({
+      name: item.name,
+      state: item.state,
+      lat: 0,
+      lng: 0,
+    });
   };
 
   const applyResolvedCity = async (cityToApply: City) => {
@@ -413,7 +454,6 @@ export default function PreferencesScreen() {
     setPreferences({
       city: selectedCity.name,
       cityId: selectedCity.id,
-      currency: 'INR',
       startDate: startDate.trim() || undefined,
       budget: budgetNum,
       days,
@@ -443,7 +483,7 @@ export default function PreferencesScreen() {
     const newErrors: typeof errors = {};
 
     if (isNaN(budgetNum) || budgetNum <= 0) {
-      newErrors.budget = `Please enter a valid trip budget greater than ${currencySymbol}0.`;
+      newErrors.budget = 'Please enter a valid trip budget greater than ₹0.';
     }
 
     if (interests.length === 0) {
@@ -451,7 +491,7 @@ export default function PreferencesScreen() {
     }
 
     if (isNaN(foodNum) || foodNum < 0) {
-      newErrors.food = `Food allowance must be ${currencySymbol}0 or more per day.`;
+      newErrors.food = 'Food allowance must be ₹0 or more per day.';
     }
 
     const startMins = timeStringToMinutes(dayStart);
@@ -648,7 +688,7 @@ export default function PreferencesScreen() {
                       { color: colors.textPrimary, fontFamily: FontFamily.bold },
                     ]}
                   >
-                    {selectedCity.name}
+                    {[selectedCity.name, selectedCity.region].filter(Boolean).join(', ')}
                   </Text>
                   {selectedCity.source === 'ai' ? (
                     <Badge
@@ -671,20 +711,40 @@ export default function PreferencesScreen() {
                 >
                   {[selectedCity.region, 'India'].filter(Boolean).join(', ')}
                 </Text>
+
+                {/* Best Time To Visit Banner */}
                 {selectedCity.bestTimeToVisit ? (
-                  <View style={styles.cityDetailRow}>
-                    <Ionicons name="calendar-outline" size={13} color={colors.primary} />
-                    <Text
-                      style={[
-                        Typography.tiny,
-                        { color: colors.textSecondary, flex: 1, marginLeft: 4 },
-                      ]}
-                      numberOfLines={2}
-                    >
-                      Best time: {selectedCity.bestTimeToVisit}
-                    </Text>
+                  <View
+                    style={[
+                      styles.bestTimeBox,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <Ionicons name="calendar-outline" size={15} color={colors.primary} />
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          Typography.tiny,
+                          { color: colors.primaryDark, fontFamily: FontFamily.bold },
+                        ]}
+                      >
+                        BEST TIME TO VISIT
+                      </Text>
+                      <Text
+                        style={[
+                          Typography.caption,
+                          { color: colors.textPrimary, fontFamily: FontFamily.medium, marginTop: 1 },
+                        ]}
+                      >
+                        {selectedCity.bestTimeToVisit}
+                      </Text>
+                    </View>
                   </View>
                 ) : null}
+
                 {selectedCity.typicalDailyBudgetHint ? (
                   <View style={styles.cityDetailRow}>
                     <Ionicons name="bulb-outline" size={13} color={colors.accent} />
@@ -694,10 +754,54 @@ export default function PreferencesScreen() {
                         { color: colors.textSecondary, flex: 1, marginLeft: 4 },
                       ]}
                     >
-                      Daily budget hint: ₹{selectedCity.typicalDailyBudgetHint}
+                      Daily budget hint: {formatINR(selectedCity.typicalDailyBudgetHint)}
                     </Text>
                   </View>
                 ) : null}
+              </View>
+            </View>
+
+            {/* Popular in India Starter Chips */}
+            <View style={styles.chipsSection}>
+              <Text
+                style={[
+                  styles.fieldLabel,
+                  { color: colors.textSecondary, marginBottom: Spacing.xs },
+                ]}
+              >
+                POPULAR IN INDIA
+              </Text>
+              <View style={styles.chipsContainer}>
+                {POPULAR_INDIA_STARTERS.map((item) => {
+                  const isSelected =
+                    selectedCity.name.toLowerCase() === item.name.toLowerCase() ||
+                    selectedCity.slug === item.slug;
+                  const label = `${item.name}, ${item.state}`;
+                  return (
+                    <Chip
+                      key={`pop-india-${item.slug}`}
+                      label={label}
+                      selected={isSelected}
+                      onPress={() => handleSelectStarterChip(item)}
+                      size="sm"
+                      icon={
+                        item.isVerified ? (
+                          <Ionicons
+                            name="checkmark-circle"
+                            size={12}
+                            color={isSelected ? '#FFFFFF' : '#059669'}
+                          />
+                        ) : (
+                          <Ionicons
+                            name="location-outline"
+                            size={12}
+                            color={isSelected ? '#FFFFFF' : colors.primary}
+                          />
+                        )
+                      }
+                    />
+                  );
+                })}
               </View>
             </View>
 
@@ -715,10 +819,11 @@ export default function PreferencesScreen() {
                 <View style={styles.chipsContainer}>
                   {recentCities.map((rc) => {
                     const isSelected = selectedCity.id === rc.id;
+                    const label = rc.region ? `${rc.name}, ${rc.region}` : rc.name;
                     return (
                       <Chip
                         key={`recent-${rc.id}`}
-                        label={rc.name}
+                        label={label}
                         selected={isSelected}
                         onPress={() => applyResolvedCity(rc)}
                         size="sm"
@@ -735,39 +840,6 @@ export default function PreferencesScreen() {
                 </View>
               </View>
             ) : null}
-
-            {/* Popular Destinations */}
-            <View style={styles.chipsSection}>
-              <Text
-                style={[
-                  styles.fieldLabel,
-                  { color: colors.textSecondary, marginBottom: Spacing.xs },
-                ]}
-              >
-                POPULAR DESTINATIONS
-              </Text>
-              <View style={styles.chipsContainer}>
-                {popularCities.map((pc) => {
-                  const isSelected = selectedCity.id === pc.id;
-                  return (
-                    <Chip
-                      key={`pop-${pc.id}`}
-                      label={pc.name}
-                      selected={isSelected}
-                      onPress={() => applyResolvedCity(pc)}
-                      size="sm"
-                      icon={
-                        <Ionicons
-                          name="location"
-                          size={12}
-                          color={isSelected ? '#FFFFFF' : colors.primary}
-                        />
-                      }
-                    />
-                  );
-                })}
-              </View>
-            </View>
           </Card>
 
           {/* 2. Budget & Duration */}
@@ -790,7 +862,7 @@ export default function PreferencesScreen() {
                 return (
                   <Chip
                     key={amount}
-                    label={`${currencySymbol}${amount}`}
+                    label={formatINR(amount)}
                     selected={isSelected}
                     onPress={() => {
                       setBudgetStr(String(amount));
@@ -805,7 +877,7 @@ export default function PreferencesScreen() {
             {/* Custom Budget Input */}
             <View style={styles.inputGroup}>
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                TOTAL BUDGET ({currency})
+                TOTAL BUDGET (INR)
               </Text>
               <View
                 style={[
@@ -817,7 +889,7 @@ export default function PreferencesScreen() {
                 ]}
               >
                 <Text style={[styles.currencyPrefix, { color: colors.primary }]}>
-                  {currencySymbol}
+                  ₹
                 </Text>
                 <TextInput
                   style={[styles.textInput, { color: colors.textPrimary }]}
@@ -829,7 +901,7 @@ export default function PreferencesScreen() {
                   keyboardType="numeric"
                   placeholder="e.g. 3000"
                   placeholderTextColor={colors.textMuted}
-                  accessibilityLabel={`Trip Budget in ${currency}`}
+                  accessibilityLabel="Trip Budget in INR"
                 />
               </View>
               {errors.budget ? (
@@ -999,7 +1071,7 @@ export default function PreferencesScreen() {
             {/* Food Allowance */}
             <View style={styles.inputGroup}>
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                FOOD ALLOWANCE ({currencySymbol} / DAY)
+                FOOD ALLOWANCE (₹ / DAY)
               </Text>
               <View
                 style={[
@@ -1011,7 +1083,7 @@ export default function PreferencesScreen() {
                 ]}
               >
                 <Text style={[styles.currencyPrefix, { color: colors.primary }]}>
-                  {currencySymbol}
+                  ₹
                 </Text>
                 <TextInput
                   style={[styles.textInput, { color: colors.textPrimary }]}
@@ -1023,7 +1095,7 @@ export default function PreferencesScreen() {
                   keyboardType="numeric"
                   placeholder="300"
                   placeholderTextColor={colors.textMuted}
-                  accessibilityLabel={`Food allowance per day in ${currency}`}
+                  accessibilityLabel="Food allowance per day in INR"
                 />
               </View>
               {errors.food ? (
@@ -1252,9 +1324,124 @@ export default function PreferencesScreen() {
         </View>
       </View>
 
-      {/* Generation & Resolution Progress / Error Modal */}
+      {/* Bottom Sheet for Ambiguous Destination Options */}
       <Modal
-        visible={isResolving}
+        visible={isResolving && resolutionStatus === 'ambiguous'}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          setIsResolving(false);
+          setResolutionStatus('idle');
+        }}
+      >
+        <View style={styles.bottomSheetBackdrop}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              setIsResolving(false);
+              setResolutionStatus('idle');
+            }}
+            activeOpacity={1}
+            accessibilityRole="button"
+            accessibilityLabel="Close selection sheet"
+          />
+          <View
+            style={[
+              styles.bottomSheetCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+              Shadows.lg,
+            ]}
+          >
+            <View style={[styles.bottomSheetDragHandle, { backgroundColor: colors.border }]} />
+
+            <View style={styles.bottomSheetHeaderRow}>
+              <View
+                style={[
+                  styles.bottomSheetIconCircle,
+                  { backgroundColor: colors.primarysoft },
+                ]}
+              >
+                <Ionicons name="map" size={20} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={[
+                    Typography.title3,
+                    { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                  ]}
+                >
+                  Select Destination
+                </Text>
+                <Text
+                  style={[
+                    Typography.caption,
+                    { color: colors.textSecondary, marginTop: 2 },
+                  ]}
+                >
+                  Multiple places match &quot;{searchQuery.trim()}&quot;. Please pick your destination:
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.bottomSheetList}>
+              {ambiguousOptions.map((opt, idx) => (
+                <TouchableOpacity
+                  key={`ambig-${idx}-${opt.name}-${opt.state}`}
+                  style={[
+                    styles.bottomSheetItem,
+                    {
+                      backgroundColor: colors.surfaceAlt,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  onPress={() => handleSelectAmbiguousOption(opt)}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${opt.name}, ${opt.state}`}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={[
+                        Typography.body,
+                        { fontFamily: FontFamily.bold, color: colors.textPrimary },
+                      ]}
+                    >
+                      {opt.name}, {opt.state}
+                    </Text>
+                    <Text
+                      style={[
+                        Typography.caption,
+                        { color: colors.textSecondary, marginTop: 2 },
+                      ]}
+                    >
+                      India
+                    </Text>
+                  </View>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color={colors.primary}
+                  />
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Button
+              label="Cancel"
+              variant="outline"
+              onPress={() => {
+                setIsResolving(false);
+                setResolutionStatus('idle');
+              }}
+              style={{ width: '100%', marginTop: Spacing.sm }}
+            />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Generation & Resolution Progress / Error Modal (Centered) */}
+      <Modal
+        visible={isResolving && resolutionStatus !== 'ambiguous'}
         transparent
         animationType="fade"
         onRequestClose={() => {
@@ -1329,85 +1516,6 @@ export default function PreferencesScreen() {
                     {pollElapsedSec}s elapsed (max 90s)
                   </Text>
                 </View>
-              </>
-            ) : resolutionStatus === 'ambiguous' ? (
-              <>
-                <View
-                  style={[
-                    styles.modalIconCircle,
-                    { backgroundColor: colors.primarysoft },
-                  ]}
-                >
-                  <Ionicons name="map-outline" size={32} color={colors.primary} />
-                </View>
-                <Text
-                  style={[
-                    Typography.title3,
-                    styles.modalTitle,
-                    { color: colors.textPrimary },
-                  ]}
-                >
-                  Select State
-                </Text>
-                <Text
-                  style={[
-                    Typography.body,
-                    styles.modalSub,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  Multiple places in India match &quot;{searchQuery.trim()}&quot;. Please pick your destination state:
-                </Text>
-
-                <View style={styles.ambiguousList}>
-                  {ambiguousOptions.map((opt, idx) => (
-                    <TouchableOpacity
-                      key={`ambig-${idx}-${opt.state}`}
-                      style={[
-                        styles.ambiguousItem,
-                        {
-                          backgroundColor: colors.surfaceAlt,
-                          borderColor: colors.border,
-                        },
-                      ]}
-                      onPress={() => handleSelectAmbiguousOption(opt)}
-                      activeOpacity={0.7}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${opt.name}, ${opt.state}`}
-                    >
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={[
-                            Typography.body,
-                            { fontFamily: FontFamily.bold, color: colors.textPrimary },
-                          ]}
-                        >
-                          {opt.name}
-                        </Text>
-                        <Text
-                          style={[
-                            Typography.caption,
-                            { color: colors.textSecondary, marginTop: 2 },
-                          ]}
-                        >
-                          {opt.state}, India
-                        </Text>
-                      </View>
-                      <Ionicons
-                        name="chevron-forward"
-                        size={18}
-                        color={colors.primary}
-                      />
-                    </TouchableOpacity>
-                  ))}
-                </View>
-
-                <Button
-                  label="Cancel"
-                  variant="outline"
-                  onPress={() => setIsResolving(false)}
-                  style={{ width: '100%', marginTop: Spacing.xs }}
-                />
               </>
             ) : (
               <>
@@ -1905,12 +2013,55 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 4,
   },
-  ambiguousList: {
+  bestTimeBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    padding: Spacing.sm,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    marginTop: 6,
+  },
+  bottomSheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    justifyContent: 'flex-end',
+  },
+  bottomSheetCard: {
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
+    paddingBottom: Platform.OS === 'ios' ? Spacing.xl : Spacing.lg,
+    borderTopWidth: 1,
+    gap: Spacing.sm,
+  },
+  bottomSheetDragHandle: {
+    width: 38,
+    height: 4,
+    borderRadius: Radius.full,
+    alignSelf: 'center',
+    marginBottom: Spacing.xs,
+  },
+  bottomSheetHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    marginBottom: Spacing.xs,
+  },
+  bottomSheetIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.full,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  bottomSheetList: {
     width: '100%',
     gap: Spacing.xs,
     marginVertical: Spacing.xs,
   },
-  ambiguousItem: {
+  bottomSheetItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

@@ -24,9 +24,10 @@ import {
   Typography,
   useThemeColors,
 } from '@/constants/theme';
+import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
-import { formatDurationMins, getBudgetStatus, getCurrencySymbol } from '@/lib/tripCalc';
+import { formatDurationMins, getBudgetStatus } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 import { Place } from '@/types';
 
@@ -44,7 +45,6 @@ export default function SummaryScreen() {
     () => new Map<string, Place>(currentPlaces.map((p) => [p.id, p])),
     [currentPlaces]
   );
-  const currencySymbol = getCurrencySymbol(preferences.currency);
 
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [showNewTripConfirm, setShowNewTripConfirm] = useState(false);
@@ -97,7 +97,7 @@ export default function SummaryScreen() {
     triggerHaptic('light');
 
     let message = `🏛️ ${preferences.days}-Day ${preferences.city} Trip Itinerary\n`;
-    message += `💰 Budget: ${currencySymbol}${preferences.budget} | Total Cost: ${currencySymbol}${summary.totalCost} | Remaining: ${currencySymbol}${summary.remainingBudget}\n`;
+    message += `💰 Budget: ${formatINR(preferences.budget)} | Total Cost: ${formatINR(summary.totalCost)} | Remaining: ${formatINR(summary.remainingBudget)}\n`;
     message += `📍 Stops: ${summary.placeCount} places | Distance: ${summary.totalKm} km | Time: ${formatDurationMins(summary.totalMins)}\n\n`;
 
     summary.perDay.forEach((dayPlan) => {
@@ -108,7 +108,7 @@ export default function SummaryScreen() {
         dayPlan.stops.forEach((s, idx) => {
           const place = placesMap.get(s.placeId);
           const name = place ? place.name : s.placeId;
-          const fee = place ? (place.entryFee === 0 ? 'Free' : `${currencySymbol}${place.entryFee}`) : '';
+          const fee = place ? (place.entryFee === 0 ? 'Free' : formatINR(place.entryFee)) : '';
           message += `  ${idx + 1}. ${s.arrival} - ${s.departure}: ${name} (${fee})\n`;
         });
       }
@@ -209,7 +209,7 @@ export default function SummaryScreen() {
                 <Ionicons name="wallet-outline" size={16} color="#FFFFFF" />
                 <Text style={styles.heroMetricLabel}>Estimated Cost</Text>
               </View>
-              <Text style={styles.heroMetricVal}>{currencySymbol}{summary.totalCost.toLocaleString()}</Text>
+              <Text style={styles.heroMetricVal}>{formatINR(summary.totalCost)}</Text>
             </View>
 
             <View style={styles.heroMetricBox}>
@@ -223,7 +223,7 @@ export default function SummaryScreen() {
                   budgetStatus === 'red' && { color: '#FCA5A5' },
                 ]}
               >
-                {currencySymbol}{summary.remainingBudget.toLocaleString()}
+                {formatINR(summary.remainingBudget)}
               </Text>
             </View>
 
@@ -306,7 +306,7 @@ export default function SummaryScreen() {
                 Entry Tickets
               </Text>
               <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
-                {currencySymbol}{summary.entryCost.toLocaleString()} ({entryPercent}%)
+                {formatINR(summary.entryCost)} ({entryPercent}%)
               </Text>
             </View>
 
@@ -318,7 +318,7 @@ export default function SummaryScreen() {
                 Travel Fare
               </Text>
               <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
-                {currencySymbol}{summary.travelCost.toLocaleString()} ({travelPercent}%)
+                {formatINR(summary.travelCost)} ({travelPercent}%)
               </Text>
             </View>
 
@@ -330,7 +330,7 @@ export default function SummaryScreen() {
                 Food Allowance
               </Text>
               <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
-                {currencySymbol}{summary.foodCost.toLocaleString()} ({foodPercent}%)
+                {formatINR(summary.foodCost)} ({foodPercent}%)
               </Text>
             </View>
           </View>
@@ -411,7 +411,7 @@ export default function SummaryScreen() {
                               {schedStop.arrival} – {schedStop.departure}
                             </Text>
                             <Badge
-                              label={place?.entryFee === 0 ? 'Free' : `${currencySymbol}${place?.entryFee ?? 0}`}
+                              label={place?.entryFee === 0 ? 'Free' : formatINR(place?.entryFee ?? 0)}
                               variant={place?.entryFee === 0 ? 'success' : 'neutral'}
                               size="sm"
                             />

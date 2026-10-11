@@ -85,7 +85,6 @@ export interface Preferences {
   dayStart: string; // "HH:mm"
   dayEnd: string; // "HH:mm"
   foodPerDay: number;
-  currency?: string; // e.g. "INR", "USD", etc.
 }
 
 export interface Stop {

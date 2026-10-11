@@ -29,7 +29,7 @@ import {
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces } from '@/lib/hooks';
 import { fetchTripDayRoutes } from '@/lib/routing';
-import { calculateTrip, formatDurationMins, getCurrencySymbol } from '@/lib/tripCalc';
+import { calculateTrip, formatDurationMins } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
 import { LegOverride, Place, RouteOverrides, Stop } from '@/types';
 
@@ -43,7 +43,6 @@ export default function MapScreen() {
   const preferences = useTripStore((state) => state.preferences);
   const useRoadRoutes = useTripStore((state) => state.useRoadRoutes);
   const setRouteOverrides = useTripStore((state) => state.setRouteOverrides);
-  const currencySymbol = getCurrencySymbol(preferences.currency);
 
   // Selected day: null = All Days, 1..N = specific day
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
@@ -180,7 +179,7 @@ export default function MapScreen() {
         routeGeometry={routeGeometry}
         isApproximateRoute={isApproximateRoute}
         activeStopId={activeStopId}
-        currencySymbol={currencySymbol}
+        currencySymbol="₹"
         onSelectStop={handleMarkerTap}
         style={StyleSheet.absoluteFill}
       />

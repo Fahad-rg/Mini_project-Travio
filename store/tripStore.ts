@@ -9,7 +9,6 @@ import { City, Place, Preferences, RouteOverrides, Stop, Trip } from '@/types';
 export const initialPreferences: Preferences = {
   city: 'Mysuru',
   cityId: 'mysuru-karnataka-in',
-  currency: 'INR',
   budget: 3000,
   days: 1,
   interests: ['historical', 'nature', 'religious'],

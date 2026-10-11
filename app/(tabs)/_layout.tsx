@@ -9,7 +9,24 @@ import { useTripStore } from '@/store/tripStore';
 export default function TabLayout() {
   const router = useRouter();
   const colors = useThemeColors();
-  const currentCity = useTripStore((state) => state.preferences.city);
+  const currentCityStore = useTripStore((state) => state.currentCity);
+  const cityPref = useTripStore((state) => state.preferences.city);
+
+  const headerCityLabel = React.useMemo(() => {
+    if (currentCityStore?.name && currentCityStore?.region) {
+      return `${currentCityStore.name}, ${currentCityStore.region}`;
+    }
+    if (currentCityStore?.name) {
+      return currentCityStore.name;
+    }
+    if (cityPref) {
+      if (cityPref.toLowerCase().includes('mysuru') || cityPref.toLowerCase().includes('mysore')) {
+        return 'Mysuru, Karnataka';
+      }
+      return cityPref;
+    }
+    return 'Mysuru, Karnataka';
+  }, [currentCityStore, cityPref]);
 
   const renderHeaderRightBtns = () => (
     <View style={styles.headerBtnGroup}>
@@ -35,7 +52,7 @@ export default function TabLayout() {
           ]}
           numberOfLines={1}
         >
-          {currentCity || 'Mysuru'}
+          {headerCityLabel}
         </Text>
       </TouchableOpacity>
 
@@ -181,7 +198,7 @@ const styles = StyleSheet.create({
   },
   cityHeaderBtnText: {
     fontWeight: '700',
-    maxWidth: 90,
+    maxWidth: 150,
   },
   headerBtn: {
     width: 36,

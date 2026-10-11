@@ -283,16 +283,12 @@ describe('Trip Calculator Engine (lib/tripCalc.ts)', () => {
     expect(noClosedWarn).toBeUndefined();
   });
 
-  test('currency helpers format symbols and amounts correctly', () => {
+  test('currency helpers format INR symbols and Indian digit grouping correctly', () => {
     expect(getCurrencySymbol('INR')).toBe('₹');
-    expect(getCurrencySymbol('USD')).toBe('$');
-    expect(getCurrencySymbol('EUR')).toBe('€');
-    expect(getCurrencySymbol('GBP')).toBe('£');
-    expect(getCurrencySymbol('JPY')).toBe('¥');
-    expect(getCurrencySymbol(undefined)).toBe('₹');
-
-    expect(formatCurrency(1500, 'INR')).toBe('₹1,500');
-    expect(formatCurrency(250.7, 'USD')).toBe('$251');
-    expect(formatCurrency(45, 'EUR')).toBe('€45');
+    expect(getCurrencySymbol()).toBe('₹');
+    expect(formatCurrency(1500)).toBe('₹1,500');
+    expect(formatCurrency(125000)).toBe('₹1,25,000');
+    expect(formatCurrency(250.7)).toBe('₹251');
+    expect(formatCurrency(0)).toBe('₹0');
   });
 });

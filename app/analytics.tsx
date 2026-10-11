@@ -24,7 +24,7 @@ import {
 } from '@/lib/analytics';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
-import { getCurrencySymbol } from '@/lib/tripCalc';
+import { formatINR } from '@/lib/format';
 import { useTripStore } from '@/store/tripStore';
 import { Place } from '@/types';
 
@@ -37,7 +37,6 @@ export default function AnalyticsScreen() {
   const preferences = useTripStore((state) => state.preferences);
   const tripSummary = useTripSummary();
   const allPlaces = useCurrentPlaces();
-  const currencySymbol = getCurrencySymbol(preferences.currency);
 
   const [selectedScatterPoint, setSelectedScatterPoint] =
     useState<PlaceScatterPoint | null>(null);
@@ -54,8 +53,8 @@ export default function AnalyticsScreen() {
 
   // 3. Cost breakdown donut data
   const costDonutData = useMemo(() => {
-    return getCostBreakdownDonut(tripSummary, preferences.currency);
-  }, [tripSummary, preferences.currency]);
+    return getCostBreakdownDonut(tripSummary);
+  }, [tripSummary]);
 
   // 4. Visit time per place data
   const visitTimeBars = useMemo(() => {
@@ -102,7 +101,7 @@ export default function AnalyticsScreen() {
             </View>
             <Text style={styles.insightLabel}>Cheapest Category</Text>
             <Text style={styles.insightValue}>{insights.cheapestCategory.category}</Text>
-            <Text style={styles.insightSub}>Avg {currencySymbol}{insights.cheapestCategory.avgFee} fee</Text>
+            <Text style={styles.insightSub}>Avg {formatINR(insights.cheapestCategory.avgFee)} fee</Text>
           </View>
 
           {/* 2. Most Popular Free Place */}
@@ -124,12 +123,12 @@ export default function AnalyticsScreen() {
             <View style={[styles.insightIcon, { backgroundColor: '#EDE9FE' }]}>
               <Ionicons name="ribbon" size={20} color="#7C3AED" />
             </View>
-            <Text style={styles.insightLabel}>Best Rating / {currencySymbol}</Text>
+            <Text style={styles.insightLabel}>Best Rating / ₹</Text>
             <Text style={styles.insightValue} numberOfLines={1}>
               {insights.bestValuePlace?.name ?? 'N/A'}
             </Text>
             <Text style={styles.insightSub}>
-              ★ {insights.bestValuePlace?.rating} • {currencySymbol}{insights.bestValuePlace?.entryFee}
+              ★ {insights.bestValuePlace?.rating} • {formatINR(insights.bestValuePlace?.entryFee ?? 0)}
             </Text>
           </View>
 
@@ -185,7 +184,7 @@ export default function AnalyticsScreen() {
             <Text style={styles.chartTitle}>Trip Cost Breakdown</Text>
           </View>
           <Text style={styles.chartSub}>
-            Estimated {currencySymbol}{tripSummary.totalCost} total expense for your {preferences.days}-day tour
+            Estimated {formatINR(tripSummary.totalCost)} total expense for your {preferences.days}-day tour
           </Text>
 
           {tripSummary.totalCost === 0 ? (
@@ -207,7 +206,7 @@ export default function AnalyticsScreen() {
                   centerLabelComponent={() => (
                     <View style={styles.donutCenter}>
                       <Text style={styles.donutCenterLabel}>Total</Text>
-                      <Text style={styles.donutCenterValue}>{currencySymbol}{tripSummary.totalCost}</Text>
+                      <Text style={styles.donutCenterValue}>{formatINR(tripSummary.totalCost)}</Text>
                     </View>
                   )}
                 />
@@ -221,7 +220,7 @@ export default function AnalyticsScreen() {
                     <View style={styles.legendTextGroup}>
                       <Text style={styles.legendLabel}>{slice.label}</Text>
                       <Text style={styles.legendAmount}>
-                        {currencySymbol}{slice.value} ({slice.percentage}%)
+                        {formatINR(slice.value)} ({slice.percentage}%)
                       </Text>
                     </View>
                   </View>
@@ -349,9 +348,9 @@ export default function AnalyticsScreen() {
 
           {/* X Axis Legend */}
           <View style={styles.scatterXAxis}>
-            <Text style={styles.scatterAxisLabel}>{currencySymbol}0 (Free)</Text>
-            <Text style={styles.scatterAxisLabel}>{currencySymbol}{Math.round(maxFee / 2)}</Text>
-            <Text style={styles.scatterAxisLabel}>{currencySymbol}{maxFee}</Text>
+            <Text style={styles.scatterAxisLabel}>₹0 (Free)</Text>
+            <Text style={styles.scatterAxisLabel}>{formatINR(Math.round(maxFee / 2))}</Text>
+            <Text style={styles.scatterAxisLabel}>{formatINR(maxFee)}</Text>
           </View>
 
           {/* Selected Bubble Callout Banner */}
@@ -371,7 +370,7 @@ export default function AnalyticsScreen() {
                 </View>
               </View>
               <Text style={styles.calloutMeta}>
-                Entry Fee: {selectedScatterPoint.entryFee > 0 ? `${currencySymbol}${selectedScatterPoint.entryFee}` : 'Free'} •{' '}
+                Entry Fee: {selectedScatterPoint.entryFee > 0 ? formatINR(selectedScatterPoint.entryFee) : 'Free'} •{' '}
                 Popularity: {selectedScatterPoint.popularity}/5 • Rating: ★ {selectedScatterPoint.rating}
               </Text>
             </View>

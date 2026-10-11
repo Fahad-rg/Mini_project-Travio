@@ -25,11 +25,11 @@ import { WarningBanner } from '@/components/WarningBanner';
 import { WeatherChip } from '@/components/WeatherChip';
 import { Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
 import { roadKm, travelMins } from '@/lib/distance';
+import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
 import { nearestNeighbourOrder } from '@/lib/optimize';
 import { generateSuggestions } from '@/lib/suggestions';
-import { getCurrencySymbol } from '@/lib/tripCalc';
 import { fetchCityWeather } from '@/lib/weather';
 import { useTripStore } from '@/store/tripStore';
 import {
@@ -52,7 +52,6 @@ export default function ItineraryScreen() {
 
   const stops = useTripStore((state) => state.stops);
   const preferences = useTripStore((state) => state.preferences);
-  const currencySymbol = getCurrencySymbol(preferences.currency);
   const addStop = useTripStore((state) => state.addStop);
   const reorderStops = useTripStore((state) => state.reorderStops);
   const removeStop = useTripStore((state) => state.removeStop);
@@ -277,7 +276,7 @@ export default function ItineraryScreen() {
                   setActiveDay(d);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`View Day ${d}, ${dayStopCount} stops, ${currencySymbol}${daySummaryItem?.cost ?? 0}`}
+                accessibilityLabel={`View Day ${d}, ${dayStopCount} stops, ${formatINR(daySummaryItem?.cost ?? 0)}`}
               >
                 <View style={styles.dayTabContent}>
                   <View style={styles.dayTabMainRow}>
@@ -321,7 +320,7 @@ export default function ItineraryScreen() {
                         },
                       ]}
                     >
-                      {currencySymbol}{daySummaryItem?.cost ?? 0} • {dayHours}h
+                      {formatINR(daySummaryItem?.cost ?? 0)} • {dayHours}h
                     </Text>
                   )}
                 </View>
