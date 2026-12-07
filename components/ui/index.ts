@@ -7,3 +7,4 @@ export * from './SectionHeader';
 export * from './EmptyState';
 export * from './Skeleton';
 export * from './ProgressBar';
+export * from './ResponsiveContainer';

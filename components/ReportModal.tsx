@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -65,7 +64,7 @@ export function ReportModal({ visible, place, onClose }: ReportModalProps) {
   const handleSubmit = async () => {
     if (!place) return;
     if (!note.trim()) {
-      setError('Please provide a short explanation of what is inaccurate.');
+      setError('Please describe what needs correction.');
       return;
     }
 
@@ -109,7 +108,6 @@ export function ReportModal({ visible, place, onClose }: ReportModalProps) {
             Shadows.lg,
           ]}
         >
-          {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
               <Ionicons name="flag-outline" size={20} color={colors.warning} />
@@ -119,16 +117,16 @@ export function ReportModal({ visible, place, onClose }: ReportModalProps) {
                   { color: colors.textPrimary, fontFamily: FontFamily.bold, marginLeft: 8 },
                 ]}
               >
-                Report Wrong Info
+                Report Info
               </Text>
             </View>
             <TouchableOpacity
               onPress={handleClose}
-              style={styles.closeBtn}
+              style={[styles.closeBtn, { backgroundColor: colors.surfaceAlt }]}
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <Ionicons name="close" size={22} color={colors.textSecondary} />
+              <Ionicons name="close" size={18} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -138,7 +136,7 @@ export function ReportModal({ visible, place, onClose }: ReportModalProps) {
               { color: colors.textSecondary, marginBottom: Spacing.md },
             ]}
           >
-            Help verify {place.name}. Your report will be saved to help fellow tourists.
+            Help keep details accurate for {place.name}.
           </Text>
 
           {submitted ? (
@@ -169,51 +167,48 @@ export function ReportModal({ visible, place, onClose }: ReportModalProps) {
               >
                 Your report for {place.name} has been submitted for review.
               </Text>
-              <Button label="Done" onPress={handleClose} variant="primary" />
+              <Button label="Done" onPress={handleClose} variant="primary" style={{ width: '100%' }} />
             </View>
           ) : (
             <>
-              {/* Field Chips */}
               <Text
                 style={[
-                  Typography.caption,
+                  Typography.tiny,
                   {
                     color: colors.textSecondary,
                     fontFamily: FontFamily.bold,
                     marginBottom: Spacing.xs,
+                    letterSpacing: 0.5,
                   },
                 ]}
               >
                 WHAT IS INACCURATE?
               </Text>
               <View style={styles.chipRow}>
-                {REPORT_FIELDS.map((f) => {
-                  const isSelected = selectedField === f;
-                  return (
-                    <Chip
-                      key={f}
-                      label={f}
-                      selected={isSelected}
-                      onPress={() => setSelectedField(f)}
-                      size="sm"
-                    />
-                  );
-                })}
+                {REPORT_FIELDS.map((f) => (
+                  <Chip
+                    key={f}
+                    label={f}
+                    selected={selectedField === f}
+                    onPress={() => setSelectedField(f)}
+                    size="sm"
+                  />
+                ))}
               </View>
 
-              {/* Note Input */}
               <Text
                 style={[
-                  Typography.caption,
+                  Typography.tiny,
                   {
                     color: colors.textSecondary,
                     fontFamily: FontFamily.bold,
                     marginTop: Spacing.md,
                     marginBottom: Spacing.xs,
+                    letterSpacing: 0.5,
                   },
                 ]}
               >
-                DETAILS / CORRECTION
+                CORRECTION DETAILS
               </Text>
               <TextInput
                 style={[
@@ -237,26 +232,20 @@ export function ReportModal({ visible, place, onClose }: ReportModalProps) {
               />
 
               {error ? (
-                <Text
-                  style={[
-                    Typography.caption,
-                    { color: colors.danger, marginTop: Spacing.xs },
-                  ]}
-                >
+                <Text style={[Typography.caption, { color: colors.danger, marginTop: Spacing.xs }]}>
                   {error}
                 </Text>
               ) : null}
 
-              {/* Action Buttons */}
               <View style={styles.actionRow}>
                 <Button
                   label="Cancel"
                   onPress={handleClose}
-                  variant="ghost"
+                  variant="outline"
                   style={{ flex: 1, marginRight: Spacing.sm }}
                 />
                 <Button
-                  label={submitting ? 'Submitting...' : 'Submit Report'}
+                  label={submitting ? 'Submitting...' : 'Submit'}
                   onPress={handleSubmit}
                   variant="primary"
                   disabled={submitting}
@@ -274,17 +263,17 @@ export function ReportModal({ visible, place, onClose }: ReportModalProps) {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    backgroundColor: 'rgba(15, 23, 42, 0.58)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.lg,
   },
   container: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 400,
     borderRadius: Radius.xl,
     borderWidth: 1,
-    padding: Spacing.lg,
+    padding: Spacing.xl,
   },
   header: {
     flexDirection: 'row',
@@ -297,7 +286,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   closeBtn: {
-    padding: Spacing.xs,
+    width: 34,
+    height: 34,
+    borderRadius: Radius.full,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   chipRow: {
     flexDirection: 'row',
@@ -305,10 +298,10 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   textInput: {
-    minHeight: 80,
+    minHeight: 84,
     borderRadius: Radius.md,
     borderWidth: 1,
-    padding: Spacing.sm,
+    padding: Spacing.sm + 2,
     fontFamily: FontFamily.regular,
     fontSize: 14,
   },

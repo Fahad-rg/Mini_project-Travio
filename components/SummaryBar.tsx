@@ -6,6 +6,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import {
   FontFamily,
+  Layout,
   Radius,
   Shadows,
   Spacing,
@@ -27,126 +28,110 @@ export function SummaryBar() {
 
   let statusColor = colors.success;
   let statusBg = colors.successLight;
-  let statusText = 'On Track';
 
   if (budgetStatus === 'amber') {
     statusColor = colors.warning;
     statusBg = colors.warningLight;
-    statusText = 'Tight';
   } else if (budgetStatus === 'red') {
     statusColor = colors.danger;
     statusBg = colors.dangerLight;
-    statusText = 'Over Budget';
   }
 
-  // Budget spent ratio
   const spentRatio = preferences.budget > 0 ? summary.totalCost / preferences.budget : 0;
-
-  const handlePress = () => {
-    router.push('/(tabs)/summary');
-  };
+  const isOver = summary.remainingBudget < 0;
 
   return (
-    <TouchableOpacity
-      style={[
-        styles.floatingContainer,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-        },
-        Shadows.lg,
-      ]}
-      onPress={handlePress}
-      activeOpacity={0.88}
-      accessibilityRole="button"
-      accessibilityLabel={`Trip Summary: ${summary.placeCount} places, Total cost ${formatINR(summary.totalCost)}, Remaining budget ${formatINR(summary.remainingBudget)}. Tap to view summary.`}
-    >
-      {/* Top Stats Line */}
-      <View style={styles.topRow}>
-        <View style={styles.statsGroup}>
-          <View style={[styles.stopsPill, { backgroundColor: colors.primarysoft }]}>
-            <Ionicons name="location" size={12} color={colors.primary} />
-            <Text style={[styles.stopsCountText, { color: colors.primary, fontFamily: FontFamily.bold }]}>
-              {summary.placeCount} Stops
-            </Text>
-          </View>
-          <Text style={[styles.dotSeparator, { color: colors.textMuted }]}>•</Text>
-          <Text style={[styles.statDetail, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
-            {formatDurationMins(summary.totalMins)}
-          </Text>
-          <Text style={[styles.dotSeparator, { color: colors.textMuted }]}>•</Text>
-          <Text style={[styles.statDetail, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
-            {summary.totalKm} km
-          </Text>
-        </View>
-
-        <View style={[styles.statusBadge, { backgroundColor: statusBg }]}>
-          <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-          <Text style={[styles.statusBadgeText, { color: statusColor, fontFamily: FontFamily.bold }]}>
-            {statusText}
-          </Text>
-        </View>
-      </View>
-
-      {/* Progress Bar of Budget Utilization */}
-      <View style={styles.progressRow}>
+    <View style={styles.outerWrap} pointerEvents="box-none">
+      <TouchableOpacity
+        style={[
+          styles.floatingContainer,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+          },
+          Shadows.lg,
+        ]}
+        onPress={() => router.push('/(tabs)/summary')}
+        activeOpacity={0.9}
+        accessibilityRole="button"
+        accessibilityLabel={`Trip Summary: ${summary.placeCount} places, Total cost ${formatINR(summary.totalCost)}, Remaining budget ${formatINR(summary.remainingBudget)}. Tap to view summary.`}
+      >
         <ProgressBar
           progress={spentRatio}
           color={statusColor}
           trackColor={colors.surfaceAlt}
-          height={6}
+          height={4}
         />
-      </View>
 
-      {/* Bottom Financial Metric Line */}
-      <View style={styles.bottomRow}>
-        <View style={styles.costItem}>
-          <Text style={[Typography.tiny, { color: colors.textMuted, fontFamily: FontFamily.bold }]}>
-            TOTAL COST
-          </Text>
-          <Text style={[Typography.title3, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
-            {formatINR(summary.totalCost)}
-          </Text>
+        <View style={styles.mainRow}>
+          <View style={styles.leftCol}>
+            <View style={styles.topStatsRow}>
+              <View style={[styles.stopsPill, { backgroundColor: colors.primarysoft }]}>
+                <Ionicons name="location" size={11} color={colors.primary} />
+                <Text style={[styles.stopsCountText, { color: colors.primary, fontFamily: FontFamily.bold }]}>
+                  {summary.placeCount} {summary.placeCount === 1 ? 'stop' : 'stops'}
+                </Text>
+              </View>
+              <Text style={[styles.metaText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
+                {formatDurationMins(summary.totalMins)} · {summary.totalKm} km
+              </Text>
+            </View>
+
+            <View style={styles.costRow}>
+              <Text style={[styles.spentAmount, { color: colors.textPrimary, fontFamily: FontFamily.extraBold }]}>
+                {formatINR(summary.totalCost)}
+              </Text>
+              <Text style={[styles.budgetOf, { color: colors.textMuted, fontFamily: FontFamily.medium }]}>
+                / {formatINR(preferences.budget)}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.rightCol}>
+            <View style={[styles.remainingBadge, { backgroundColor: statusBg }]}>
+              <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+              <Text style={[styles.remainingText, { color: statusColor, fontFamily: FontFamily.bold }]}>
+                {isOver
+                  ? `${formatINR(Math.abs(summary.remainingBudget))} over`
+                  : `${formatINR(summary.remainingBudget)} left`}
+              </Text>
+            </View>
+            <View style={[styles.chevronCircle, { backgroundColor: colors.surfaceAlt }]}>
+              <Ionicons name="chevron-forward" size={15} color={colors.primary} />
+            </View>
+          </View>
         </View>
-
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-        <View style={styles.costItem}>
-          <Text style={[Typography.tiny, { color: colors.textMuted, fontFamily: FontFamily.bold }]}>
-            REMAINING
-          </Text>
-          <Text style={[Typography.title3, { color: statusColor, fontFamily: FontFamily.bold }]}>
-            {formatINR(summary.remainingBudget)}
-          </Text>
-        </View>
-
-        <View style={styles.viewAction}>
-          <Text style={[Typography.caption, { color: colors.primary, fontFamily: FontFamily.bold }]}>
-            View Trip
-          </Text>
-          <Ionicons name="chevron-forward" size={14} color={colors.primary} />
-        </View>
-      </View>
-    </TouchableOpacity>
+      </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  outerWrap: {
+    width: '100%',
+    maxWidth: Layout.maxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.sm,
+  },
   floatingContainer: {
     borderRadius: Radius.card,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    borderWidth: 1.5,
-    marginHorizontal: Spacing.lg,
-    marginBottom: Spacing.sm,
-    gap: 8,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
-  topRow: {
+  mainRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm + 2,
+    gap: Spacing.sm,
   },
-  statsGroup: {
+  leftCol: {
+    flex: 1,
+    gap: 3,
+  },
+  topStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -154,26 +139,39 @@ const styles = StyleSheet.create({
   stopsPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     borderRadius: Radius.full,
   },
   stopsCountText: {
+    fontSize: 11,
+  },
+  metaText: {
+    fontSize: 11,
+  },
+  costRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+  },
+  spentAmount: {
+    ...Typography.title3,
+  },
+  budgetOf: {
     fontSize: 12,
   },
-  dotSeparator: {
-    fontSize: 12,
-  },
-  statDetail: {
-    fontSize: 12,
-  },
-  statusBadge: {
+  rightCol: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    gap: Spacing.xs,
+  },
+  remainingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: Radius.full,
   },
   statusDot: {
@@ -181,27 +179,14 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
   },
-  statusBadgeText: {
-    fontSize: 11,
+  remainingText: {
+    fontSize: 12,
   },
-  progressRow: {
-    marginVertical: 2,
-  },
-  bottomRow: {
-    flexDirection: 'row',
+  chevronCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.full,
+    justifyContent: 'center',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  costItem: {
-    gap: 2,
-  },
-  divider: {
-    width: 1,
-    height: 24,
-  },
-  viewAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
   },
 });

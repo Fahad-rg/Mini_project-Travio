@@ -313,3 +313,32 @@ export function getTripInsights(
     freePlacesCount: freePlaces.length,
   };
 }
+
+/**
+ * Returns the maximum entry fee among scatter points, floored at 100 for readable axis ticks.
+ */
+export function getScatterMaxFee(points: PlaceScatterPoint[]): number {
+  return Math.max(...points.map((p) => p.entryFee), 100);
+}
+
+/**
+ * Computes normalized bubble chart coordinates and diameter for a scatter point.
+ */
+export function getScatterBubbleLayout(
+  point: PlaceScatterPoint,
+  maxFee: number
+): { leftPercent: number; topPercent: number; bubbleSize: number } {
+  const leftPercent =
+    maxFee > 0 ? Math.min(88, Math.max(4, (point.entryFee / maxFee) * 85)) : 50;
+  const popNorm = Math.max(3, Math.min(5, point.popularity));
+  const topPercent = Math.min(84, Math.max(8, (5 - popNorm) * 40 + 8));
+  const bubbleSize = Math.round(point.rating * 6);
+  return { leftPercent, topPercent, bubbleSize };
+}
+
+/**
+ * Computes clamped horizontal bar width percentage (12%..100%) for a visit duration in minutes.
+ */
+export function getVisitBarWidthPercent(minutes: number): number {
+  return Math.min(100, Math.max(12, (minutes / 180) * 100));
+}

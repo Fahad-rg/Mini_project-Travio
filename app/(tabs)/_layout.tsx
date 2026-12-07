@@ -4,29 +4,17 @@ import React from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { FontFamily, Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
+import { triggerHaptic } from '@/lib/haptics';
 import { useTripStore } from '@/store/tripStore';
 
 export default function TabLayout() {
   const router = useRouter();
   const colors = useThemeColors();
   const currentCityStore = useTripStore((state) => state.currentCity);
-  const cityPref = useTripStore((state) => state.preferences.city);
+  const preferences = useTripStore((state) => state.preferences);
+  const savedCount = useTripStore((state) => state.savedTrips.length);
 
-  const headerCityLabel = React.useMemo(() => {
-    if (currentCityStore?.name && currentCityStore?.region) {
-      return `${currentCityStore.name}, ${currentCityStore.region}`;
-    }
-    if (currentCityStore?.name) {
-      return currentCityStore.name;
-    }
-    if (cityPref) {
-      if (cityPref.toLowerCase().includes('mysuru') || cityPref.toLowerCase().includes('mysore')) {
-        return 'Mysuru, Karnataka';
-      }
-      return cityPref;
-    }
-    return 'Mysuru, Karnataka';
-  }, [currentCityStore, cityPref]);
+  const cityName = currentCityStore?.name || preferences.city || 'Mysuru';
 
   const renderHeaderRightBtns = () => (
     <View style={styles.headerBtnGroup}>
@@ -35,15 +23,18 @@ export default function TabLayout() {
           styles.cityHeaderBtn,
           {
             backgroundColor: colors.primarysoft,
-            borderColor: colors.border,
+            borderColor: colors.primaryLight,
           },
         ]}
-        onPress={() => router.push('/preferences')}
-        activeOpacity={0.7}
+        onPress={() => {
+          triggerHaptic('selection');
+          router.push('/preferences');
+        }}
+        activeOpacity={0.75}
         accessibilityRole="button"
-        accessibilityLabel="Edit trip preferences"
+        accessibilityLabel={`Edit trip setup: ${cityName}, ${preferences.days} days`}
       >
-        <Ionicons name="location-sharp" size={14} color={colors.primary} />
+        <Ionicons name="location" size={13} color={colors.primary} />
         <Text
           style={[
             Typography.caption,
@@ -52,28 +43,44 @@ export default function TabLayout() {
           ]}
           numberOfLines={1}
         >
-          {headerCityLabel}
+          {cityName} · {preferences.days}d
         </Text>
+        <Ionicons name="chevron-down" size={12} color={colors.primary} />
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={[styles.headerBtn, { backgroundColor: colors.surfaceAlt }]}
-        onPress={() => router.push('/analytics')}
-        activeOpacity={0.7}
+        style={[
+          styles.headerBtn,
+          { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+        ]}
+        onPress={() => {
+          triggerHaptic('selection');
+          router.push('/analytics');
+        }}
+        activeOpacity={0.75}
         accessibilityRole="button"
-        accessibilityLabel="View trip analytics"
+        accessibilityLabel="View trip insights"
       >
         <Ionicons name="bar-chart-outline" size={18} color={colors.textPrimary} />
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={[styles.headerBtn, { backgroundColor: colors.surfaceAlt }]}
-        onPress={() => router.push('/saved')}
-        activeOpacity={0.7}
+        style={[
+          styles.headerBtn,
+          { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+        ]}
+        onPress={() => {
+          triggerHaptic('selection');
+          router.push('/saved');
+        }}
+        activeOpacity={0.75}
         accessibilityRole="button"
-        accessibilityLabel="View saved trips"
+        accessibilityLabel={`View saved trips (${savedCount})`}
       >
         <Ionicons name="bookmark-outline" size={18} color={colors.textPrimary} />
+        {savedCount > 0 ? (
+          <View style={[styles.savedDot, { backgroundColor: colors.primary }]} />
+        ) : null}
       </TouchableOpacity>
     </View>
   );
@@ -81,15 +88,28 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
+        lazy: true,
         headerStyle: {
           backgroundColor: colors.surface,
-          shadowColor: colors.shadow,
-          elevation: 2,
+          borderBottomColor: colors.border,
+          borderBottomWidth: 1,
+        },
+        headerShadowVisible: false,
+        headerTitleAlign: 'left',
+        headerTitleContainerStyle: {
+          flexShrink: 1,
+          marginStart: Spacing.md,
+          marginEnd: Spacing.xs,
+        },
+        headerRightContainerStyle: {
+          flexBasis: 'auto',
+          flexGrow: 1,
+          flexShrink: 0,
         },
         headerTitleStyle: {
-          fontWeight: '700',
+          fontWeight: '800',
           color: colors.textPrimary,
-          fontFamily: FontFamily.bold,
+          fontFamily: FontFamily.extraBold,
           fontSize: 18,
         },
         headerTintColor: colors.primary,
@@ -100,15 +120,15 @@ export default function TabLayout() {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 84 : 64,
+          height: Platform.OS === 'ios' ? 84 : 66,
           paddingBottom: Platform.OS === 'ios' ? 24 : 8,
           paddingTop: 6,
           ...Shadows.sm,
         },
         tabBarLabelStyle: {
-          fontFamily: FontFamily.semiBold,
+          fontFamily: FontFamily.bold,
           fontSize: 11,
-          marginTop: -2,
+          marginTop: 1,
         },
       }}
     >
@@ -116,13 +136,13 @@ export default function TabLayout() {
         name="discover"
         options={{
           title: 'Discover',
-          headerTitle: 'Discover Places',
+          headerTitle: 'Discover',
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
               <Ionicons
                 name={focused ? 'compass' : 'compass-outline'}
-                size={22}
-                color={color}
+                size={21}
+                color={typeof color === 'number' ? undefined : (color ?? undefined)}
               />
             </View>
           ),
@@ -132,13 +152,13 @@ export default function TabLayout() {
         name="itinerary"
         options={{
           title: 'Itinerary',
-          headerTitle: 'My Itinerary',
+          headerTitle: 'Itinerary',
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
               <Ionicons
                 name={focused ? 'calendar' : 'calendar-outline'}
-                size={21}
-                color={color}
+                size={20}
+                color={typeof color === 'number' ? undefined : (color ?? undefined)}
               />
             </View>
           ),
@@ -148,13 +168,13 @@ export default function TabLayout() {
         name="map"
         options={{
           title: 'Map',
-          headerTitle: 'Tour Map',
+          headerTitle: 'Route Map',
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
               <Ionicons
                 name={focused ? 'map' : 'map-outline'}
-                size={21}
-                color={color}
+                size={20}
+                color={typeof color === 'number' ? undefined : (color ?? undefined)}
               />
             </View>
           ),
@@ -164,13 +184,13 @@ export default function TabLayout() {
         name="summary"
         options={{
           title: 'Summary',
-          headerTitle: 'Trip Summary',
+          headerTitle: 'Summary',
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
               <Ionicons
-                name={focused ? 'pie-chart' : 'pie-chart-outline'}
-                size={21}
-                color={color}
+                name={focused ? 'wallet' : 'wallet-outline'}
+                size={20}
+                color={typeof color === 'number' ? undefined : (color ?? undefined)}
               />
             </View>
           ),
@@ -185,7 +205,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginRight: Spacing.md,
-    gap: 8,
+    gap: 6,
   },
   cityHeaderBtn: {
     flexDirection: 'row',
@@ -198,17 +218,28 @@ const styles = StyleSheet.create({
   },
   cityHeaderBtnText: {
     fontWeight: '700',
-    maxWidth: 150,
+    maxWidth: 120,
+    fontSize: 12,
   },
   headerBtn: {
     width: 36,
     height: 36,
     borderRadius: Radius.full,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    position: 'relative',
+  },
+  savedDot: {
+    position: 'absolute',
+    top: 7,
+    right: 7,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
   tabIconBox: {
-    width: 38,
+    width: 44,
     height: 28,
     borderRadius: Radius.full,
     justifyContent: 'center',

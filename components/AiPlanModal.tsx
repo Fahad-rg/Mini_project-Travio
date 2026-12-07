@@ -14,10 +14,12 @@ import {
 import { Button } from '@/components/ui/Button';
 import {
   FontFamily,
+  Layout,
   Radius,
   Shadows,
   Spacing,
   Typography,
+  getDayColor,
   useThemeColors,
 } from '@/constants/theme';
 import { placesRepository } from '@/lib/data/placesRepository';
@@ -37,11 +39,11 @@ export interface AiPlanModalProps {
 }
 
 const EXAMPLE_PROMPTS = [
-  '🏛️ Heritage & Royal History Tour',
-  '🌿 Relaxed Nature & Scenic Gardens',
-  '⚡ Fast-paced Top Highlights',
-  '💰 Budget-friendly Explorer',
-  '🛍️ Culture, Temples & Local Markets',
+  'Heritage & Royal History Tour',
+  'Relaxed Nature & Scenic Gardens',
+  'Fast-paced Top Highlights',
+  'Budget-friendly Explorer',
+  'Culture, Temples & Local Markets',
 ];
 
 export function AiPlanModal({
@@ -66,7 +68,6 @@ export function AiPlanModal({
     [allPlaces]
   );
 
-  // Convert generated AI plan stops into domain Stop items
   const previewStops: Stop[] = useMemo(() => {
     if (!generatedPlan || !generatedPlan.stops) return [];
     return generatedPlan.stops.map((s, idx) => ({
@@ -76,7 +77,6 @@ export function AiPlanModal({
     }));
   }, [generatedPlan]);
 
-  // Compute live trip stats strictly using calculateTrip (never model numbers)
   const previewSummary = useMemo(() => {
     if (previewStops.length === 0) return null;
     return calculateTrip(allPlaces, previewStops, preferences);
@@ -111,10 +111,8 @@ export function AiPlanModal({
 
   const handleSelectExample = (example: string) => {
     triggerHaptic('selection');
-    // Strip emoji prefix
-    const cleanText = example.replace(/^[^\w]+/, '').trim();
-    setPromptText(cleanText);
-    handleGenerate(cleanText);
+    setPromptText(example);
+    handleGenerate(example);
   };
 
   const handleReset = () => {
@@ -146,6 +144,8 @@ export function AiPlanModal({
             },
           ]}
         >
+          <View style={[styles.dragHandle, { backgroundColor: colors.border }]} />
+
           {/* Header */}
           <View style={[styles.headerRow, { borderBottomColor: colors.border }]}>
             <View style={styles.headerTitleGroup}>
@@ -156,26 +156,25 @@ export function AiPlanModal({
                 <Text
                   style={[
                     Typography.title3,
-                    styles.headerTitle,
                     { color: colors.textPrimary, fontFamily: FontFamily.bold },
                   ]}
                 >
-                  AI Itinerary Planner
+                  AI Trip Draft
                 </Text>
                 <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-                  {city} • {preferences.days} {preferences.days === 1 ? 'Day' : 'Days'}
+                  {city} · {preferences.days} {preferences.days === 1 ? 'Day' : 'Days'}
                 </Text>
               </View>
             </View>
 
             <Pressable
-              style={styles.closeBtn}
+              style={[styles.closeBtn, { backgroundColor: colors.surfaceAlt }]}
               onPress={handleClose}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Close planner"
             >
-              <Ionicons name="close" size={20} color={colors.textSecondary} />
+              <Ionicons name="close" size={18} color={colors.textSecondary} />
             </Pressable>
           </View>
 
@@ -183,11 +182,10 @@ export function AiPlanModal({
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* View 1: Prompt Input & Examples */}
-            {!generatedPlan && !loading && (
+            {!generatedPlan && !loading ? (
               <View style={styles.inputSection}>
-                <Text style={[Typography.body, styles.inputLabel, { color: colors.textPrimary }]}>
-                  Describe your ideal trip in one sentence:
+                <Text style={[Typography.bodyMedium, { color: colors.textPrimary }]}>
+                  Describe the vibe you want in one sentence:
                 </Text>
 
                 <View
@@ -212,7 +210,7 @@ export function AiPlanModal({
                     numberOfLines={3}
                     accessibilityLabel="Trip description"
                   />
-                  {promptText.length > 0 && (
+                  {promptText.length > 0 ? (
                     <Pressable
                       style={styles.clearInputBtn}
                       onPress={() => setPromptText('')}
@@ -220,7 +218,7 @@ export function AiPlanModal({
                     >
                       <Ionicons name="close-circle" size={16} color={colors.textMuted} />
                     </Pressable>
-                  )}
+                  ) : null}
                 </View>
 
                 {errorMessage ? (
@@ -232,9 +230,8 @@ export function AiPlanModal({
                   </View>
                 ) : null}
 
-                {/* Example Chips */}
-                <Text style={[Typography.caption, styles.examplesTitle, { color: colors.textSecondary }]}>
-                  OR PICK AN INSPIRATION:
+                <Text style={[Typography.tiny, styles.examplesTitle, { color: colors.textSecondary }]}>
+                  QUICK IDEAS
                 </Text>
                 <View style={styles.chipsWrap}>
                   {EXAMPLE_PROMPTS.map((ex) => (
@@ -251,6 +248,7 @@ export function AiPlanModal({
                       accessibilityRole="button"
                       accessibilityLabel={ex}
                     >
+                      <Ionicons name="sparkles-outline" size={12} color={colors.primary} />
                       <Text
                         style={[
                           styles.exampleChipText,
@@ -265,7 +263,7 @@ export function AiPlanModal({
 
                 <View style={styles.generateBtnWrapper}>
                   <Button
-                    title="Generate Itinerary"
+                    title="Create Draft Plan"
                     variant="primary"
                     icon="sparkles"
                     onPress={() => handleGenerate()}
@@ -274,49 +272,48 @@ export function AiPlanModal({
                   />
                 </View>
               </View>
-            )}
+            ) : null}
 
-            {/* View 2: Loading State */}
-            {loading && (
+            {loading ? (
               <View style={styles.loadingSection}>
                 <ActivityIndicator size="large" color={colors.primary} />
                 <Text
                   style={[
                     Typography.title3,
-                    styles.loadingTitle,
-                    { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                    { color: colors.textPrimary, fontFamily: FontFamily.bold, marginTop: Spacing.sm },
                   ]}
                 >
-                  Designing Your Trip...
+                  Drafting Your Plan...
                 </Text>
                 <Text
                   style={[
                     Typography.caption,
-                    styles.loadingSub,
-                    { color: colors.textSecondary },
+                    { color: colors.textSecondary, textAlign: 'center', paddingHorizontal: Spacing.lg },
                   ]}
                 >
-                  Selecting best attractions in {city} and calculating route times
+                  Matching attractions in {city} and computing exact travel costs
                 </Text>
               </View>
-            )}
+            ) : null}
 
-            {/* View 3: Generated Plan Preview */}
-            {generatedPlan && !loading && (
+            {generatedPlan && !loading ? (
               <View style={styles.previewSection}>
-                {/* Plan Header */}
                 <View style={styles.planHeader}>
-                  <View style={[styles.aiBadge, { backgroundColor: colors.primarysoft, borderColor: colors.primary }]}>
+                  <View
+                    style={[
+                      styles.aiBadge,
+                      { backgroundColor: colors.primarysoft, borderColor: colors.primaryLight },
+                    ]}
+                  >
                     <Ionicons name="sparkles" size={12} color={colors.primary} />
                     <Text style={[styles.aiBadgeText, { color: colors.primary, fontFamily: FontFamily.bold }]}>
-                      AI suggested
+                      Draft Preview
                     </Text>
                   </View>
 
                   <Text
                     style={[
                       Typography.title2,
-                      styles.planTitle,
                       { color: colors.textPrimary, fontFamily: FontFamily.bold },
                     ]}
                   >
@@ -327,8 +324,7 @@ export function AiPlanModal({
                     <Text
                       style={[
                         Typography.caption,
-                        styles.planNotes,
-                        { color: colors.textSecondary, fontFamily: FontFamily.regular },
+                        { color: colors.textSecondary, lineHeight: 18 },
                       ]}
                     >
                       {generatedPlan.notes}
@@ -336,7 +332,6 @@ export function AiPlanModal({
                   ) : null}
                 </View>
 
-                {/* Recomputed Metrics Summary Card */}
                 {previewSummary ? (
                   <View
                     style={[
@@ -388,10 +383,10 @@ export function AiPlanModal({
                   </View>
                 ) : null}
 
-                {/* Stops by Day */}
                 <View style={styles.stopsList}>
                   {generatedPlan.stops.map((stopItem, index) => {
                     const place = placesMap.get(stopItem.placeId);
+                    const dayColor = getDayColor(stopItem.day);
                     return (
                       <View
                         key={`${stopItem.placeId}_${index}`}
@@ -404,16 +399,13 @@ export function AiPlanModal({
                         ]}
                       >
                         <View style={styles.stopCardHeader}>
-                          <View style={[styles.dayPill, { backgroundColor: colors.primarysoft }]}>
-                            <Text style={[styles.dayPillText, { color: colors.primary, fontFamily: FontFamily.bold }]}>
-                              Day {stopItem.day}
-                            </Text>
+                          <View style={[styles.dayPill, { backgroundColor: dayColor }]}>
+                            <Text style={styles.dayPillText}>Day {stopItem.day}</Text>
                           </View>
                           <Text
                             style={[
                               Typography.bodyBold,
-                              styles.stopPlaceName,
-                              { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                              { color: colors.textPrimary, fontFamily: FontFamily.bold, flex: 1 },
                             ]}
                             numberOfLines={1}
                           >
@@ -421,45 +413,34 @@ export function AiPlanModal({
                           </Text>
                         </View>
 
-                        <Text
-                          style={[
-                            Typography.caption,
-                            styles.stopReason,
-                            { color: colors.textSecondary },
-                          ]}
-                        >
-                          &ldquo;{stopItem.reason}&rdquo;
+                        <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                          {stopItem.reason}
                         </Text>
 
                         {place ? (
-                          <View style={styles.stopMetaRow}>
-                            <Text style={[styles.metaText, { color: colors.textMuted }]}>
-                              Fee: {place.entryFee > 0 ? formatINR(place.entryFee) : 'Free'}
-                            </Text>
-                            <Text style={[styles.metaDot, { color: colors.textMuted }]}>•</Text>
-                            <Text style={[styles.metaText, { color: colors.textMuted }]}>
-                              Visit: {place.avgVisitMins}m
-                            </Text>
-                            <Text style={[styles.metaDot, { color: colors.textMuted }]}>•</Text>
-                            <Text style={[styles.metaText, { color: colors.textMuted }]}>
-                              Open: {place.openTime}-{place.closeTime}
-                            </Text>
-                          </View>
+                          <Text style={[styles.metaText, { color: colors.textMuted }]}>
+                            {place.entryFee > 0 ? formatINR(place.entryFee) : 'Free'} ·{' '}
+                            {place.avgVisitMins}m · {place.openTime}–{place.closeTime}
+                          </Text>
                         ) : null}
                       </View>
                     );
                   })}
                 </View>
 
-                {/* Confirmation apply buttons or choice */}
                 {confirmingApply ? (
                   <View style={styles.applyChoiceCard}>
-                    <Text style={[Typography.bodyBold, styles.applyChoiceTitle, { color: colors.textPrimary }]}>
+                    <Text
+                      style={[
+                        Typography.bodyBold,
+                        { color: colors.textPrimary, textAlign: 'center' },
+                      ]}
+                    >
                       How would you like to apply this plan?
                     </Text>
                     <View style={styles.choiceButtonsRow}>
                       <Button
-                        title="Replace current itinerary"
+                        title="Replace current stops"
                         variant="primary"
                         onPress={() => {
                           onApplyPlan(previewStops, 'replace');
@@ -468,8 +449,8 @@ export function AiPlanModal({
                         style={styles.choiceBtn}
                       />
                       <Button
-                        title="Add to current itinerary"
-                        variant="secondary"
+                        title="Merge with current stops"
+                        variant="outline"
                         onPress={() => {
                           onApplyPlan(previewStops, 'add');
                           handleClose();
@@ -481,13 +462,13 @@ export function AiPlanModal({
                 ) : (
                   <View style={styles.previewActionsRow}>
                     <Button
-                      title="Try another prompt"
-                      variant="ghost"
+                      title="Try Another"
+                      variant="outline"
                       onPress={handleReset}
                       style={styles.actionBtnFlex}
                     />
                     <Button
-                      title="Apply to my trip"
+                      title="Apply Plan"
                       variant="primary"
                       icon="checkmark-circle"
                       onPress={() => setConfirmingApply(true)}
@@ -496,7 +477,7 @@ export function AiPlanModal({
                   </View>
                 )}
               </View>
-            )}
+            ) : null}
           </ScrollView>
         </View>
       </View>
@@ -507,16 +488,25 @@ export function AiPlanModal({
 const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'flex-end',
   },
   modalContainer: {
     width: '100%',
+    maxWidth: Layout.maxContentWidth,
+    alignSelf: 'center',
     maxHeight: '90%',
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     borderTopWidth: 1,
     overflow: 'hidden',
+  },
+  dragHandle: {
+    width: 38,
+    height: 4,
+    borderRadius: Radius.full,
+    alignSelf: 'center',
+    marginTop: Spacing.sm,
   },
   headerRow: {
     flexDirection: 'row',
@@ -538,12 +528,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: {
-    fontSize: 17,
-  },
   closeBtn: {
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.full,
@@ -555,15 +542,12 @@ const styles = StyleSheet.create({
   inputSection: {
     gap: Spacing.md,
   },
-  inputLabel: {
-    fontSize: 14,
-  },
   inputContainer: {
-    borderRadius: Radius.lg,
+    borderRadius: Radius.md,
     borderWidth: 1,
     padding: Spacing.md,
     position: 'relative',
-    minHeight: 90,
+    minHeight: 88,
   },
   textInput: {
     fontSize: 14,
@@ -589,28 +573,28 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   examplesTitle: {
-    fontSize: 11,
-    marginTop: Spacing.xs,
+    letterSpacing: 0.5,
+    fontFamily: FontFamily.bold,
   },
   chipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: Spacing.xs,
+    gap: Spacing.xs + 2,
   },
   exampleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingHorizontal: Spacing.md,
     paddingVertical: 8,
     borderRadius: Radius.full,
     borderWidth: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   exampleChipText: {
     fontSize: 12,
   },
   generateBtnWrapper: {
-    marginTop: Spacing.md,
+    marginTop: Spacing.sm,
   },
   fullWidthBtn: {
     width: '100%',
@@ -620,14 +604,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.sm,
-  },
-  loadingTitle: {
-    fontSize: 18,
-    marginTop: Spacing.sm,
-  },
-  loadingSub: {
-    textAlign: 'center',
-    paddingHorizontal: Spacing.lg,
   },
   previewSection: {
     gap: Spacing.md,
@@ -648,19 +624,12 @@ const styles = StyleSheet.create({
   aiBadgeText: {
     fontSize: 11,
   },
-  planTitle: {
-    fontSize: 20,
-  },
-  planNotes: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
   statsCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: Spacing.md,
-    borderRadius: Radius.lg,
+    borderRadius: Radius.md,
     borderWidth: 1,
   },
   statCol: {
@@ -672,7 +641,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   statValue: {
-    fontSize: 14,
+    fontSize: 13,
   },
   statDivider: {
     width: 1,
@@ -693,48 +662,30 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   dayPill: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: Radius.sm,
+    borderRadius: Radius.full,
   },
   dayPillText: {
-    fontSize: 11,
-  },
-  stopPlaceName: {
-    fontSize: 14,
-    flex: 1,
-  },
-  stopReason: {
-    fontSize: 12,
-    fontStyle: 'italic',
-  },
-  stopMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontFamily: FontFamily.bold,
   },
   metaText: {
     fontSize: 11,
-  },
-  metaDot: {
-    fontSize: 10,
+    marginTop: 2,
   },
   previewActionsRow: {
     flexDirection: 'row',
-    gap: Spacing.md,
-    marginTop: Spacing.md,
+    gap: Spacing.sm,
+    marginTop: Spacing.sm,
   },
   actionBtnFlex: {
     flex: 1,
   },
   applyChoiceCard: {
     gap: Spacing.sm,
-    marginTop: Spacing.md,
-  },
-  applyChoiceTitle: {
-    fontSize: 14,
-    textAlign: 'center',
+    marginTop: Spacing.sm,
   },
   choiceButtonsRow: {
     gap: Spacing.sm,

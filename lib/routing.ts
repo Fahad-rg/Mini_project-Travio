@@ -96,7 +96,6 @@ export async function fetchRoute(
 
   try {
     const response = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeoutId);
 
     if (!response.ok) {
       throw new Error(`OSRM HTTP error ${response.status}`);
@@ -122,7 +121,7 @@ export async function fetchRoute(
       const distanceKm = Number((rawDistanceMeters / 1000).toFixed(2));
       // Estimate duration based on user's travel mode if different from driving, or use OSRM driving duration
       let durationMins = Math.max(1, Math.round(rawDurationSecs / 60));
-      if (travelMode !== 'auto' && travelMode !== 'cab') {
+      if (travelMode === 'bike') {
         durationMins = travelMins(distanceKm, travelMode);
       }
 
@@ -143,11 +142,12 @@ export async function fetchRoute(
 
     throw new Error('OSRM route not found in response');
   } catch (error) {
-    clearTimeout(timeoutId);
     // On timeout, abort, network error, or invalid payload, return safe approximate fallback
     const fallback = computeFallbackRoute(coords, travelMode);
     routeCache.set(cacheKey, fallback);
     return fallback;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 

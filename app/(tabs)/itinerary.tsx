@@ -20,17 +20,33 @@ import { AiPlanModal } from '@/components/AiPlanModal';
 import { StopItem } from '@/components/StopItem';
 import { SuggestionsCard } from '@/components/SuggestionsCard';
 import { SummaryBar } from '@/components/SummaryBar';
+import { TravelAdvisoriesCard } from '@/components/TravelAdvisoriesCard';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { WarningBanner } from '@/components/WarningBanner';
 import { WeatherChip } from '@/components/WeatherChip';
-import { Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
+import {
+  FontFamily,
+  Layout,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+  getDayColor,
+  useThemeColors,
+} from '@/constants/theme';
+import {
+  buildTripAdvisories,
+  fetchIndianPublicHolidays,
+  PublicHoliday,
+} from '@/lib/advisories';
 import { roadKm, travelMins } from '@/lib/distance';
 import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
 import { nearestNeighbourOrder } from '@/lib/optimize';
 import { generateSuggestions } from '@/lib/suggestions';
+import { formatDurationMins } from '@/lib/tripCalc';
 import { fetchCityWeather } from '@/lib/weather';
 import { useTripStore } from '@/store/tripStore';
 import {
@@ -53,6 +69,7 @@ export default function ItineraryScreen() {
 
   const stops = useTripStore((state) => state.stops);
   const preferences = useTripStore((state) => state.preferences);
+  const currentCity = useTripStore((state) => state.currentCity);
   const addStop = useTripStore((state) => state.addStop);
   const reorderStops = useTripStore((state) => state.reorderStops);
   const removeStop = useTripStore((state) => state.removeStop);
@@ -63,33 +80,30 @@ export default function ItineraryScreen() {
     (state) => state.applyOptimizedOrder
   );
 
-  const [activeDay, setActiveDay] = useState(1);
+  const [optimizeTargetDay, setOptimizeTargetDay] = useState(1);
   const [optimizationResult, setOptimizationResult] =
     useState<OptimizationResult | null>(null);
   const [aiPlanModalVisible, setAiPlanModalVisible] = useState(false);
   const [weatherByDay, setWeatherByDay] = useState<Record<number, DayWeather>>({});
+  const [holidays, setHolidays] = useState<PublicHoliday[] | undefined>(undefined);
   const [refreshing, setRefreshing] = useState(false);
   const [dismissedSuggestionIds, setDismissedSuggestionIds] = useState<string[]>([]);
 
-  // Total days in trip
   const totalDays = Math.max(
     preferences.days,
     stops.reduce((max, s) => Math.max(max, s.day), 1)
   );
 
-  // Stops for active day sorted by order
-  const activeDayStops = useMemo(() => {
-    return stops
-      .filter((s) => s.day === activeDay)
-      .sort((a, b) => a.order - b.order);
-  }, [stops, activeDay]);
+  const allOrderedStops = useMemo(() => {
+    return [...stops].sort((a, b) => a.day - b.day || a.order - b.order);
+  }, [stops]);
 
-  // Day summary for active day
-  const activeDaySummary = useMemo(() => {
-    return summary.perDay.find((d) => d.day === activeDay);
-  }, [summary, activeDay]);
+  const distinctStopDays = useMemo(() => {
+    return Array.from(new Set(allOrderedStops.map((s) => s.day)));
+  }, [allOrderedStops]);
 
-  const currentCity = useTripStore((state) => state.currentCity);
+  const primaryDay = distinctStopDays[0] ?? 1;
+  const showDaySectionHeaders = distinctStopDays.length > 1 || (allOrderedStops[0]?.day ?? 1) > 1;
 
   useEffect(() => {
     let isMounted = true;
@@ -105,12 +119,40 @@ export default function ItineraryScreen() {
         }
       })
       .catch(() => {
-        // Fail silently per requirements
+        // Fail silently
       });
+
+    const tripYear = preferences.startDate
+      ? new Date(preferences.startDate).getFullYear()
+      : new Date().getFullYear();
+    const safeYear = Number.isFinite(tripYear) ? tripYear : new Date().getFullYear();
+
+    fetchIndianPublicHolidays(safeYear)
+      .then((list) => {
+        if (isMounted) {
+          setHolidays(list);
+        }
+      })
+      .catch(() => {
+        // Fail silently with built-in fallback
+      });
+
     return () => {
       isMounted = false;
     };
-  }, [preferences.city, totalDays, currentCity]);
+  }, [preferences.city, totalDays, currentCity, preferences.startDate]);
+
+  const advisories = useMemo(
+    () =>
+      buildTripAdvisories({
+        stops: allOrderedStops,
+        placesMap,
+        preferences,
+        weatherByDay,
+        holidays,
+      }),
+    [allOrderedStops, placesMap, preferences, weatherByDay, holidays]
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -129,7 +171,6 @@ export default function ItineraryScreen() {
     }
   }, [preferences.city, totalDays, currentCity]);
 
-  // Generate rule-based assist suggestions live from trip summary
   const allSuggestions = useMemo(() => {
     return generateSuggestions(
       allPlaces,
@@ -138,7 +179,7 @@ export default function ItineraryScreen() {
       summary,
       weatherByDay
     );
-  }, [stops, preferences, summary, weatherByDay]);
+  }, [allPlaces, stops, preferences, summary, weatherByDay]);
 
   const visibleSuggestions = useMemo(() => {
     return allSuggestions.filter((s) => !dismissedSuggestionIds.includes(s.id));
@@ -150,15 +191,15 @@ export default function ItineraryScreen() {
       if (suggestion.type === 'REMOVE_LOW_VALUE') {
         const placeId = suggestion.placeId ?? suggestion.targetPlaceId;
         if (placeId) {
-          removeStop(placeId, suggestion.day ?? activeDay);
+          removeStop(placeId, suggestion.day ?? primaryDay);
         }
       } else if (suggestion.type === 'ADD_RECOMMENDED_PLACE') {
         const placeId = suggestion.targetPlaceId ?? suggestion.placeId;
         if (placeId) {
-          addStop(placeId, suggestion.day ?? activeDay);
+          addStop(placeId, suggestion.day ?? primaryDay);
         }
       } else if (suggestion.type === 'SWAP_ORDER') {
-        const day = suggestion.day ?? activeDay;
+        const day = suggestion.day ?? primaryDay;
         const placeId = suggestion.placeId ?? suggestion.targetPlaceId;
         const dayStops = stops
           .filter((s) => s.day === day)
@@ -177,7 +218,7 @@ export default function ItineraryScreen() {
 
       setDismissedSuggestionIds((prev) => [...prev, suggestion.id]);
     },
-    [activeDay, addStop, removeStop, reorderStops, router, stops]
+    [primaryDay, addStop, removeStop, reorderStops, router, stops]
   );
 
   const handleDismissSuggestion = useCallback((id: string) => {
@@ -185,17 +226,18 @@ export default function ItineraryScreen() {
     setDismissedSuggestionIds((prev) => [...prev, id]);
   }, []);
 
-  // Compute optimization recommendation
-  const handleOpenOptimization = () => {
-    if (activeDayStops.length <= 1) return;
-    const result = nearestNeighbourOrder(activeDayStops, allPlaces);
+  const handleOpenOptimization = (dayToOptimize: number) => {
+    const dayStops = allOrderedStops.filter((s) => s.day === dayToOptimize);
+    if (dayStops.length <= 1) return;
+    setOptimizeTargetDay(dayToOptimize);
+    const result = nearestNeighbourOrder(dayStops, allPlaces);
     setOptimizationResult(result);
   };
 
   const handleApplyOptimization = () => {
     if (!optimizationResult) return;
     triggerHaptic('success');
-    applyOptimizedOrder(activeDay, optimizationResult.suggestedStops);
+    applyOptimizedOrder(optimizeTargetDay, optimizationResult.suggestedStops);
     setOptimizationResult(null);
   };
 
@@ -205,7 +247,6 @@ export default function ItineraryScreen() {
       if (mode === 'replace') {
         setStops(newStops);
       } else {
-        // Add to current itinerary: merge & deduplicate by (placeId, day)
         const combined = [...stops];
         for (const s of newStops) {
           if (!combined.some((c) => c.placeId === s.placeId && c.day === s.day)) {
@@ -227,16 +268,21 @@ export default function ItineraryScreen() {
     const place = placesMap.get(item.placeId);
     if (!place) return null;
 
-    const index = getIndex() ?? 0;
-    const scheduled = activeDaySummary?.stops[index];
+    const globalIndex = getIndex() ?? 0;
+    const dayStops = allOrderedStops.filter((s) => s.day === item.day);
+    const dayIndex = dayStops.findIndex((s) => s.placeId === item.placeId);
+    const daySummary = summary.perDay.find((d) => d.day === item.day);
+    const scheduled = daySummary?.stops[dayIndex];
     const arrivalStr = scheduled?.arrival ?? '09:00';
     const departureStr = scheduled?.departure ?? '10:00';
+    const isFirstOfDay =
+      showDaySectionHeaders &&
+      (globalIndex === 0 || allOrderedStops[globalIndex - 1]?.day !== item.day);
 
-    // Next leg distance & duration
     let nextLegKm: number | undefined;
     let nextLegMins: number | undefined;
-    if (index < activeDayStops.length - 1) {
-      const nextStop = activeDayStops[index + 1];
+    if (dayIndex >= 0 && dayIndex < dayStops.length - 1) {
+      const nextStop = dayStops[dayIndex + 1];
       const nextPlace = placesMap.get(nextStop.placeId);
       if (nextPlace) {
         nextLegKm = roadKm(place, nextPlace);
@@ -244,25 +290,76 @@ export default function ItineraryScreen() {
       }
     }
 
+    const dayColor = getDayColor(item.day);
+    const dayTimeStr = daySummary
+      ? formatDurationMins(daySummary.visitMins + daySummary.travelMins)
+      : '0m';
+
     return (
       <ScaleDecorator>
-        <StopItem
-          stop={item}
-          place={place}
-          orderNumber={index + 1}
-          scheduledArrival={arrivalStr}
-          scheduledDeparture={departureStr}
-          nextLegKm={nextLegKm}
-          nextLegMins={nextLegMins}
-          totalDays={totalDays}
-          drag={drag}
-          isActive={isActive}
-          onRemove={() => removeStop(place.id, activeDay)}
-          onEditCustomMins={(customMins) =>
-            setCustomVisitMins(place.id, activeDay, customMins)
-          }
-          onMoveToDay={(toDay) => moveStopToDay(place.id, activeDay, toDay)}
-        />
+        <View style={styles.constrainedItem}>
+          {isFirstOfDay ? (
+            <View
+              style={[
+                styles.sectionDayBar,
+                { borderBottomColor: colors.borderLight },
+              ]}
+            >
+              <View style={styles.sectionDayLeft}>
+                <View style={[styles.sectionDayPill, { backgroundColor: dayColor }]}>
+                  <Text style={styles.sectionDayPillText}>Day {item.day}</Text>
+                </View>
+                <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                  {dayStops.length} {dayStops.length === 1 ? 'stop' : 'stops'} ·{' '}
+                  {formatINR(daySummary?.cost ?? 0)} · {dayTimeStr}
+                </Text>
+              </View>
+              <View style={styles.sectionDayRight}>
+                <WeatherChip weather={weatherByDay[item.day]} day={item.day} />
+                {dayStops.length > 1 ? (
+                  <TouchableOpacity
+                    style={[
+                      styles.miniOptimizeBtn,
+                      { backgroundColor: colors.primarysoft, borderColor: colors.primaryLight },
+                    ]}
+                    onPress={() => handleOpenOptimization(item.day)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Optimize Day ${item.day} route`}
+                  >
+                    <Ionicons name="swap-vertical" size={13} color={colors.primary} />
+                    <Text style={[Typography.tiny, { color: colors.primary, fontFamily: FontFamily.bold }]}>
+                      Optimize
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+
+          <StopItem
+            stop={item}
+            place={place}
+            orderNumber={dayIndex + 1}
+            scheduledArrival={arrivalStr}
+            scheduledDeparture={departureStr}
+            nextLegKm={nextLegKm}
+            nextLegMins={nextLegMins}
+            totalDays={totalDays}
+            drag={drag}
+            isActive={isActive}
+            onPressPlace={() =>
+              router.push({
+                pathname: '/place-detail',
+                params: { placeId: place.id },
+              })
+            }
+            onRemove={() => removeStop(place.id, item.day)}
+            onEditCustomMins={(customMins) =>
+              setCustomVisitMins(place.id, item.day, customMins)
+            }
+            onMoveToDay={(toDay) => moveStopToDay(place.id, item.day, toDay)}
+          />
+        </View>
       </ScaleDecorator>
     );
   };
@@ -272,105 +369,8 @@ export default function ItineraryScreen() {
       style={[styles.safeArea, { backgroundColor: colors.background }]}
       edges={['bottom']}
     >
-      {/* Day Tabs Bar (Day 1..N) with per-day mini summary */}
-      <View
-        style={[
-          styles.daysTabBar,
-          {
-            backgroundColor: colors.surface,
-            borderBottomColor: colors.border,
-          },
-        ]}
-      >
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.daysScroll}
-        >
-          {Array.from({ length: totalDays }, (_, i) => i + 1).map((d) => {
-            const isSelected = activeDay === d;
-            const dayStopCount = stops.filter((s) => s.day === d).length;
-            const daySummaryItem = summary.perDay.find((p) => p.day === d);
-            const dayHours = daySummaryItem
-              ? ((daySummaryItem.visitMins + daySummaryItem.travelMins) / 60).toFixed(1)
-              : '0';
-
-            return (
-              <TouchableOpacity
-                key={d}
-                style={[
-                  styles.dayTabPill,
-                  {
-                    backgroundColor: isSelected ? colors.primary : colors.surfaceAlt,
-                    borderColor: isSelected ? colors.primary : colors.border,
-                  },
-                ]}
-                onPress={() => {
-                  triggerHaptic('light');
-                  setActiveDay(d);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`View Day ${d}, ${dayStopCount} stops, ${formatINR(daySummaryItem?.cost ?? 0)}`}
-              >
-                <View style={styles.dayTabContent}>
-                  <View style={styles.dayTabMainRow}>
-                    <Text
-                      style={[
-                        styles.dayTabTitle,
-                        { color: isSelected ? '#FFFFFF' : colors.textPrimary },
-                      ]}
-                    >
-                      Day {d}
-                    </Text>
-                    <View
-                      style={[
-                        styles.countBadge,
-                        {
-                          backgroundColor: isSelected
-                            ? 'rgba(255, 255, 255, 0.25)'
-                            : colors.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.countBadgeText,
-                          { color: isSelected ? '#FFFFFF' : colors.textSecondary },
-                        ]}
-                      >
-                        {dayStopCount}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {dayStopCount > 0 && (
-                    <Text
-                      style={[
-                        styles.dayTabMiniMeta,
-                        {
-                          color: isSelected
-                            ? 'rgba(255, 255, 255, 0.85)'
-                            : colors.textSecondary,
-                        },
-                      ]}
-                    >
-                      {formatINR(daySummaryItem?.cost ?? 0)} • {dayHours}h
-                    </Text>
-                  )}
-                </View>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
-
-      {/* Warning Banner */}
-      <View style={styles.bannerWrapper}>
-        <WarningBanner warnings={summary.warnings} />
-      </View>
-
-      {/* Main Draggable List / Empty View */}
-      {stops.length === 0 ? (
+      {/* Main Content (all stops unified in Itinerary without top day-tabs bar) */}
+      {allOrderedStops.length === 0 ? (
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={styles.emptyScrollContent}
@@ -383,95 +383,71 @@ export default function ItineraryScreen() {
             />
           }
         >
-          {visibleSuggestions.length > 0 && (
-            <View style={styles.suggestionsWrapper}>
+          <View style={styles.constrainedItem}>
+            <WarningBanner warnings={summary.warnings} />
+
+            {visibleSuggestions.length > 0 ? (
               <SuggestionsCard
                 suggestions={visibleSuggestions}
                 onApplySuggestion={handleApplySuggestion}
                 onDismissSuggestion={handleDismissSuggestion}
               />
-            </View>
-          )}
+            ) : null}
 
-          {/* AI Quick Generator Banner */}
-          <TouchableOpacity
-            style={[
-              styles.emptyAiPlanCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                ...Shadows.card,
-              },
-            ]}
-            onPress={() => {
-              triggerHaptic('light');
-              setAiPlanModalVisible(true);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Plan your trip with AI in one sentence"
-          >
-            <View style={[styles.emptyAiIcon, { backgroundColor: colors.accentLight }]}>
-              <Ionicons name="sparkles" size={20} color={colors.accentDark} />
-            </View>
-            <View style={styles.emptyAiTextGroup}>
-              <Text style={[Typography.bodyBold, { color: colors.textPrimary }]}>
-                Plan with AI in One Sentence
-              </Text>
-              <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-                Describe your dream itinerary and let AI organize the best schedule
-              </Text>
-            </View>
-            <Ionicons name="arrow-forward" size={18} color={colors.textSecondary} />
-          </TouchableOpacity>
+            {/* AI Quick Generator Card */}
+            <TouchableOpacity
+              style={[
+                styles.emptyAiPlanCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  ...Shadows.card,
+                },
+              ]}
+              onPress={() => {
+                triggerHaptic('light');
+                setAiPlanModalVisible(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Plan your trip with AI in one sentence"
+            >
+              <View style={[styles.emptyAiIcon, { backgroundColor: colors.accentLight }]}>
+                <Ionicons name="sparkles" size={20} color={colors.accentDark} />
+              </View>
+              <View style={styles.emptyAiTextGroup}>
+                <Text style={[Typography.bodyBold, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+                  Generate with AI
+                </Text>
+                <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                  Describe your ideal trip in one sentence and preview live costs
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            </TouchableOpacity>
 
-          <EmptyState
-            icon="map-outline"
-            title="No Stops Planned"
-            description="You haven't added any attractions to your itinerary yet. Explore places or generate a full custom plan above."
-            actionTitle="Explore Places"
-            onActionPress={() => router.push('/(tabs)/discover')}
-          />
-        </ScrollView>
-      ) : activeDayStops.length === 0 ? (
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={styles.emptyScrollContent}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[colors.primary]}
-              tintColor={colors.primary}
+            <EmptyState
+              icon="map-outline"
+              title="No Stops Yet"
+              description="Add places you'd like to visit from Discover, or let AI draft a starter plan for you to customize."
+              actionTitle="Browse Places"
+              onActionPress={() => router.push('/(tabs)/discover')}
             />
-          }
-        >
-          {visibleSuggestions.length > 0 && (
-            <View style={styles.suggestionsWrapper}>
-              <SuggestionsCard
-                suggestions={visibleSuggestions}
-                onApplySuggestion={handleApplySuggestion}
-                onDismissSuggestion={handleDismissSuggestion}
-              />
-            </View>
-          )}
-          <View style={styles.emptyWeatherContainer}>
-            <WeatherChip weather={weatherByDay[activeDay]} day={activeDay} />
           </View>
-          <EmptyState
-            icon="calendar-outline"
-            title={`Day ${activeDay} is Empty`}
-            description={`Add places from Discover or move stops from other days to schedule Day ${activeDay}.`}
-            actionTitle="Add Stops"
-            onActionPress={() => router.push('/(tabs)/discover')}
-          />
         </ScrollView>
       ) : (
         <DraggableFlatList
-          data={activeDayStops}
-          keyExtractor={(item) => item.placeId}
+          data={allOrderedStops}
+          keyExtractor={(item) => `${item.day}-${item.placeId}`}
+          containerStyle={styles.listContainer}
+          style={styles.listContainer}
+          nestedScrollEnabled
           onDragEnd={({ data }) => {
             triggerHaptic('medium');
-            reorderStops(activeDay, data);
+            if (distinctStopDays.length <= 1) {
+              reorderStops(primaryDay, data);
+            } else {
+              setStops(data.map((s, idx) => ({ ...s, order: idx })));
+            }
           }}
           renderItem={renderStopItem}
           contentContainerStyle={styles.listContent}
@@ -485,37 +461,43 @@ export default function ItineraryScreen() {
             />
           }
           ListHeaderComponent={
-            <View>
-              {visibleSuggestions.length > 0 && (
-                <View style={styles.suggestionsWrapper}>
-                  <SuggestionsCard
-                    suggestions={visibleSuggestions}
-                    onApplySuggestion={handleApplySuggestion}
-                    onDismissSuggestion={handleDismissSuggestion}
-                  />
-                </View>
-              )}
+            <View style={styles.constrainedItem}>
+              <WarningBanner warnings={summary.warnings} />
 
-              <View style={styles.dayHeaderRow}>
-                <View style={styles.dayTitleGroup}>
-                  <View style={styles.dayHeadingWithChip}>
+              {visibleSuggestions.length > 0 ? (
+                <SuggestionsCard
+                  suggestions={visibleSuggestions}
+                  onApplySuggestion={handleApplySuggestion}
+                  onDismissSuggestion={handleDismissSuggestion}
+                />
+              ) : null}
+
+              <TravelAdvisoriesCard advisories={advisories} />
+
+              {/* Clean Unified Itinerary Header + Actions */}
+              <View style={styles.dayHeaderCard}>
+                <View style={styles.dayTitleTopRow}>
+                  <View style={styles.dayTitleLeft}>
                     <Text style={[styles.dayHeading, { color: colors.textPrimary }]}>
-                      Day {activeDay} Route
+                      Your Itinerary
                     </Text>
-                    <WeatherChip weather={weatherByDay[activeDay]} day={activeDay} />
+                    <Text style={[styles.daySubheading, { color: colors.textSecondary }]}>
+                      {allOrderedStops.length} {allOrderedStops.length === 1 ? 'stop' : 'stops'} ·{' '}
+                      {summary.totalKm} km · Hold ≡ to reorder
+                    </Text>
                   </View>
-                  <Text style={[styles.daySubheading, { color: colors.textSecondary }]}>
-                    Drag handle to reorder stops •{' '}
-                    {activeDaySummary ? `${activeDaySummary.km} km total` : ''}
-                  </Text>
+
+                  {!showDaySectionHeaders ? (
+                    <WeatherChip weather={weatherByDay[primaryDay]} day={primaryDay} />
+                  ) : null}
                 </View>
 
-                <View style={styles.dayActionsGroup}>
+                <View style={styles.dayActionsRow}>
                   <TouchableOpacity
                     style={[
-                      styles.aiPlanBtn,
+                      styles.actionPill,
                       {
-                        backgroundColor: colors.surfaceAlt,
+                        backgroundColor: colors.surface,
                         borderColor: colors.border,
                       },
                     ]}
@@ -526,36 +508,28 @@ export default function ItineraryScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Open AI Itinerary Planner"
                   >
-                    <Ionicons
-                      name="sparkles"
-                      size={14}
-                      color={colors.accentDark}
-                    />
-                    <Text style={[styles.aiPlanBtnText, { color: colors.textPrimary }]}>
+                    <Ionicons name="sparkles" size={14} color={colors.accentDark} />
+                    <Text style={[styles.actionPillText, { color: colors.textPrimary }]}>
                       AI Plan
                     </Text>
                   </TouchableOpacity>
 
-                  {activeDayStops.length > 1 ? (
+                  {!showDaySectionHeaders && allOrderedStops.length > 1 ? (
                     <TouchableOpacity
                       style={[
-                        styles.optimizeBtn,
+                        styles.actionPill,
                         {
-                          backgroundColor: colors.primarySoft,
-                          borderColor: colors.primary,
+                          backgroundColor: colors.primarysoft,
+                          borderColor: colors.primaryLight,
                         },
                       ]}
-                      onPress={handleOpenOptimization}
+                      onPress={() => handleOpenOptimization(primaryDay)}
                       accessibilityRole="button"
                       accessibilityLabel="Optimize stops route order"
                     >
-                      <Ionicons
-                        name="swap-vertical"
-                        size={15}
-                        color={colors.primary}
-                      />
-                      <Text style={[styles.optimizeBtnText, { color: colors.primary }]}>
-                        Optimize
+                      <Ionicons name="swap-vertical" size={14} color={colors.primary} />
+                      <Text style={[styles.actionPillText, { color: colors.primary }]}>
+                        Optimize Route
                       </Text>
                     </TouchableOpacity>
                   ) : null}
@@ -566,8 +540,8 @@ export default function ItineraryScreen() {
         />
       )}
 
-      {/* Sticky Bottom Summary Bar */}
-      <View style={styles.summaryBarWrapper}>
+      {/* Compact Sticky Summary Bar */}
+      <View style={styles.summaryBarWrapper} pointerEvents="box-none">
         <SummaryBar />
       </View>
 
@@ -585,31 +559,20 @@ export default function ItineraryScreen() {
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.border,
-                ...Shadows.card,
+                ...Shadows.lg,
               },
             ]}
           >
             <View style={styles.modalHeader}>
-              <View
-                style={[
-                  styles.sparkleIcon,
-                  { backgroundColor: colors.primarySoft },
-                ]}
-              >
-                <Ionicons
-                  name="sparkles"
-                  size={22}
-                  color={colors.primary}
-                />
+              <View style={[styles.sparkleIcon, { backgroundColor: colors.primarysoft }]}>
+                <Ionicons name="swap-vertical" size={20} color={colors.primary} />
               </View>
               <View style={styles.modalHeaderText}>
                 <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
-                  Route Optimization
+                  Optimize Day {optimizeTargetDay} Route
                 </Text>
-                <Text
-                  style={[styles.modalSubtitle, { color: colors.textSecondary }]}
-                >
-                  Nearest-neighbour route comparison for Day {activeDay}
+                <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
+                  Nearest-neighbour travel comparison
                 </Text>
               </View>
             </View>
@@ -625,38 +588,28 @@ export default function ItineraryScreen() {
                 ]}
               >
                 <View style={styles.compareBox}>
-                  <Text
-                    style={[styles.compareLabel, { color: colors.textSecondary }]}
-                  >
-                    Current Distance
+                  <Text style={[styles.compareLabel, { color: colors.textSecondary }]}>
+                    Current
                   </Text>
-                  <Text
-                    style={[styles.compareValue, { color: colors.textPrimary }]}
-                  >
+                  <Text style={[styles.compareValue, { color: colors.textPrimary }]}>
                     {optimizationResult.originalDistanceKm} km
                   </Text>
                 </View>
 
-                <Ionicons
-                  name="arrow-forward"
-                  size={20}
-                  color={colors.textSecondary}
-                />
+                <Ionicons name="arrow-forward" size={18} color={colors.textMuted} />
 
                 <View
                   style={[
                     styles.compareBox,
                     styles.compareBoxOptimized,
                     {
-                      backgroundColor: colors.primarySoft,
+                      backgroundColor: colors.primarysoft,
                       borderColor: colors.primary,
                     },
                   ]}
                 >
-                  <Text
-                    style={[styles.compareLabel, { color: colors.primary }]}
-                  >
-                    Optimized
+                  <Text style={[styles.compareLabel, { color: colors.primary }]}>
+                    Suggested
                   </Text>
                   <Text
                     style={[
@@ -671,35 +624,21 @@ export default function ItineraryScreen() {
             ) : null}
 
             {optimizationResult && optimizationResult.savingsKm > 0 ? (
-              <View
-                style={[
-                  styles.savingsPill,
-                  { backgroundColor: colors.successLight },
-                ]}
-              >
-                <Ionicons
-                  name="trending-down"
-                  size={16}
-                  color={colors.success}
-                />
+              <View style={[styles.savingsPill, { backgroundColor: colors.successLight }]}>
+                <Ionicons name="trending-down" size={16} color={colors.success} />
                 <Text style={[styles.savingsText, { color: colors.success }]}>
-                  Saves {optimizationResult.savingsKm} km of road travel!
+                  Saves {optimizationResult.savingsKm} km of road travel
                 </Text>
               </View>
             ) : (
-              <Text
-                style={[styles.optimalNotice, { color: colors.textSecondary }]}
-              >
-                Your current stop order is already optimal or near-optimal.
+              <Text style={[styles.optimalNotice, { color: colors.textSecondary }]}>
+                Your current stop order is already optimal.
               </Text>
             )}
 
-            {/* Suggested Order Preview */}
             <View style={styles.previewOrderContainer}>
-              <Text
-                style={[styles.previewTitle, { color: colors.textSecondary }]}
-              >
-                Suggested Stop Sequence:
+              <Text style={[styles.previewTitle, { color: colors.textSecondary }]}>
+                Suggested Sequence
               </Text>
               <ScrollView style={styles.previewScroll}>
                 {optimizationResult?.suggestedStops.map((stop, idx) => {
@@ -709,22 +648,19 @@ export default function ItineraryScreen() {
                       key={stop.placeId}
                       style={[
                         styles.previewItem,
-                        { borderBottomColor: colors.border },
+                        { borderBottomColor: colors.borderLight },
                       ]}
                     >
                       <View
                         style={[
                           styles.previewBadge,
-                          { backgroundColor: colors.primary },
+                          { backgroundColor: getDayColor(optimizeTargetDay) },
                         ]}
                       >
                         <Text style={styles.previewBadgeText}>{idx + 1}</Text>
                       </View>
                       <Text
-                        style={[
-                          styles.previewName,
-                          { color: colors.textPrimary },
-                        ]}
+                        style={[styles.previewName, { color: colors.textPrimary }]}
                         numberOfLines={1}
                       >
                         {place?.name ?? stop.placeId}
@@ -735,11 +671,10 @@ export default function ItineraryScreen() {
               </ScrollView>
             </View>
 
-            {/* Action Buttons */}
             <View style={styles.modalActions}>
               <Button
                 title="Cancel"
-                variant="ghost"
+                variant="outline"
                 onPress={() => setOptimizationResult(null)}
                 style={{ flex: 1 }}
               />
@@ -755,7 +690,6 @@ export default function ItineraryScreen() {
         </View>
       </Modal>
 
-      {/* AI Itinerary Planner Modal */}
       <AiPlanModal
         visible={aiPlanModalVisible}
         onClose={() => setAiPlanModalVisible(false)}
@@ -773,130 +707,119 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  daysTabBar: {
-    borderBottomWidth: 1,
-    paddingVertical: Spacing.sm,
-  },
-  daysScroll: {
-    paddingHorizontal: Spacing.lg,
-    gap: Spacing.sm,
-  },
-  dayTabPill: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 8,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    minHeight: 46,
-    justifyContent: 'center',
-  },
-  dayTabContent: {
-    gap: 2,
-  },
-  dayTabMainRow: {
+  sectionDayBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  dayTabTitle: {
-    ...Typography.bodyMedium,
-    fontWeight: '700',
-  },
-  dayTabMiniMeta: {
-    ...Typography.tiny,
-    fontWeight: '500',
-  },
-  countBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: Radius.full,
-  },
-  countBadgeText: {
-    ...Typography.tiny,
-    fontWeight: '700',
-  },
-  bannerWrapper: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
-  },
-  listContent: {
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: 130,
-    gap: Spacing.xs,
-  },
-  dayHeaderRow: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+    paddingBottom: Spacing.xs + 2,
     marginBottom: Spacing.sm,
     marginTop: Spacing.xs,
+    borderBottomWidth: 1,
   },
-  dayTitleGroup: {
-    flex: 1,
-    marginRight: Spacing.sm,
-    gap: 2,
-  },
-  dayHeadingWithChip: {
+  sectionDayLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  sectionDayPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+  },
+  sectionDayPillText: {
+    ...Typography.tiny,
+    fontFamily: FontFamily.bold,
+    color: '#FFFFFF',
+  },
+  sectionDayRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  miniOptimizeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  constrainedItem: {
+    width: '100%',
+    maxWidth: Layout.maxContentWidth,
+    alignSelf: 'center',
+  },
+  listContainer: {
+    flex: 1,
+    minHeight: 0,
+  },
+  listContent: {
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.md,
+    paddingBottom: 112,
+  },
+  dayHeaderCard: {
+    marginBottom: Spacing.md,
+    gap: Spacing.sm,
+  },
+  dayTitleTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     flexWrap: 'wrap',
     gap: Spacing.sm,
   },
+  dayTitleLeft: {
+    gap: 2,
+    flex: 1,
+    minWidth: 180,
+  },
   dayHeading: {
     ...Typography.title,
+    fontFamily: FontFamily.extraBold,
   },
   daySubheading: {
     ...Typography.caption,
   },
-  dayActionsGroup: {
+  dayActionsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
+    flexWrap: 'wrap',
+    gap: Spacing.xs + 2,
   },
-  aiPlanBtn: {
+  actionPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     borderWidth: 1,
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.md,
-    paddingVertical: 8,
-    minHeight: 44,
+    height: 36,
   },
-  aiPlanBtnText: {
-    ...Typography.bodyMedium,
-    fontWeight: '700',
-  },
-  optimizeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1.5,
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 8,
-    minHeight: 44,
-  },
-  optimizeBtnText: {
-    ...Typography.bodyMedium,
-    fontWeight: '700',
+  actionPillText: {
+    ...Typography.caption,
+    fontFamily: FontFamily.bold,
   },
   emptyScrollContent: {
     flexGrow: 1,
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: 130,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.md,
+    paddingBottom: 112,
   },
   emptyAiPlanCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
     padding: Spacing.md,
-    borderRadius: Radius.lg,
+    borderRadius: Radius.card,
     borderWidth: 1,
     marginBottom: Spacing.md,
   },
   emptyAiIcon: {
-    width: 44,
-    height: 44,
+    width: 42,
+    height: 42,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -907,17 +830,14 @@ const styles = StyleSheet.create({
   },
   emptyWeatherContainer: {
     alignItems: 'center',
-    marginTop: Spacing.md,
-    marginBottom: Spacing.sm,
-  },
-  suggestionsWrapper: {
-    marginBottom: Spacing.sm,
+    marginTop: Spacing.sm,
+    marginBottom: Spacing.xs,
   },
   summaryBarWrapper: {
     position: 'absolute',
-    bottom: Spacing.sm,
-    left: Spacing.md,
-    right: Spacing.md,
+    bottom: 0,
+    left: 0,
+    right: 0,
   },
   modalOverlay: {
     flex: 1,
@@ -928,6 +848,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
+    maxWidth: 420,
     borderRadius: Radius.card,
     borderWidth: 1,
     padding: Spacing.xl,
@@ -940,8 +861,8 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   sparkleIcon: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     borderRadius: Radius.full,
     justifyContent: 'center',
     alignItems: 'center',
@@ -951,7 +872,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   modalTitle: {
-    ...Typography.title,
+    ...Typography.title2,
+    fontFamily: FontFamily.bold,
   },
   modalSubtitle: {
     ...Typography.caption,
@@ -960,7 +882,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: Radius.lg,
+    borderRadius: Radius.md,
     borderWidth: 1,
     padding: Spacing.md,
   },
@@ -970,14 +892,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   compareBoxOptimized: {
-    borderRadius: Radius.md,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingVertical: 6,
     paddingHorizontal: 8,
   },
   compareLabel: {
     ...Typography.tiny,
-    fontWeight: '600',
+    fontFamily: FontFamily.bold,
   },
   compareValue: {
     ...Typography.title,
@@ -993,7 +915,7 @@ const styles = StyleSheet.create({
   },
   savingsText: {
     ...Typography.caption,
-    fontWeight: '700',
+    fontFamily: FontFamily.bold,
   },
   optimalNotice: {
     ...Typography.caption,
@@ -1004,8 +926,8 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   previewTitle: {
-    ...Typography.caption,
-    fontWeight: '700',
+    ...Typography.tiny,
+    fontFamily: FontFamily.bold,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -1033,7 +955,7 @@ const styles = StyleSheet.create({
   },
   previewName: {
     ...Typography.bodyMedium,
-    fontWeight: '600',
+    fontFamily: FontFamily.semiBold,
     flex: 1,
   },
   modalActions: {

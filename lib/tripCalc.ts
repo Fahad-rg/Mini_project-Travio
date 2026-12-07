@@ -17,10 +17,12 @@ export { RouteOverrides };
  * Converts a 24-hour "HH:mm" time string to integer minutes from midnight (0..1439).
  */
 export function timeStringToMinutes(timeStr: string): number {
+  if (!timeStr || typeof timeStr !== 'string') return 0;
   const [hStr, mStr] = timeStr.split(':');
   const h = parseInt(hStr ?? '0', 10);
   const m = parseInt(mStr ?? '0', 10);
-  return h * 60 + m;
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return 0;
+  return Math.max(0, Math.min(24 * 60 - 1, h * 60 + m));
 }
 
 /**

@@ -2,10 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
-  Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,11 +11,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { TripMap, TripMapRef } from '@/components/TripMap';
-import { Button } from '@/components/ui/Button';
+import { DayRouteSegment, TripMap, TripMapRef } from '@/components/TripMap';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
-  DAY_COLORS,
+  FontFamily,
+  Layout,
   Radius,
   Shadows,
   Spacing,
@@ -53,22 +50,23 @@ export default function MapScreen() {
     [currentCity]
   );
 
-  // Selected day: null = All Days, 1..N = specific day
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [activeStopId, setActiveStopId] = useState<string | null>(null);
   const [isSheetCollapsed, setIsSheetCollapsed] = useState(false);
 
-  // Routing state
-  const [routeGeometry, setRouteGeometry] = useState<[number, number][]>([]);
+  const [allDayRoutes, setAllDayRoutes] = useState<DayRouteSegment[]>([]);
   const [isApproximateRoute, setIsApproximateRoute] = useState(false);
-  const [isLoadingRoute, setIsLoadingRoute] = useState(false);
+
+  const dayRoutes = useMemo(() => {
+    if (selectedDay === null) return allDayRoutes;
+    return allDayRoutes.filter((seg) => seg.day === selectedDay);
+  }, [allDayRoutes, selectedDay]);
 
   const placesMap = useMemo(
     () => new Map<string, Place>(allPlaces.map((p) => [p.id, p])),
     [allPlaces]
   );
 
-  // Filter stops by selected day
   const visibleStops = useMemo(() => {
     if (selectedDay === null) {
       return stops;
@@ -76,52 +74,60 @@ export default function MapScreen() {
     return stops.filter((s) => s.day === selectedDay);
   }, [stops, selectedDay]);
 
-  // Asynchronously fetch routes whenever stops, preferences, or selected day changes
   useEffect(() => {
     let isCancelled = false;
 
     async function loadRoutes() {
       if (stops.length <= 1) {
-        setRouteGeometry([]);
+        setAllDayRoutes([]);
         setIsApproximateRoute(false);
         setRouteOverrides(undefined);
         return;
       }
 
-      setIsLoadingRoute(true);
-
       try {
         const allLegs: Record<string, LegOverride> = {};
         const days = Array.from(new Set(stops.map((s) => s.day))).sort((a, b) => a - b);
-        let combinedGeometry: [number, number][] = [];
-        let anyApproximate = false;
 
-        for (const day of days) {
-          const dayStops = stops
-            .filter((s) => s.day === day)
-            .sort((a, b) => a.order - b.order);
+        const routeResults = await Promise.all(
+          days.map(async (day) => {
+            const dayStops = stops
+              .filter((s) => s.day === day)
+              .sort((a, b) => a.order - b.order);
 
-          if (dayStops.length > 1) {
+            if (dayStops.length <= 1) {
+              return null;
+            }
+
             const dayRoute = await fetchTripDayRoutes(
               dayStops,
               placesMap,
               preferences.travelMode
             );
-
-            Object.assign(allLegs, dayRoute.legs);
-            if (dayRoute.isApproximate) {
-              anyApproximate = true;
-            }
-
-            if (selectedDay === null || selectedDay === day) {
-              combinedGeometry.push(...dayRoute.fullGeometry);
-            }
-          }
-        }
+            return { day, dayRoute };
+          })
+        );
 
         if (isCancelled) return;
 
-        setRouteGeometry(combinedGeometry);
+        const collectedSegments: DayRouteSegment[] = [];
+        let anyApproximate = false;
+
+        for (const item of routeResults) {
+          if (!item) continue;
+          Object.assign(allLegs, item.dayRoute.legs);
+          if (item.dayRoute.isApproximate) {
+            anyApproximate = true;
+          }
+          collectedSegments.push({
+            day: item.day,
+            color: getDayColor(item.day),
+            geometry: item.dayRoute.fullGeometry,
+            isApproximate: item.dayRoute.isApproximate,
+          });
+        }
+
+        setAllDayRoutes(collectedSegments);
         setIsApproximateRoute(anyApproximate);
 
         if (useRoadRoutes) {
@@ -132,10 +138,6 @@ export default function MapScreen() {
         if (!isCancelled) {
           setIsApproximateRoute(true);
         }
-      } finally {
-        if (!isCancelled) {
-          setIsLoadingRoute(false);
-        }
       }
     }
 
@@ -144,9 +146,8 @@ export default function MapScreen() {
     return () => {
       isCancelled = true;
     };
-  }, [stops, preferences.travelMode, selectedDay, useRoadRoutes, placesMap, setRouteOverrides]);
+  }, [stops, preferences.travelMode, useRoadRoutes, placesMap, setRouteOverrides]);
 
-  // Compute live day summary for bottom sheet
   const daySummary = useMemo(() => {
     return calculateTrip(
       allPlaces,
@@ -156,7 +157,6 @@ export default function MapScreen() {
     );
   }, [allPlaces, visibleStops, preferences, useRoadRoutes, routeOverrides]);
 
-  // Days list for filter chips (1..days)
   const dayTabs = useMemo(() => {
     const list: Array<{ label: string; value: number | null }> = [
       { label: 'All Days', value: null },
@@ -183,7 +183,6 @@ export default function MapScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Full-bleed Map */}
       <TripMap
         ref={mapRef}
         stops={visibleStops}
@@ -191,86 +190,22 @@ export default function MapScreen() {
         city={preferences.city}
         center={mapCenter}
         selectedDay={selectedDay}
-        routeGeometry={routeGeometry}
+        dayRoutes={dayRoutes}
         isApproximateRoute={isApproximateRoute}
         activeStopId={activeStopId}
         onSelectStop={handleMarkerTap}
         style={StyleSheet.absoluteFill}
       />
 
-      {/* Floating Top Controls (Day Chips & Status) */}
-      <SafeAreaView edges={['top']} style={styles.floatingTopContainer} pointerEvents="box-none">
-        <View style={styles.topBarRow} pointerEvents="box-none">
-          {/* City / Map Badge */}
-          <View
-            style={[
-              styles.floatingHeaderPill,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                ...Shadows.md,
-              },
-            ]}
-          >
-            <Ionicons name="map" size={15} color={colors.primary} />
-            <Text style={[styles.floatingHeaderTitle, { color: colors.textPrimary }]}>
-              {preferences.city} Map
-            </Text>
-          </View>
-
-          {/* Route Status Badge */}
-          {stops.length > 1 && (
-            <View
-              style={[
-                styles.routeStatusPill,
-                {
-                  backgroundColor: isApproximateRoute
-                    ? colors.warningLight
-                    : colors.primarySoft,
-                  borderColor: isApproximateRoute
-                    ? colors.warning
-                    : colors.primary,
-                  ...Shadows.sm,
-                },
-              ]}
-            >
-              {isLoadingRoute ? (
-                <ActivityIndicator
-                  size="small"
-                  color={isApproximateRoute ? colors.warning : colors.primary}
-                />
-              ) : (
-                <Ionicons
-                  name={isApproximateRoute ? 'git-commit-outline' : 'navigate'}
-                  size={14}
-                  color={isApproximateRoute ? colors.warning : colors.primary}
-                />
-              )}
-              <Text
-                style={[
-                  styles.routeStatusText,
-                  {
-                    color: isApproximateRoute ? colors.warning : colors.primary,
-                  },
-                ]}
-              >
-                {isLoadingRoute
-                  ? 'Calculating...'
-                  : isApproximateRoute
-                  ? 'Approximate route'
-                  : 'OSRM road route'}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Floating Day Selector Chips */}
-        {preferences.days > 1 && (
-          <View style={styles.chipsWrapper}>
+      {/* Single Clean Floating Top Filter & Status Row */}
+      <View style={styles.floatingTopContainer} pointerEvents="box-none">
+        <View style={styles.topRow} pointerEvents="box-none">
+          {preferences.days > 1 ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.chipsScroll}
+              style={styles.chipsScrollWrap}
             >
               {dayTabs.map((tab) => {
                 const isSelected = selectedDay === tab.value;
@@ -289,28 +224,26 @@ export default function MapScreen() {
                       {
                         backgroundColor: isSelected ? tabColor : colors.surface,
                         borderColor: isSelected ? tabColor : colors.border,
-                        ...Shadows.sm,
+                        ...Shadows.md,
                       },
                     ]}
                     accessibilityRole="button"
                     accessibilityLabel={`Filter by ${tab.label}`}
                   >
-                    {tab.value !== null && (
+                    {tab.value !== null ? (
                       <View
                         style={[
                           styles.dayDot,
-                          {
-                            backgroundColor: isSelected ? '#FFFFFF' : tabColor,
-                          },
+                          { backgroundColor: isSelected ? '#FFFFFF' : tabColor },
                         ]}
                       />
-                    )}
+                    ) : null}
                     <Text
                       style={[
                         styles.dayChipText,
                         {
                           color: isSelected ? '#FFFFFF' : colors.textPrimary,
-                          fontWeight: isSelected ? '700' : '600',
+                          fontFamily: isSelected ? FontFamily.bold : FontFamily.semiBold,
                         },
                       ]}
                     >
@@ -320,12 +253,14 @@ export default function MapScreen() {
                 );
               })}
             </ScrollView>
-          </View>
-        )}
-      </SafeAreaView>
+          ) : (
+            <View />
+          )}
+        </View>
+      </View>
 
       {/* Empty State Overlay */}
-      {stops.length === 0 && (
+      {stops.length === 0 ? (
         <View style={styles.emptyOverlay}>
           <View
             style={[
@@ -339,17 +274,17 @@ export default function MapScreen() {
           >
             <EmptyState
               icon="map-outline"
-              title="No Stops Planned"
-              description={`Add tourist places in ${preferences.city} to view interactive numbered pins, turn-by-turn road paths, and live travel estimates.`}
+              title="Map is Empty"
+              description={`Add attractions in ${preferences.city} to see numbered pins, road routes, and travel estimates here.`}
               actionTitle="Discover Places"
               onActionPress={() => router.push('/(tabs)/discover')}
             />
           </View>
         </View>
-      )}
+      ) : null}
 
-      {/* Floating Draggable Bottom Sheet with Stops List & Day Stats */}
-      {visibleStops.length > 0 && (
+      {/* Floating Bottom Stops Dock */}
+      {visibleStops.length > 0 ? (
         <SafeAreaView
           edges={['bottom']}
           style={styles.floatingBottomContainer}
@@ -365,7 +300,6 @@ export default function MapScreen() {
               },
             ]}
           >
-            {/* Collapse / Expand Handle */}
             <TouchableOpacity
               style={styles.sheetHandleArea}
               onPress={() => {
@@ -377,34 +311,17 @@ export default function MapScreen() {
                 isSheetCollapsed ? 'Expand stops list' : 'Collapse stops list'
               }
             >
-              <View
-                style={[
-                  styles.sheetHandleBar,
-                  { backgroundColor: colors.border },
-                ]}
-              />
+              <View style={[styles.sheetHandleBar, { backgroundColor: colors.border }]} />
             </TouchableOpacity>
 
-            {/* Sheet Header: Stats & Route Legend */}
             <View style={styles.sheetHeader}>
               <View style={styles.sheetHeaderTextGroup}>
-                <Text
-                  style={[
-                    styles.sheetTitle,
-                    { color: colors.textPrimary },
-                  ]}
-                >
-                  {selectedDay === null ? 'All Days' : `Day ${selectedDay}`} Route
+                <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>
+                  {selectedDay === null ? 'All Days' : `Day ${selectedDay}`} · {visibleStops.length}{' '}
+                  {visibleStops.length === 1 ? 'stop' : 'stops'}
                 </Text>
-                <Text
-                  style={[
-                    styles.sheetStats,
-                    { color: colors.textSecondary },
-                  ]}
-                >
-                  {visibleStops.length} {visibleStops.length === 1 ? 'stop' : 'stops'} •{' '}
-                  {daySummary.totalKm} km •{' '}
-                  {formatDurationMins(daySummary.travelMins)} travel
+                <Text style={[styles.sheetStats, { color: colors.textSecondary }]}>
+                  {daySummary.totalKm} km · {formatDurationMins(daySummary.travelMins)} travel
                 </Text>
               </View>
 
@@ -412,34 +329,26 @@ export default function MapScreen() {
                 style={[
                   styles.viewItineraryBtn,
                   {
-                    backgroundColor: colors.primarySoft,
-                    borderColor: colors.primary,
+                    backgroundColor: colors.primarysoft,
+                    borderColor: colors.primaryLight,
                   },
                 ]}
                 onPress={() => router.push('/(tabs)/itinerary')}
                 accessibilityRole="button"
-                accessibilityLabel="View itinerary"
+                accessibilityLabel="Open itinerary"
               >
                 <Ionicons name="list" size={14} color={colors.primary} />
-                <Text
-                  style={[
-                    styles.viewItineraryBtnText,
-                    { color: colors.primary },
-                  ]}
-                >
+                <Text style={[styles.viewItineraryBtnText, { color: colors.primary }]}>
                   Itinerary
                 </Text>
               </TouchableOpacity>
             </View>
 
-            {/* Horizontal Stops Sequence (hidden when collapsed) */}
-            {!isSheetCollapsed && (
+            {!isSheetCollapsed ? (
               <FlatList
                 horizontal
                 data={visibleStops}
-                keyExtractor={(item) =>
-                  `${item.placeId}-${item.day}-${item.order}`
-                }
+                keyExtractor={(item) => `${item.placeId}-${item.day}-${item.order}`}
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.stopsListContent}
                 renderItem={({ item, index }) => {
@@ -454,55 +363,53 @@ export default function MapScreen() {
                       style={[
                         styles.stopChipCard,
                         {
-                          backgroundColor: isActive
-                            ? colors.primarySoft
-                            : colors.surfaceAlt,
-                          borderColor: isActive
-                            ? colors.primary
-                            : colors.border,
+                          backgroundColor: isActive ? colors.primarysoft : colors.surfaceAlt,
+                          borderColor: isActive ? pinColor : colors.border,
                         },
                       ]}
                       onPress={() => handleStopPress(item)}
                       accessibilityRole="button"
                       accessibilityLabel={`Focus ${place.name}`}
                     >
-                      <View
-                        style={[
-                          styles.stopNumberBadge,
-                          { backgroundColor: pinColor },
-                        ]}
-                      >
+                      <View style={[styles.stopNumberBadge, { backgroundColor: pinColor }]}>
                         <Text style={styles.stopNumberText}>{index + 1}</Text>
                       </View>
 
                       <View style={styles.stopTextGroup}>
                         <Text
-                          style={[
-                            styles.stopName,
-                            { color: colors.textPrimary },
-                          ]}
+                          style={[styles.stopName, { color: colors.textPrimary }]}
                           numberOfLines={1}
                         >
                           {place.name}
                         </Text>
-                        <Text
-                          style={[
-                            styles.stopMeta,
-                            { color: colors.textSecondary },
-                          ]}
-                        >
-                          Day {item.day} •{' '}
-                          {item.customVisitMins ?? place.avgVisitMins}m visit
+                        <Text style={[styles.stopMeta, { color: colors.textSecondary }]}>
+                          Day {item.day} · {item.customVisitMins ?? place.avgVisitMins}m
                         </Text>
                       </View>
+
+                      {isActive ? (
+                        <TouchableOpacity
+                          onPress={() =>
+                            router.push({
+                              pathname: '/place-detail',
+                              params: { placeId: place.id },
+                            })
+                          }
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={`View details for ${place.name}`}
+                        >
+                          <Ionicons name="information-circle-outline" size={18} color={pinColor} />
+                        </TouchableOpacity>
+                      ) : null}
                     </TouchableOpacity>
                   );
                 }}
               />
-            )}
+            ) : null}
           </View>
         </SafeAreaView>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -513,75 +420,45 @@ const styles = StyleSheet.create({
   },
   floatingTopContainer: {
     position: 'absolute',
-    top: 0,
+    top: Spacing.sm,
     left: 0,
     right: 0,
     zIndex: 20,
     paddingHorizontal: Spacing.md,
-    gap: Spacing.xs,
   },
-  topBarRow: {
+  topRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: Spacing.xs,
+    gap: Spacing.sm,
   },
-  floatingHeaderPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 7,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    minHeight: 40,
-  },
-  floatingHeaderTitle: {
-    ...Typography.bodyMedium,
-    fontWeight: '700',
-  },
-  routeStatusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 7,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    minHeight: 40,
-  },
-  routeStatusText: {
-    ...Typography.tiny,
-    fontWeight: '700',
-  },
-  chipsWrapper: {
-    marginTop: 4,
+  chipsScrollWrap: {
+    flex: 1,
   },
   chipsScroll: {
     gap: Spacing.xs,
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   dayChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     paddingHorizontal: Spacing.md,
-    paddingVertical: 8,
+    height: 36,
     borderRadius: Radius.full,
     borderWidth: 1,
-    minHeight: 40,
   },
   dayDot: {
-    width: 8,
-    height: 8,
-    borderRadius: Radius.full,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
   dayChipText: {
-    ...Typography.caption,
+    fontSize: 12,
   },
   emptyOverlay: {
     position: 'absolute',
-    top: 100,
+    top: 72,
     left: Spacing.md,
     right: Spacing.md,
     alignItems: 'center',
@@ -591,7 +468,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     borderRadius: Radius.card,
-    padding: Spacing.lg,
+    padding: Spacing.md,
     borderWidth: 1,
   },
   floatingBottomContainer: {
@@ -602,6 +479,9 @@ const styles = StyleSheet.create({
     zIndex: 25,
     paddingHorizontal: Spacing.md,
     paddingBottom: Spacing.xs,
+    maxWidth: Layout.maxContentWidth,
+    width: '100%',
+    alignSelf: 'center',
   },
   bottomSheetCard: {
     borderRadius: Radius.card,
@@ -626,13 +506,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingBottom: 2,
+    gap: Spacing.sm,
   },
   sheetHeaderTextGroup: {
     flex: 1,
   },
   sheetTitle: {
-    ...Typography.title2,
-    fontWeight: '700',
+    ...Typography.title3,
+    fontFamily: FontFamily.bold,
   },
   sheetStats: {
     ...Typography.caption,
@@ -642,15 +523,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 6,
+    paddingHorizontal: Spacing.md,
+    height: 34,
     borderRadius: Radius.full,
     borderWidth: 1,
-    minHeight: 34,
   },
   viewItineraryBtnText: {
     ...Typography.tiny,
-    fontWeight: '700',
+    fontFamily: FontFamily.bold,
   },
   stopsListContent: {
     gap: Spacing.sm,
@@ -664,9 +544,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
     borderRadius: Radius.md,
     borderWidth: 1.5,
-    minWidth: 160,
-    maxWidth: 220,
-    minHeight: 46,
+    minWidth: 168,
+    maxWidth: 230,
+    minHeight: 48,
   },
   stopNumberBadge: {
     width: 24,
@@ -684,8 +564,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stopName: {
-    ...Typography.bodyMedium,
-    fontWeight: '700',
+    ...Typography.caption,
+    fontFamily: FontFamily.bold,
+    fontSize: 13,
   },
   stopMeta: {
     ...Typography.tiny,

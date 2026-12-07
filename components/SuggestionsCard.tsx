@@ -44,11 +44,11 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
       <View style={styles.header}>
         <View style={styles.headerTitleGroup}>
           <View style={[styles.iconCircle, { backgroundColor: colors.accentLight }]}>
-            <Ionicons name="sparkles" size={16} color={colors.accentDark} />
+            <Ionicons name="bulb-outline" size={16} color={colors.accentDark} />
           </View>
           <Text
             style={[
-              Typography.title3,
+              Typography.bodyBold,
               styles.headerTitle,
               { color: colors.textPrimary, fontFamily: FontFamily.bold },
             ]}
@@ -58,7 +58,7 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
         </View>
         <View style={[styles.badge, { backgroundColor: colors.primarysoft }]}>
           <Text style={[styles.badgeText, { color: colors.primary, fontFamily: FontFamily.bold }]}>
-            {suggestions.length} active
+            {suggestions.length} tip{suggestions.length > 1 ? 's' : ''}
           </Text>
         </View>
       </View>
@@ -68,7 +68,7 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
           const isOverBudget = suggestion.type === 'REMOVE_LOW_VALUE';
           const isRain = suggestion.type === 'RAIN_INDOOR';
 
-          let iconName: keyof typeof Ionicons.glyphMap = 'bulb-outline';
+          let iconName: keyof typeof Ionicons.glyphMap = 'sparkles-outline';
           let accentColor: string = colors.primary;
 
           if (isOverBudget) {
@@ -76,7 +76,7 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
             accentColor = colors.danger;
           } else if (isRain) {
             iconName = 'rainy-outline';
-            accentColor = '#0284C7';
+            accentColor = colors.info;
           } else if (suggestion.type === 'SWAP_ORDER') {
             iconName = 'swap-vertical-outline';
             accentColor = colors.warning;
@@ -95,7 +95,7 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
             >
               <View style={styles.itemTopRow}>
                 <View style={styles.iconAndTitle}>
-                  <Ionicons name={iconName} size={18} color={accentColor} />
+                  <Ionicons name={iconName} size={16} color={accentColor} />
                   <Text
                     style={[
                       Typography.bodyBold,
@@ -135,11 +135,12 @@ export const SuggestionsCard: React.FC<SuggestionsCardProps> = ({
                     <Text
                       style={[
                         Typography.tiny,
-                        styles.savingsText,
                         { color: colors.success, fontFamily: FontFamily.bold },
                       ]}
                     >
-                      {isOverBudget ? `Save ${formatINR(suggestion.savingsOrCost)}` : formatINR(suggestion.savingsOrCost)}
+                      {isOverBudget
+                        ? `Saves ${formatINR(suggestion.savingsOrCost)}`
+                        : formatINR(suggestion.savingsOrCost)}
                     </Text>
                   </View>
                 ) : null}
@@ -168,9 +169,9 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: Radius.card,
     borderWidth: 1,
-    padding: Spacing.lg,
-    marginBottom: Spacing.lg,
-    gap: Spacing.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+    gap: Spacing.sm,
   },
   header: {
     flexDirection: 'row',
@@ -183,14 +184,14 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   iconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
   },
   headerTitle: {
-    flex: 1,
+    fontSize: 14,
   },
   badge: {
     paddingHorizontal: 8,
@@ -207,7 +208,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
     padding: Spacing.md,
-    gap: 8,
+    gap: 6,
   },
   itemTopRow: {
     flexDirection: 'row',
@@ -222,14 +223,15 @@ const styles = StyleSheet.create({
   },
   itemTitle: {
     flex: 1,
+    fontSize: 13,
   },
   dismissBtn: {
-    width: 44,
-    height: 44,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: -10,
-    marginTop: -10,
+    marginRight: -8,
+    marginTop: -8,
   },
   itemDesc: {
     lineHeight: 18,
@@ -239,25 +241,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: Spacing.sm,
-    marginTop: 2,
+    marginTop: 4,
   },
   savingsPill: {
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: Radius.full,
     marginRight: 'auto',
-  },
-  savingsText: {
-    fontWeight: '700',
   },
   applyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 8,
     borderRadius: Radius.full,
-    minHeight: 44,
+    minHeight: 38,
     justifyContent: 'center',
   },
   applyBtnText: {

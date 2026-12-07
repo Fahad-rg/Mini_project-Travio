@@ -1,11 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -18,25 +17,33 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { TravioLogo } from '@/components/TravioLogo';
 import { Badge } from '@/components/ui/Badge';
-import { Button, Card, Chip, SectionHeader } from '@/components/ui';
+import { Button, Card, Chip, ResponsiveContainer, SectionHeader } from '@/components/ui';
+import { COST_PER_KM, DEFAULT_FOOD_PER_DAY, SPEED_KMH } from '@/constants/config';
 import {
-  Colors,
+  CATEGORY_LIST,
   FontFamily,
+  Layout,
   Radius,
   Shadows,
   Spacing,
   Typography,
   useThemeColors,
 } from '@/constants/theme';
+import {
+  BUDGET_TIER_LABELS,
+  BUDGET_TIER_OPTIONS,
+  calculateBudgetTiers,
+  parseBudgetTierLabel,
+  resolveBudgetInputValue,
+} from '@/lib/budget';
 import { MYSURU_CITY, placesRepository } from '@/lib/data/placesRepository';
-import { triggerHaptic } from '@/lib/haptics';
 import { formatINR } from '@/lib/format';
+import { triggerHaptic } from '@/lib/haptics';
 import { timeStringToMinutes } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
-import { Category, City, DestinationOption, TravelMode } from '@/types';
-
-const QUICK_BUDGETS = [500, 1000, 1500, 3000];
+import { BudgetTier, Category, City, DestinationOption, TravelMode } from '@/types';
 
 export const POPULAR_INDIA_STARTERS: {
   name: string;
@@ -45,7 +52,10 @@ export const POPULAR_INDIA_STARTERS: {
   isVerified?: boolean;
 }[] = [
   { name: 'Mysuru', state: 'Karnataka', slug: 'mysuru-karnataka', isVerified: true },
-  { name: 'Goa', state: 'Goa', slug: 'goa-goa' },
+  { name: 'Kashmir', state: 'Jammu & Kashmir', slug: 'kashmir-jammu-kashmir', isVerified: true },
+  { name: 'Mangaluru', state: 'Karnataka', slug: 'mangaluru-karnataka', isVerified: true },
+  { name: 'Goa', state: 'Goa', slug: 'goa-goa', isVerified: true },
+  { name: 'Kodaikanal', state: 'Tamil Nadu', slug: 'kodaikanal-tamil-nadu', isVerified: true },
   { name: 'Jaipur', state: 'Rajasthan', slug: 'jaipur-rajasthan' },
   { name: 'Manali', state: 'Himachal Pradesh', slug: 'manali-himachal-pradesh' },
   { name: 'Hampi', state: 'Karnataka', slug: 'hampi-karnataka' },
@@ -54,26 +64,15 @@ export const POPULAR_INDIA_STARTERS: {
   { name: 'Udaipur', state: 'Rajasthan', slug: 'udaipur-rajasthan' },
 ];
 
-const CATEGORIES: { id: Category; label: string; icon: string }[] = [
-  { id: 'historical', label: 'Historical', icon: '🏛️' },
-  { id: 'nature', label: 'Nature', icon: '🌿' },
-  { id: 'religious', label: 'Religious', icon: '🛕' },
-  { id: 'food', label: 'Food', icon: '🍛' },
-  { id: 'shopping', label: 'Shopping', icon: '🛍️' },
-  { id: 'adventure', label: 'Adventure', icon: '🧗' },
-  { id: 'museum', label: 'Museum', icon: '🖼️' },
-];
-
 const TRAVEL_MODES: {
   id: TravelMode;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
-  speed: string;
 }[] = [
-  { id: 'walk', label: 'Walk', icon: 'walk-outline', speed: '4 km/h' },
-  { id: 'bike', label: 'Bike', icon: 'bicycle-outline', speed: '18 km/h' },
-  { id: 'auto', label: 'Auto', icon: 'flash-outline', speed: '25 km/h' },
-  { id: 'cab', label: 'Cab', icon: 'car-outline', speed: '32 km/h' },
+  { id: 'own_vehicle', label: 'Own Vehicle', icon: 'car-sport-outline' },
+  { id: 'bike', label: 'Bike', icon: 'bicycle-outline' },
+  { id: 'auto', label: 'Auto', icon: 'flash-outline' },
+  { id: 'cab', label: 'Cab', icon: 'car-outline' },
 ];
 
 const START_TIMES = ['08:00', '09:00', '10:00', '11:00'];
@@ -95,6 +94,7 @@ export default function PreferencesScreen() {
     (state) => state.hasConfiguredPreferences
   );
   const stops = useTripStore((state) => state.stops);
+  const storePlaces = useTripStore((state) => state.places);
   const clearTrip = useTripStore((state) => state.clearTrip);
 
   const isEditMode = hasConfiguredPreferences;
@@ -105,7 +105,6 @@ export default function PreferencesScreen() {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [recentCities, setRecentCities] = useState<City[]>([]);
-  const [popularCities, setPopularCities] = useState<City[]>([MYSURU_CITY]);
 
   // Destination Resolution & Polling State
   const [isResolving, setIsResolving] = useState(false);
@@ -118,7 +117,15 @@ export default function PreferencesScreen() {
   const [pollElapsedSec, setPollElapsedSec] = useState(0);
 
   // Form State
-  const [budgetStr, setBudgetStr] = useState(String(currentPrefs.budget));
+  const budgetInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [selectedBudgetTier, setSelectedBudgetTier] = useState<BudgetTier | null>(
+    currentPrefs.budgetTier ?? null
+  );
+  const [budgetStr, setBudgetStr] = useState(
+    currentPrefs.budgetTier
+      ? BUDGET_TIER_LABELS[currentPrefs.budgetTier]
+      : String(currentPrefs.budget)
+  );
   const [days, setDays] = useState(currentPrefs.days);
   const [startDate, setStartDate] = useState(currentPrefs.startDate ?? '');
   const [interests, setInterests] = useState<Category[]>(currentPrefs.interests);
@@ -126,6 +133,7 @@ export default function PreferencesScreen() {
   const [dayStart, setDayStart] = useState(currentPrefs.dayStart);
   const [dayEnd, setDayEnd] = useState(currentPrefs.dayEnd);
   const [foodStr, setFoodStr] = useState(String(currentPrefs.foodPerDay));
+  const [showScheduleAdvanced, setShowScheduleAdvanced] = useState(false);
 
   // Confirmation Modals
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -140,18 +148,14 @@ export default function PreferencesScreen() {
     startDate?: string;
   }>({});
 
-  // Load Recent & Popular Destinations
+  // Load Recent Destinations
   useEffect(() => {
     let mounted = true;
     const loadDestinations = async () => {
       try {
-        const [recent, popular] = await Promise.all([
-          placesRepository.getRecentCities(),
-          placesRepository.getPopularCities(),
-        ]);
+        const recent = await placesRepository.getRecentCities();
         if (mounted) {
           setRecentCities(recent);
-          setPopularCities(popular);
         }
       } catch (err) {
         console.warn('Failed loading destination suggestions:', err);
@@ -168,7 +172,12 @@ export default function PreferencesScreen() {
     if (currentCityStore) {
       setSelectedCity(currentCityStore);
     }
-    setBudgetStr(String(currentPrefs.budget));
+    setSelectedBudgetTier(currentPrefs.budgetTier ?? null);
+    setBudgetStr(
+      currentPrefs.budgetTier
+        ? BUDGET_TIER_LABELS[currentPrefs.budgetTier]
+        : String(currentPrefs.budget)
+    );
     setDays(currentPrefs.days);
     setStartDate(currentPrefs.startDate ?? '');
     setInterests(currentPrefs.interests);
@@ -213,7 +222,61 @@ export default function PreferencesScreen() {
     return () => sub.remove();
   }, [isEditMode, isResolving, showConfirmModal, showNewTripModal]);
 
-  // Destination Search Submission & Polling Flow
+  const applyResolvedCity = async (cityToApply: City) => {
+    setSelectedCity(cityToApply);
+    setSearchQuery('');
+    setIsResolving(false);
+    setResolutionStatus('idle');
+    triggerHaptic('success');
+
+    try {
+      const cityPlaces = await placesRepository.getPlaces(cityToApply.id);
+      setPlaces(cityPlaces);
+      setCurrentCity(cityToApply);
+    } catch (err) {
+      console.warn('Failed to load places for city:', err);
+    }
+  };
+
+  const pollCityUntilReady = (slugOrId: string, cityName: string) => {
+    const startTime = Date.now();
+    const interval = setInterval(async () => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      setPollElapsedSec(elapsed);
+
+      if (elapsed > 90) {
+        clearInterval(interval);
+        setResolutionStatus('failed');
+        setErrorMessage(
+          `Building ${cityName} is taking longer than expected. Please retry in a few moments.`
+        );
+        return;
+      }
+
+      try {
+        const city =
+          (await placesRepository.getCityById(slugOrId)) ??
+          (await placesRepository.getCityBySlug(slugOrId));
+
+        if (city) {
+          if (city.status === 'ready') {
+            clearInterval(interval);
+            await applyResolvedCity(city);
+          } else if (city.status === 'failed') {
+            clearInterval(interval);
+            setResolutionStatus('failed');
+            setErrorMessage(
+              city.errorMessage ||
+                `Failed to build ${cityName}. Please try searching again.`
+            );
+          }
+        }
+      } catch (err) {
+        console.warn('Polling error:', err);
+      }
+    }, 3000);
+  };
+
   const handleSearchDestination = async (queryToSearch: string) => {
     const trimmed = queryToSearch.trim();
     if (!trimmed) return;
@@ -263,7 +326,6 @@ export default function PreferencesScreen() {
         return;
       }
 
-      // 'failed'
       setResolutionStatus('failed');
       setErrorMessage(
         result.error || 'Failed to generate destination. Please try again.'
@@ -327,13 +389,19 @@ export default function PreferencesScreen() {
 
   const handleSelectStarterChip = async (item: (typeof POPULAR_INDIA_STARTERS)[0]) => {
     triggerHaptic('selection');
-    // If Mysuru, instant offline bundled fallback
     if (item.name === 'Mysuru') {
       await applyResolvedCity(MYSURU_CITY);
       return;
     }
 
-    // Check if city is cached already in repository
+    if (item.isVerified) {
+      const resolved = await placesRepository.resolveDestination(item.name);
+      if (resolved.status === 'ready' && resolved.city) {
+        await applyResolvedCity(resolved.city);
+        return;
+      }
+    }
+
     const cached =
       (await placesRepository.getCityBySlug(item.slug)) ??
       (await placesRepository.getCityBySlug(item.name.toLowerCase()));
@@ -343,7 +411,6 @@ export default function PreferencesScreen() {
       return;
     }
 
-    // Unseen: trigger resolution with state
     setSearchQuery(`${item.name}, ${item.state}`);
     await handleSelectAmbiguousOption({
       name: item.name,
@@ -353,63 +420,8 @@ export default function PreferencesScreen() {
     });
   };
 
-  const applyResolvedCity = async (cityToApply: City) => {
-    setSelectedCity(cityToApply);
-    setSearchQuery('');
-    setIsResolving(false);
-    setResolutionStatus('idle');
-    triggerHaptic('success');
-
-    // Fetch places for this city and update store
-    try {
-      const cityPlaces = await placesRepository.getPlaces(cityToApply.id);
-      setPlaces(cityPlaces);
-      setCurrentCity(cityToApply);
-    } catch (err) {
-      console.warn('Failed to load places for city:', err);
-    }
-  };
-
-  const pollCityUntilReady = (slugOrId: string, cityName: string) => {
-    const startTime = Date.now();
-    const interval = setInterval(async () => {
-      const elapsed = Math.floor((Date.now() - startTime) / 1000);
-      setPollElapsedSec(elapsed);
-
-      if (elapsed > 90) {
-        clearInterval(interval);
-        setResolutionStatus('failed');
-        setErrorMessage(
-          `Building ${cityName} is taking longer than expected. Please retry in a few moments.`
-        );
-        return;
-      }
-
-      try {
-        const city =
-          (await placesRepository.getCityById(slugOrId)) ??
-          (await placesRepository.getCityBySlug(slugOrId));
-
-        if (city) {
-          if (city.status === 'ready') {
-            clearInterval(interval);
-            await applyResolvedCity(city);
-          } else if (city.status === 'failed') {
-            clearInterval(interval);
-            setResolutionStatus('failed');
-            setErrorMessage(
-              city.errorMessage ||
-                `Failed to build ${cityName}. Please try searching again.`
-            );
-          }
-        }
-      } catch (err) {
-        console.warn('Polling error:', err);
-      }
-    }, 3000);
-  };
-
   const toggleInterest = (category: Category) => {
+    triggerHaptic('selection');
     setInterests((prev) =>
       prev.includes(category)
         ? prev.filter((c) => c !== category)
@@ -419,10 +431,10 @@ export default function PreferencesScreen() {
   };
 
   const handleDaysChange = (delta: number) => {
+    triggerHaptic('selection');
     setDays((prev) => Math.max(1, Math.min(7, prev + delta)));
   };
 
-  // Helper date buttons
   const setDateToday = () => {
     const today = new Date().toISOString().split('T')[0];
     setStartDate(today);
@@ -441,8 +453,60 @@ export default function PreferencesScreen() {
     setErrors((e) => ({ ...e, startDate: undefined }));
   };
 
+  const parsedFoodForTiers = parseInt(foodStr.trim(), 10);
+  const budgetTiers = useMemo(
+    () =>
+      calculateBudgetTiers({
+        places: storePlaces,
+        days,
+        travelMode,
+        foodPerDay: Number.isNaN(parsedFoodForTiers)
+          ? DEFAULT_FOOD_PER_DAY
+          : parsedFoodForTiers,
+      }),
+    [storePlaces, days, travelMode, parsedFoodForTiers]
+  );
+
+  const handleSelectBudgetTier = (tier: BudgetTier) => {
+    triggerHaptic('selection');
+    setSelectedBudgetTier(tier);
+    setBudgetStr(BUDGET_TIER_LABELS[tier]);
+    setErrors((e) => ({ ...e, budget: undefined }));
+  };
+
+  const handleBudgetInputChange = (val: string) => {
+    const matchedTier = parseBudgetTierLabel(val);
+    if (matchedTier) {
+      setSelectedBudgetTier(matchedTier);
+      setBudgetStr(val);
+    } else if (selectedBudgetTier !== null) {
+      // Transition cleanly from a named tier preset ("Lowest") back to numeric entry
+      const digitsOnly = val.replace(/[^\d]/g, '');
+      setSelectedBudgetTier(null);
+      setBudgetStr(digitsOnly);
+    } else {
+      setSelectedBudgetTier(null);
+      setBudgetStr(val);
+    }
+    setErrors((e) => ({ ...e, budget: undefined }));
+  };
+
+  const handleClearBudget = () => {
+    triggerHaptic('light');
+    setSelectedBudgetTier(null);
+    setBudgetStr('');
+    setErrors((e) => ({ ...e, budget: undefined }));
+    budgetInputRef.current?.focus();
+  };
+
   const savePreferencesAndNavigate = (shouldClearStops: boolean) => {
-    const budgetNum = parseInt(budgetStr.trim(), 10);
+    const budgetNum = resolveBudgetInputValue(
+      budgetStr,
+      selectedBudgetTier,
+      budgetTiers
+    );
+    const tierToSave =
+      selectedBudgetTier ?? parseBudgetTierLabel(budgetStr) ?? undefined;
     const foodNum = parseInt(foodStr.trim(), 10);
 
     if (shouldClearStops) {
@@ -456,6 +520,7 @@ export default function PreferencesScreen() {
       cityId: selectedCity.id,
       startDate: startDate.trim() || undefined,
       budget: budgetNum,
+      budgetTier: tierToSave,
       days,
       interests,
       travelMode,
@@ -478,26 +543,30 @@ export default function PreferencesScreen() {
   };
 
   const handleSave = () => {
-    const budgetNum = parseInt(budgetStr.trim(), 10);
+    const budgetNum = resolveBudgetInputValue(
+      budgetStr,
+      selectedBudgetTier,
+      budgetTiers
+    );
     const foodNum = parseInt(foodStr.trim(), 10);
     const newErrors: typeof errors = {};
 
-    if (isNaN(budgetNum) || budgetNum <= 0) {
+    if (!budgetNum || budgetNum <= 0) {
       newErrors.budget = 'Please enter a valid trip budget greater than ₹0.';
     }
 
     if (interests.length === 0) {
-      newErrors.interests = 'Please select at least one interest category.';
+      newErrors.interests = 'Please select at least one interest.';
     }
 
     if (isNaN(foodNum) || foodNum < 0) {
-      newErrors.food = 'Food allowance must be ₹0 or more per day.';
+      newErrors.food = 'Meal allowance must be ₹0 or more per day.';
     }
 
     const startMins = timeStringToMinutes(dayStart);
     const endMins = timeStringToMinutes(dayEnd);
     if (startMins >= endMins) {
-      newErrors.timing = 'Day start time must be before day end time.';
+      newErrors.timing = 'Start time must be before end time.';
     }
 
     if (startDate.trim()) {
@@ -509,6 +578,9 @@ export default function PreferencesScreen() {
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
+      if (newErrors.food || newErrors.timing || newErrors.startDate) {
+        setShowScheduleAdvanced(true);
+      }
       return;
     }
 
@@ -542,7 +614,18 @@ export default function PreferencesScreen() {
     clearTrip();
   };
 
-  const currentBudgetNum = parseInt(budgetStr.trim(), 10);
+  const activeBudgetTier = selectedBudgetTier ?? parseBudgetTierLabel(budgetStr);
+  const currentBudgetNum = resolveBudgetInputValue(
+    budgetStr,
+    selectedBudgetTier,
+    budgetTiers
+  );
+  const formattedBudgetPreview =
+    currentBudgetNum > 0
+      ? activeBudgetTier
+        ? BUDGET_TIER_LABELS[activeBudgetTier]
+        : formatINR(currentBudgetNum)
+      : '₹0';
 
   return (
     <SafeAreaView
@@ -551,7 +634,7 @@ export default function PreferencesScreen() {
     >
       <Stack.Screen
         options={{
-          title: isEditMode ? 'Edit Preferences' : 'Trip Preferences',
+          title: isEditMode ? 'Trip Setup' : 'Plan Your Trip',
           headerBackVisible: false,
           headerLeft: isEditMode
             ? () => (
@@ -562,7 +645,7 @@ export default function PreferencesScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Back"
                 >
-                  <Ionicons name="arrow-back" size={24} color={colors.primary} />
+                  <Ionicons name="arrow-back" size={22} color={colors.primary} />
                 </TouchableOpacity>
               )
             : () => null,
@@ -578,701 +661,685 @@ export default function PreferencesScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Gradient Hero Header */}
-          <LinearGradient
-            colors={[colors.primaryDark, colors.primary]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.heroBanner}
-          >
-            <View style={styles.heroLogoBadge}>
-              <Image
-                source={require('@/assets/images/travio-logo-horizontal.png')}
-                style={styles.heroLogo}
-                resizeMode="contain"
-                accessibilityLabel="Travio - Your places. Your budget. Your plan."
+          <ResponsiveContainer style={styles.contentStack}>
+            {/* Friendly Hero Banner */}
+            <LinearGradient
+              colors={[colors.primaryDark, colors.primary]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.heroBanner}
+            >
+              <View style={styles.heroTopRow}>
+                <View style={styles.heroLogoBadge}>
+                  <TravioLogo size="compact" tone="light" />
+                </View>
+                <View style={styles.heroTagPill}>
+                  <Text style={styles.heroTagText}>India Planner</Text>
+                </View>
+              </View>
+
+              <Text style={styles.heroTitle}>
+                {isEditMode ? 'Update your trip basics' : 'Where would you like to go?'}
+              </Text>
+              <Text style={styles.heroSubtitle}>
+                Pick a city, set your budget, and choose what you love. You stay in complete control of every stop.
+              </Text>
+            </LinearGradient>
+
+            {/* Step 1: Destination */}
+            <Card>
+              <SectionHeader
+                title="1. Destination"
+                subtitle="Search any Indian city or pick a popular spot"
+                icon={<Ionicons name="location-outline" size={20} color={colors.primary} />}
               />
-            </View>
-            <Text style={styles.heroTitle}>
-              {isEditMode ? 'Tailor Your Journey' : 'Plan Your Journey'}
-            </Text>
-            <Text style={styles.heroSubtitle}>
-              Your places. Your budget. Your plan. Travio balances travel time,
-              costs and attractions dynamically.
-            </Text>
-          </LinearGradient>
 
-          {/* 1. Destination Search & Selection */}
-          <Card>
-            <SectionHeader
-              title="1. Destination"
-              subtitle="Search any destination in India or pick below:"
-              icon={
-                <Ionicons name="location-outline" size={20} color={colors.primary} />
-              }
-            />
+              <View style={styles.searchRow}>
+                <View
+                  style={[
+                    styles.searchBar,
+                    {
+                      backgroundColor: colors.surfaceAlt,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Ionicons name="search" size={18} color={colors.textMuted} />
+                  <TextInput
+                    style={[styles.searchInput, { color: colors.textPrimary }]}
+                    placeholder="Try Mysore, Kashmir, Mangalore, Goa..."
+                    placeholderTextColor={colors.textMuted}
+                    value={searchQuery}
+                    onChangeText={setSearchQuery}
+                    returnKeyType="search"
+                    onSubmitEditing={() => handleSearchDestination(searchQuery)}
+                    accessibilityLabel="Search destination"
+                  />
+                  {searchQuery.length > 0 ? (
+                    <TouchableOpacity
+                      onPress={() => setSearchQuery('')}
+                      style={styles.clearSearchBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear query"
+                    >
+                      <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
 
-            {/* Destination Search Input */}
-            <View style={styles.searchRow}>
+                <TouchableOpacity
+                  style={[
+                    styles.searchSubmitBtn,
+                    {
+                      backgroundColor: searchQuery.trim() ? colors.primary : colors.surfaceAlt,
+                      borderColor: searchQuery.trim() ? colors.primary : colors.border,
+                    },
+                  ]}
+                  onPress={() => handleSearchDestination(searchQuery)}
+                  disabled={!searchQuery.trim() || isResolving}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Submit search"
+                >
+                  <Ionicons
+                    name="arrow-forward"
+                    size={18}
+                    color={searchQuery.trim() ? '#FFFFFF' : colors.textMuted}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              {/* Selected Destination Card */}
               <View
                 style={[
-                  styles.searchBar,
+                  styles.selectedCityBanner,
                   {
-                    backgroundColor: colors.surfaceAlt,
-                    borderColor: colors.border,
+                    backgroundColor: colors.primarysoft,
+                    borderColor: colors.primaryLight,
                   },
                 ]}
               >
-                <Ionicons
-                  name="search"
-                  size={18}
-                  color={colors.textSecondary}
-                  style={styles.searchIcon}
-                />
-                <TextInput
-                  style={[styles.searchInput, { color: colors.textPrimary }]}
-                  placeholder="e.g. Manali, Ooty, Goa, Mysuru..."
-                  placeholderTextColor={colors.textMuted}
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  returnKeyType="search"
-                  onSubmitEditing={() => handleSearchDestination(searchQuery)}
-                  accessibilityLabel="Search destination"
-                />
-                {searchQuery.length > 0 ? (
-                  <TouchableOpacity
-                    onPress={() => setSearchQuery('')}
-                    style={styles.clearSearchBtn}
-                    accessibilityRole="button"
-                    accessibilityLabel="Clear query"
-                  >
-                    <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-
-              <TouchableOpacity
-                style={[
-                  styles.searchSubmitBtn,
-                  { backgroundColor: colors.primary },
-                  Shadows.sm,
-                ]}
-                onPress={() => handleSearchDestination(searchQuery)}
-                disabled={!searchQuery.trim() || isResolving}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Submit search"
-              >
-                <Text style={styles.searchSubmitText}>Search</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Active Destination Card */}
-            <View
-              style={[
-                styles.selectedCityBanner,
-                {
-                  backgroundColor: colors.primarysoft,
-                  borderColor: colors.primary,
-                },
-              ]}
-            >
-              <View style={styles.selectedCityIconBox}>
-                <Ionicons name="navigate" size={20} color={colors.primary} />
-              </View>
-              <View style={styles.selectedCityInfo}>
-                <View style={styles.selectedCityHeader}>
-                  <Text
-                    style={[
-                      Typography.title3,
-                      { color: colors.textPrimary, fontFamily: FontFamily.bold },
-                    ]}
-                  >
-                    {[selectedCity.name, selectedCity.region].filter(Boolean).join(', ')}
-                  </Text>
-                  {selectedCity.source === 'ai' ? (
-                    <Badge
-                      label="AI-estimated"
-                      variant="warning"
-                      size="sm"
-                      icon={<Ionicons name="sparkles" size={10} color="#B45309" />}
-                    />
-                  ) : (
-                    <Badge
-                      label="Verified"
-                      variant="success"
-                      size="sm"
-                      icon={<Ionicons name="checkmark-circle" size={10} color="#059669" />}
-                    />
-                  )}
+                <View style={[styles.selectedCityIconBox, { backgroundColor: colors.surface }]}>
+                  <Ionicons name="navigate" size={18} color={colors.primary} />
                 </View>
-                <Text
-                  style={[Typography.caption, { color: colors.textSecondary }]}
-                >
-                  {[selectedCity.region, 'India'].filter(Boolean).join(', ')}
-                </Text>
 
-                {/* Best Time To Visit Banner */}
-                {selectedCity.bestTimeToVisit ? (
-                  <View
-                    style={[
-                      styles.bestTimeBox,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                  >
-                    <Ionicons name="calendar-outline" size={15} color={colors.primary} />
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={[
-                          Typography.tiny,
-                          { color: colors.primaryDark, fontFamily: FontFamily.bold },
-                        ]}
-                      >
-                        BEST TIME TO VISIT
-                      </Text>
-                      <Text
-                        style={[
-                          Typography.caption,
-                          { color: colors.textPrimary, fontFamily: FontFamily.medium, marginTop: 1 },
-                        ]}
-                      >
-                        {selectedCity.bestTimeToVisit}
-                      </Text>
-                    </View>
-                  </View>
-                ) : null}
-
-                {selectedCity.typicalDailyBudgetHint ? (
-                  <View style={styles.cityDetailRow}>
-                    <Ionicons name="bulb-outline" size={13} color={colors.accent} />
+                <View style={styles.selectedCityInfo}>
+                  <View style={styles.selectedCityHeader}>
                     <Text
                       style={[
-                        Typography.tiny,
-                        { color: colors.textSecondary, flex: 1, marginLeft: 4 },
+                        Typography.title3,
+                        { color: colors.textPrimary, fontFamily: FontFamily.bold, flex: 1 },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {[selectedCity.name, selectedCity.region].filter(Boolean).join(', ')}
+                    </Text>
+
+                    {selectedCity.source === 'ai' ? (
+                      <Badge
+                        label="AI est."
+                        variant="warning"
+                        size="sm"
+                        icon={<Ionicons name="sparkles" size={10} color={colors.warning} />}
+                      />
+                    ) : (
+                      <Badge
+                        label="Verified"
+                        variant="success"
+                        size="sm"
+                        icon={<Ionicons name="checkmark-circle" size={10} color={colors.success} />}
+                      />
+                    )}
+                  </View>
+
+                  {selectedCity.bestTimeToVisit ? (
+                    <Text
+                      style={[
+                        Typography.caption,
+                        { color: colors.textSecondary, marginTop: 2 },
                       ]}
                     >
-                      Daily budget hint: {formatINR(selectedCity.typicalDailyBudgetHint)}
+                      Best time: {selectedCity.bestTimeToVisit}
                     </Text>
-                  </View>
-                ) : null}
+                  ) : null}
+                </View>
               </View>
-            </View>
 
-            {/* Popular in India Starter Chips */}
-            <View style={styles.chipsSection}>
-              <Text
-                style={[
-                  styles.fieldLabel,
-                  { color: colors.textSecondary, marginBottom: Spacing.xs },
-                ]}
-              >
-                POPULAR IN INDIA
+              {/* Popular in India */}
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                POPULAR DESTINATIONS
               </Text>
-              <View style={styles.chipsContainer}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalChips}
+              >
                 {POPULAR_INDIA_STARTERS.map((item) => {
                   const isSelected =
                     selectedCity.name.toLowerCase() === item.name.toLowerCase() ||
                     selectedCity.slug === item.slug;
-                  const label = `${item.name}, ${item.state}`;
                   return (
                     <Chip
                       key={`pop-india-${item.slug}`}
-                      label={label}
+                      label={item.name}
                       selected={isSelected}
                       onPress={() => handleSelectStarterChip(item)}
                       size="sm"
                       icon={
-                        item.isVerified ? (
-                          <Ionicons
-                            name="checkmark-circle"
-                            size={12}
-                            color={isSelected ? '#FFFFFF' : '#059669'}
-                          />
-                        ) : (
-                          <Ionicons
-                            name="location-outline"
-                            size={12}
-                            color={isSelected ? '#FFFFFF' : colors.primary}
-                          />
-                        )
+                        <Ionicons
+                          name={item.isVerified ? 'checkmark-circle' : 'location-outline'}
+                          size={12}
+                          color={
+                            isSelected
+                              ? '#FFFFFF'
+                              : item.isVerified
+                              ? colors.success
+                              : colors.primary
+                          }
+                        />
+                      }
+                    />
+                  );
+                })}
+              </ScrollView>
+
+              {/* Recent Destinations */}
+              {recentCities.length > 0 ? (
+                <View style={styles.recentSection}>
+                  <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                    RECENT
+                  </Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.horizontalChips}
+                  >
+                    {recentCities.map((rc) => {
+                      const isSelected = selectedCity.id === rc.id;
+                      return (
+                        <Chip
+                          key={`recent-${rc.id}`}
+                          label={rc.name}
+                          selected={isSelected}
+                          onPress={() => applyResolvedCity(rc)}
+                          size="sm"
+                          icon={
+                            <Ionicons
+                              name="time-outline"
+                              size={12}
+                              color={isSelected ? '#FFFFFF' : colors.primary}
+                            />
+                          }
+                        />
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+              ) : null}
+            </Card>
+
+            {/* Step 2: Budget & Days */}
+            <Card>
+              <SectionHeader
+                title="2. Budget & Days"
+                subtitle="How much you plan to spend and how long you are staying"
+                icon={<Ionicons name="wallet-outline" size={20} color={colors.primary} />}
+              />
+
+              {/* Days Stepper */}
+              <View
+                style={[
+                  styles.stepperCard,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.stepperInfo}>
+                  <Text
+                    style={[
+                      Typography.bodyBold,
+                      { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                    ]}
+                  >
+                    Trip Length
+                  </Text>
+                  <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                    1 to 7 days
+                  </Text>
+                </View>
+
+                <View style={styles.stepperControls}>
+                  <TouchableOpacity
+                    style={[
+                      styles.stepperBtn,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        opacity: days <= 1 ? 0.4 : 1,
+                      },
+                    ]}
+                    onPress={() => handleDaysChange(-1)}
+                    disabled={days <= 1}
+                    accessibilityRole="button"
+                    accessibilityLabel="Decrease days"
+                  >
+                    <Ionicons name="remove" size={18} color={colors.textPrimary} />
+                  </TouchableOpacity>
+
+                  <View style={styles.stepperValueBox}>
+                    <Text
+                      style={[
+                        Typography.title2,
+                        { color: colors.primary, fontFamily: FontFamily.extraBold },
+                      ]}
+                    >
+                      {days} {days === 1 ? 'Day' : 'Days'}
+                    </Text>
+                  </View>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.stepperBtn,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        opacity: days >= 7 ? 0.4 : 1,
+                      },
+                    ]}
+                    onPress={() => handleDaysChange(1)}
+                    disabled={days >= 7}
+                    accessibilityRole="button"
+                    accessibilityLabel="Increase days"
+                  >
+                    <Ionicons name="add" size={18} color={colors.textPrimary} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Budget Input */}
+              <View style={styles.inputGroup}>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  TOTAL TRIP BUDGET (INR)
+                </Text>
+                <View
+                  style={[
+                    styles.inputWrapper,
+                    {
+                      backgroundColor: colors.surfaceAlt,
+                      borderColor: errors.budget ? colors.danger : colors.border,
+                    },
+                  ]}
+                >
+                  {activeBudgetTier ? (
+                    <Ionicons
+                      name="pricetag-outline"
+                      size={18}
+                      color={colors.primary}
+                      style={styles.budgetTierIcon}
+                    />
+                  ) : (
+                    <Text style={[styles.currencyPrefix, { color: colors.primary }]}>₹</Text>
+                  )}
+                  <TextInput
+                    ref={budgetInputRef}
+                    style={[styles.textInput, { color: colors.textPrimary }]}
+                    value={budgetStr}
+                    onChangeText={handleBudgetInputChange}
+                    keyboardType="numeric"
+                    placeholder="Enter price in ₹ or pick a tier"
+                    placeholderTextColor={colors.textMuted}
+                    accessibilityLabel="Trip Budget in INR"
+                  />
+                  {activeBudgetTier !== null || budgetStr.length > 0 ? (
+                    <TouchableOpacity
+                      onPress={handleClearBudget}
+                      style={styles.clearBudgetBtn}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear budget and enter price"
+                    >
+                      <Ionicons name="close-circle" size={19} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+                {errors.budget ? (
+                  <Text style={[styles.errorText, { color: colors.danger }]}>
+                    {errors.budget}
+                  </Text>
+                ) : null}
+              </View>
+
+              {/* Budget Style Pills: Lowest / Feasible / Best */}
+              <View style={styles.quickBudgetsRow}>
+                {BUDGET_TIER_OPTIONS.map((tier) => {
+                  const isSelected = activeBudgetTier === tier;
+                  return (
+                    <Chip
+                      key={tier}
+                      label={BUDGET_TIER_LABELS[tier]}
+                      selected={isSelected}
+                      onPress={() => handleSelectBudgetTier(tier)}
+                      size="sm"
+                      style={styles.budgetTierChip}
+                    />
+                  );
+                })}
+              </View>
+            </Card>
+
+            {/* Step 3: Interests & Travel Mode */}
+            <Card>
+              <SectionHeader
+                title="3. Interests & Ride"
+                subtitle="Helps rank the best places and compute travel fares"
+                icon={<Ionicons name="compass-outline" size={20} color={colors.primary} />}
+                actionText={`${interests.length} picked`}
+              />
+
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary, marginBottom: 8 }]}>
+                WHAT DO YOU ENJOY?
+              </Text>
+              <View style={styles.chipsContainer}>
+                {CATEGORY_LIST.map((cat) => {
+                  const isSelected = interests.includes(cat.id);
+                  return (
+                    <Chip
+                      key={cat.id}
+                      label={cat.label}
+                      selected={isSelected}
+                      onPress={() => toggleInterest(cat.id)}
+                      style={styles.interestChip}
+                      icon={
+                        <Ionicons
+                          name={cat.icon}
+                          size={16}
+                          color={isSelected ? '#FFFFFF' : cat.tint}
+                        />
                       }
                     />
                   );
                 })}
               </View>
-            </View>
-
-            {/* Recently Used Destinations */}
-            {recentCities.length > 0 ? (
-              <View style={styles.chipsSection}>
-                <Text
-                  style={[
-                    styles.fieldLabel,
-                    { color: colors.textSecondary, marginBottom: Spacing.xs },
-                  ]}
-                >
-                  RECENT DESTINATIONS
-                </Text>
-                <View style={styles.chipsContainer}>
-                  {recentCities.map((rc) => {
-                    const isSelected = selectedCity.id === rc.id;
-                    const label = rc.region ? `${rc.name}, ${rc.region}` : rc.name;
-                    return (
-                      <Chip
-                        key={`recent-${rc.id}`}
-                        label={label}
-                        selected={isSelected}
-                        onPress={() => applyResolvedCity(rc)}
-                        size="sm"
-                        icon={
-                          <Ionicons
-                            name="time-outline"
-                            size={12}
-                            color={isSelected ? '#FFFFFF' : colors.primary}
-                          />
-                        }
-                      />
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
-          </Card>
-
-          {/* 2. Budget & Duration */}
-          <Card>
-            <SectionHeader
-              title="2. Budget & Duration"
-              subtitle="Set your spending limit and length of stay:"
-              icon={
-                <Ionicons name="wallet-outline" size={20} color={colors.primary} />
-              }
-            />
-
-            {/* Quick Pick Chips */}
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-              QUICK BUDGET PRESETS
-            </Text>
-            <View style={styles.quickBudgetsRow}>
-              {QUICK_BUDGETS.map((amount) => {
-                const isSelected = currentBudgetNum === amount;
-                return (
-                  <Chip
-                    key={amount}
-                    label={formatINR(amount)}
-                    selected={isSelected}
-                    onPress={() => {
-                      setBudgetStr(String(amount));
-                      setErrors((e) => ({ ...e, budget: undefined }));
-                    }}
-                    size="sm"
-                  />
-                );
-              })}
-            </View>
-
-            {/* Custom Budget Input */}
-            <View style={styles.inputGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                TOTAL BUDGET (INR)
-              </Text>
-              <View
-                style={[
-                  styles.inputWrapper,
-                  {
-                    backgroundColor: colors.surfaceAlt,
-                    borderColor: errors.budget ? colors.danger : colors.border,
-                  },
-                ]}
-              >
-                <Text style={[styles.currencyPrefix, { color: colors.primary }]}>
-                  ₹
-                </Text>
-                <TextInput
-                  style={[styles.textInput, { color: colors.textPrimary }]}
-                  value={budgetStr}
-                  onChangeText={(val) => {
-                    setBudgetStr(val);
-                    setErrors((e) => ({ ...e, budget: undefined }));
-                  }}
-                  keyboardType="numeric"
-                  placeholder="e.g. 3000"
-                  placeholderTextColor={colors.textMuted}
-                  accessibilityLabel="Trip Budget in INR"
-                />
-              </View>
-              {errors.budget ? (
+              {errors.interests ? (
                 <Text style={[styles.errorText, { color: colors.danger }]}>
-                  {errors.budget}
+                  {errors.interests}
                 </Text>
               ) : null}
-            </View>
 
-            {/* Duration Stepper */}
-            <View style={styles.stepperGroup}>
-              <View style={styles.stepperInfo}>
-                <Text
-                  style={[
-                    Typography.bodyBold,
-                    { color: colors.textPrimary, fontFamily: FontFamily.bold },
-                  ]}
-                >
-                  Trip Duration
-                </Text>
-                <Text style={[Typography.caption, { color: colors.textMuted }]}>
-                  Select 1 to 7 days
-                </Text>
+              <Text
+                style={[
+                  styles.fieldLabel,
+                  { color: colors.textSecondary, marginTop: Spacing.lg, marginBottom: 8 },
+                ]}
+              >
+                HOW WILL YOU GET AROUND?
+              </Text>
+              <View style={styles.travelTilesRow}>
+                {TRAVEL_MODES.map((mode) => {
+                  const isSelected = travelMode === mode.id;
+                  const costPerKm = COST_PER_KM[mode.id];
+                  const speed = SPEED_KMH[mode.id];
+                  return (
+                    <TouchableOpacity
+                      key={mode.id}
+                      style={[
+                        styles.travelTile,
+                        {
+                          backgroundColor: isSelected ? colors.primarysoft : colors.surfaceAlt,
+                          borderColor: isSelected ? colors.primary : colors.border,
+                        },
+                      ]}
+                      onPress={() => {
+                        triggerHaptic('selection');
+                        setTravelMode(mode.id);
+                      }}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Mode ${mode.label}`}
+                    >
+                      <Ionicons
+                        name={mode.icon}
+                        size={22}
+                        color={isSelected ? colors.primary : colors.textSecondary}
+                      />
+                      <Text
+                        style={[
+                          Typography.caption,
+                          {
+                            fontFamily: FontFamily.bold,
+                            color: isSelected ? colors.primary : colors.textPrimary,
+                            marginTop: 4,
+                            fontSize: 11.5,
+                            textAlign: 'center',
+                          },
+                        ]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      >
+                        {mode.label}
+                      </Text>
+                      <Text style={[Typography.tiny, { color: colors.textMuted }]}>
+                        {costPerKm === 0 ? 'Free' : `₹${costPerKm}/km`} · {speed}k
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
+            </Card>
 
-              <View style={styles.stepperControls}>
-                <TouchableOpacity
-                  style={[
-                    styles.stepperBtn,
-                    {
-                      backgroundColor: colors.surfaceAlt,
-                      borderColor: colors.border,
-                      opacity: days <= 1 ? 0.4 : 1,
-                    },
-                  ]}
-                  onPress={() => handleDaysChange(-1)}
-                  disabled={days <= 1}
-                  accessibilityRole="button"
-                  accessibilityLabel="Decrease days"
-                >
-                  <Ionicons name="remove" size={18} color={colors.textPrimary} />
-                </TouchableOpacity>
+            {/* Optional Schedule & Meals (Progressive Disclosure) */}
+            <Card>
+              <TouchableOpacity
+                style={styles.advancedToggleHeader}
+                onPress={() => {
+                  triggerHaptic('light');
+                  setShowScheduleAdvanced((prev) => !prev);
+                }}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Toggle daily hours, start date, and food allowance"
+              >
+                <View style={styles.advancedLeft}>
+                  <View style={[styles.advancedIconBox, { backgroundColor: colors.primarysoft }]}>
+                    <Ionicons name="options-outline" size={18} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={[
+                        Typography.bodyBold,
+                        { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                      ]}
+                    >
+                      Daily Hours, Meals & Dates
+                    </Text>
+                    <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                      {dayStart}–{dayEnd} · ₹{foodStr || '0'}/day food
+                      {startDate ? ` · ${startDate}` : ''}
+                    </Text>
+                  </View>
+                </View>
 
-                <View style={styles.stepperValueBox}>
+                <View style={[styles.customizePill, { backgroundColor: colors.surfaceAlt }]}>
                   <Text
                     style={[
-                      Typography.title2,
+                      Typography.tiny,
                       { color: colors.primary, fontFamily: FontFamily.bold },
                     ]}
                   >
-                    {days} {days === 1 ? 'Day' : 'Days'}
+                    {showScheduleAdvanced ? 'Hide' : 'Edit'}
                   </Text>
+                  <Ionicons
+                    name={showScheduleAdvanced ? 'chevron-up' : 'chevron-down'}
+                    size={14}
+                    color={colors.primary}
+                  />
                 </View>
+              </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={[
-                    styles.stepperBtn,
-                    {
-                      backgroundColor: colors.surfaceAlt,
-                      borderColor: colors.border,
-                      opacity: days >= 7 ? 0.4 : 1,
-                    },
-                  ]}
-                  onPress={() => handleDaysChange(1)}
-                  disabled={days >= 7}
-                  accessibilityRole="button"
-                  accessibilityLabel="Increase days"
-                >
-                  <Ionicons name="add" size={18} color={colors.textPrimary} />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Optional Trip Start Date */}
-            <View style={styles.inputGroup}>
-              <View style={styles.dateLabelRow}>
-                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                  TRIP START DATE (OPTIONAL)
-                </Text>
-                <View style={styles.dateQuickRow}>
-                  <TouchableOpacity
-                    onPress={setDateToday}
-                    style={styles.dateQuickBtn}
-                  >
-                    <Text
+              {showScheduleAdvanced ? (
+                <View style={[styles.advancedBody, { borderTopColor: colors.borderLight }]}>
+                  {/* Food Allowance */}
+                  <View style={styles.inputGroup}>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                      DAILY MEAL ALLOWANCE (₹ / DAY)
+                    </Text>
+                    <View
                       style={[
-                        Typography.tiny,
-                        { color: colors.primary, fontFamily: FontFamily.bold },
+                        styles.inputWrapper,
+                        {
+                          backgroundColor: colors.surfaceAlt,
+                          borderColor: errors.food ? colors.danger : colors.border,
+                        },
                       ]}
                     >
-                      Today
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={setDateTomorrow}
-                    style={styles.dateQuickBtn}
-                  >
-                    <Text
-                      style={[
-                        Typography.tiny,
-                        { color: colors.primary, fontFamily: FontFamily.bold },
-                      ]}
-                    >
-                      Tomorrow
-                    </Text>
-                  </TouchableOpacity>
-                  {startDate ? (
-                    <TouchableOpacity
-                      onPress={clearDate}
-                      style={styles.dateQuickBtn}
-                    >
-                      <Text
-                        style={[
-                          Typography.tiny,
-                          { color: colors.danger, fontFamily: FontFamily.bold },
-                        ]}
-                      >
-                        Clear
+                      <Text style={[styles.currencyPrefix, { color: colors.primary }]}>₹</Text>
+                      <TextInput
+                        style={[styles.textInput, { color: colors.textPrimary }]}
+                        value={foodStr}
+                        onChangeText={(val) => {
+                          setFoodStr(val);
+                          setErrors((e) => ({ ...e, food: undefined }));
+                        }}
+                        keyboardType="numeric"
+                        placeholder="300"
+                        placeholderTextColor={colors.textMuted}
+                        accessibilityLabel="Food allowance per day in INR"
+                      />
+                    </View>
+                    {errors.food ? (
+                      <Text style={[styles.errorText, { color: colors.danger }]}>
+                        {errors.food}
                       </Text>
-                    </TouchableOpacity>
+                    ) : null}
+                  </View>
+
+                  {/* Optional Trip Start Date */}
+                  <View style={styles.inputGroup}>
+                    <View style={styles.dateLabelRow}>
+                      <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                        START DATE (OPTIONAL)
+                      </Text>
+                      <View style={styles.dateQuickRow}>
+                        <TouchableOpacity onPress={setDateToday} style={styles.dateQuickBtn}>
+                          <Text
+                            style={[
+                              Typography.tiny,
+                              { color: colors.primary, fontFamily: FontFamily.bold },
+                            ]}
+                          >
+                            Today
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={setDateTomorrow} style={styles.dateQuickBtn}>
+                          <Text
+                            style={[
+                              Typography.tiny,
+                              { color: colors.primary, fontFamily: FontFamily.bold },
+                            ]}
+                          >
+                            Tomorrow
+                          </Text>
+                        </TouchableOpacity>
+                        {startDate ? (
+                          <TouchableOpacity onPress={clearDate} style={styles.dateQuickBtn}>
+                            <Text
+                              style={[
+                                Typography.tiny,
+                                { color: colors.danger, fontFamily: FontFamily.bold },
+                              ]}
+                            >
+                              Clear
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null}
+                      </View>
+                    </View>
+
+                    <View
+                      style={[
+                        styles.inputWrapper,
+                        {
+                          backgroundColor: colors.surfaceAlt,
+                          borderColor: errors.startDate ? colors.danger : colors.border,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="calendar-outline"
+                        size={17}
+                        color={colors.primary}
+                        style={{ marginRight: 8 }}
+                      />
+                      <TextInput
+                        style={[styles.textInput, { color: colors.textPrimary }]}
+                        value={startDate}
+                        onChangeText={(val) => {
+                          setStartDate(val);
+                          setErrors((e) => ({ ...e, startDate: undefined }));
+                        }}
+                        placeholder="YYYY-MM-DD (e.g. 2026-12-20)"
+                        placeholderTextColor={colors.textMuted}
+                        accessibilityLabel="Trip start date"
+                      />
+                    </View>
+                    {errors.startDate ? (
+                      <Text style={[styles.errorText, { color: colors.danger }]}>
+                        {errors.startDate}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  {/* Day Start & End */}
+                  <View style={styles.timingSection}>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary, marginBottom: 6 }]}>
+                      DAY START TIME
+                    </Text>
+                    <View style={styles.timePillsRow}>
+                      {START_TIMES.map((time) => (
+                        <Chip
+                          key={`start-${time}`}
+                          label={time}
+                          selected={dayStart === time}
+                          onPress={() => {
+                            setDayStart(time);
+                            setErrors((e) => ({ ...e, timing: undefined }));
+                          }}
+                          size="sm"
+                        />
+                      ))}
+                    </View>
+                  </View>
+
+                  <View style={[styles.timingSection, { marginTop: Spacing.md }]}>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary, marginBottom: 6 }]}>
+                      DAY END TIME
+                    </Text>
+                    <View style={styles.timePillsRow}>
+                      {END_TIMES.map((time) => (
+                        <Chip
+                          key={`end-${time}`}
+                          label={time}
+                          selected={dayEnd === time}
+                          onPress={() => {
+                            setDayEnd(time);
+                            setErrors((e) => ({ ...e, timing: undefined }));
+                          }}
+                          size="sm"
+                        />
+                      ))}
+                    </View>
+                  </View>
+
+                  {errors.timing ? (
+                    <Text style={[styles.errorText, { color: colors.danger }]}>
+                      {errors.timing}
+                    </Text>
                   ) : null}
                 </View>
-              </View>
-
-              <View
-                style={[
-                  styles.inputWrapper,
-                  {
-                    backgroundColor: colors.surfaceAlt,
-                    borderColor: errors.startDate ? colors.danger : colors.border,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="calendar-outline"
-                  size={18}
-                  color={colors.primary}
-                  style={{ marginRight: 8 }}
-                />
-                <TextInput
-                  style={[styles.textInput, { color: colors.textPrimary }]}
-                  value={startDate}
-                  onChangeText={(val) => {
-                    setStartDate(val);
-                    setErrors((e) => ({ ...e, startDate: undefined }));
-                  }}
-                  placeholder="YYYY-MM-DD (e.g. 2026-10-15)"
-                  placeholderTextColor={colors.textMuted}
-                  accessibilityLabel="Trip start date"
-                />
-              </View>
-              {errors.startDate ? (
-                <Text style={[styles.errorText, { color: colors.danger }]}>
-                  {errors.startDate}
-                </Text>
               ) : null}
-              <Text
-                style={[
-                  Typography.tiny,
-                  { color: colors.textMuted, marginTop: 4 },
-                ]}
-              >
-                Used to warn if places are closed on specific days of your trip.
-              </Text>
-            </View>
+            </Card>
+          </ResponsiveContainer>
 
-            {/* Food Allowance */}
-            <View style={styles.inputGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                FOOD ALLOWANCE (₹ / DAY)
-              </Text>
-              <View
-                style={[
-                  styles.inputWrapper,
-                  {
-                    backgroundColor: colors.surfaceAlt,
-                    borderColor: errors.food ? colors.danger : colors.border,
-                  },
-                ]}
-              >
-                <Text style={[styles.currencyPrefix, { color: colors.primary }]}>
-                  ₹
-                </Text>
-                <TextInput
-                  style={[styles.textInput, { color: colors.textPrimary }]}
-                  value={foodStr}
-                  onChangeText={(val) => {
-                    setFoodStr(val);
-                    setErrors((e) => ({ ...e, food: undefined }));
-                  }}
-                  keyboardType="numeric"
-                  placeholder="300"
-                  placeholderTextColor={colors.textMuted}
-                  accessibilityLabel="Food allowance per day in INR"
-                />
-              </View>
-              {errors.food ? (
-                <Text style={[styles.errorText, { color: colors.danger }]}>
-                  {errors.food}
-                </Text>
-              ) : null}
-            </View>
-          </Card>
-
-          {/* 3. Interests */}
-          <Card>
-            <SectionHeader
-              title="3. Travel Interests"
-              subtitle="Pick the experiences you want in your plan:"
-              icon={
-                <Ionicons name="heart-outline" size={20} color={colors.primary} />
-              }
-              actionText={`${interests.length} selected`}
-            />
-
-            <View style={styles.chipsContainer}>
-              {CATEGORIES.map((cat) => {
-                const isSelected = interests.includes(cat.id);
-                return (
-                  <Chip
-                    key={cat.id}
-                    label={cat.label}
-                    selected={isSelected}
-                    onPress={() => toggleInterest(cat.id)}
-                    icon={<Text style={styles.emojiIcon}>{cat.icon}</Text>}
-                  />
-                );
-              })}
-            </View>
-            {errors.interests ? (
-              <Text style={[styles.errorText, { color: colors.danger }]}>
-                {errors.interests}
-              </Text>
-            ) : null}
-          </Card>
-
-          {/* 4. Travel Mode Tiles */}
-          <Card>
-            <SectionHeader
-              title="4. Travel Mode"
-              subtitle="Select how you plan to navigate the city:"
-              icon={<Ionicons name="car-outline" size={20} color={colors.primary} />}
-            />
-
-            <View style={styles.travelTilesRow}>
-              {TRAVEL_MODES.map((mode) => {
-                const isSelected = travelMode === mode.id;
-                return (
-                  <TouchableOpacity
-                    key={mode.id}
-                    style={[
-                      styles.travelTile,
-                      {
-                        backgroundColor: isSelected
-                          ? colors.primarysoft
-                          : colors.surfaceAlt,
-                        borderColor: isSelected ? colors.primary : colors.border,
-                      },
-                      isSelected ? Shadows.sm : null,
-                    ]}
-                    onPress={() => setTravelMode(mode.id)}
-                    activeOpacity={0.8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Mode ${mode.label}`}
-                  >
-                    <Ionicons
-                      name={mode.icon}
-                      size={24}
-                      color={isSelected ? colors.primary : colors.textSecondary}
-                    />
-                    <Text
-                      style={[
-                        Typography.caption,
-                        {
-                          fontFamily: FontFamily.bold,
-                          color: isSelected ? colors.primary : colors.textPrimary,
-                        },
-                      ]}
-                    >
-                      {mode.label}
-                    </Text>
-                    <Text
-                      style={[
-                        Typography.tiny,
-                        {
-                          color: isSelected
-                            ? colors.primaryDark
-                            : colors.textMuted,
-                        },
-                      ]}
-                    >
-                      {mode.speed}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </Card>
-
-          {/* 5. Daily Timing */}
-          <Card>
-            <SectionHeader
-              title="5. Daily Schedule"
-              subtitle="Set your preferred start and wrap-up times:"
-              icon={<Ionicons name="time-outline" size={20} color={colors.primary} />}
-            />
-
-            <View style={styles.timingSection}>
-              <Text
-                style={[
-                  styles.fieldLabel,
-                  { color: colors.textSecondary, marginBottom: 8 },
-                ]}
-              >
-                DAY START TIME
-              </Text>
-              <View style={styles.timePillsRow}>
-                {START_TIMES.map((time) => {
-                  const isSelected = dayStart === time;
-                  return (
-                    <Chip
-                      key={`start-${time}`}
-                      label={time}
-                      selected={isSelected}
-                      onPress={() => {
-                        setDayStart(time);
-                        setErrors((e) => ({ ...e, timing: undefined }));
-                      }}
-                      size="sm"
-                    />
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={[styles.timingSection, { marginTop: Spacing.md }]}>
-              <Text
-                style={[
-                  styles.fieldLabel,
-                  { color: colors.textSecondary, marginBottom: 8 },
-                ]}
-              >
-                DAY END TIME
-              </Text>
-              <View style={styles.timePillsRow}>
-                {END_TIMES.map((time) => {
-                  const isSelected = dayEnd === time;
-                  return (
-                    <Chip
-                      key={`end-${time}`}
-                      label={time}
-                      selected={isSelected}
-                      onPress={() => {
-                        setDayEnd(time);
-                        setErrors((e) => ({ ...e, timing: undefined }));
-                      }}
-                      size="sm"
-                    />
-                  );
-                })}
-              </View>
-            </View>
-
-            {errors.timing ? (
-              <Text style={[styles.errorText, { color: colors.danger }]}>
-                {errors.timing}
-              </Text>
-            ) : null}
-          </Card>
-
-          <View style={{ height: 100 }} />
+          <View style={{ height: 120 }} />
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -1284,10 +1351,28 @@ export default function PreferencesScreen() {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
           },
-          Shadows.md,
+          Shadows.lg,
         ]}
       >
-        <View style={styles.actionButtonsContainer}>
+        <ResponsiveContainer style={styles.actionButtonsContainer}>
+          <View style={styles.livePreviewLine}>
+            <Text style={[Typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
+              {selectedCity.name} · {days} {days === 1 ? 'Day' : 'Days'} · {formattedBudgetPreview} budget
+            </Text>
+            {isEditMode ? (
+              <TouchableOpacity
+                onPress={handleStartNewTrip}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Start completely new trip"
+              >
+                <Text style={[Typography.caption, { color: colors.danger, fontFamily: FontFamily.bold }]}>
+                  Clear Stops
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
           <View style={styles.btnRow}>
             {isEditMode ? (
               <Button
@@ -1298,30 +1383,15 @@ export default function PreferencesScreen() {
               />
             ) : null}
             <Button
-              label={isEditMode ? 'Save changes' : 'Start planning'}
+              label={isEditMode ? 'Save Changes' : `Explore ${selectedCity.name}`}
+              icon="arrow-forward"
+              iconPosition="right"
               variant="primary"
               onPress={handleSave}
               style={{ flex: isEditMode ? 2 : 1 }}
             />
           </View>
-
-          {isEditMode ? (
-            <TouchableOpacity
-              style={styles.newTripBtn}
-              onPress={handleStartNewTrip}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="Start completely new trip"
-            >
-              <Ionicons name="refresh-outline" size={15} color={colors.textSecondary} />
-              <Text
-                style={[Typography.caption, { color: colors.textSecondary }]}
-              >
-                Start New Trip (Clear Current Stops)
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
+        </ResponsiveContainer>
       </View>
 
       {/* Bottom Sheet for Ambiguous Destination Options */}
@@ -1355,12 +1425,7 @@ export default function PreferencesScreen() {
             <View style={[styles.bottomSheetDragHandle, { backgroundColor: colors.border }]} />
 
             <View style={styles.bottomSheetHeaderRow}>
-              <View
-                style={[
-                  styles.bottomSheetIconCircle,
-                  { backgroundColor: colors.primarysoft },
-                ]}
-              >
+              <View style={[styles.bottomSheetIconCircle, { backgroundColor: colors.primarysoft }]}>
                 <Ionicons name="map" size={20} color={colors.primary} />
               </View>
               <View style={{ flex: 1 }}>
@@ -1372,13 +1437,8 @@ export default function PreferencesScreen() {
                 >
                   Select Destination
                 </Text>
-                <Text
-                  style={[
-                    Typography.caption,
-                    { color: colors.textSecondary, marginTop: 2 },
-                  ]}
-                >
-                  Multiple places match &quot;{searchQuery.trim()}&quot;. Please pick your destination:
+                <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
+                  Multiple places match &quot;{searchQuery.trim()}&quot;. Pick one:
                 </Text>
               </View>
             </View>
@@ -1408,20 +1468,11 @@ export default function PreferencesScreen() {
                     >
                       {opt.name}, {opt.state}
                     </Text>
-                    <Text
-                      style={[
-                        Typography.caption,
-                        { color: colors.textSecondary, marginTop: 2 },
-                      ]}
-                    >
+                    <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
                       India
                     </Text>
                   </View>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={18}
-                    color={colors.primary}
-                  />
+                  <Ionicons name="chevron-forward" size={18} color={colors.primary} />
                 </TouchableOpacity>
               ))}
             </View>
@@ -1439,7 +1490,7 @@ export default function PreferencesScreen() {
         </View>
       </Modal>
 
-      {/* Generation & Resolution Progress / Error Modal (Centered) */}
+      {/* Generation & Resolution Progress / Error Modal */}
       <Modal
         visible={isResolving && resolutionStatus !== 'ambiguous'}
         transparent
@@ -1460,59 +1511,25 @@ export default function PreferencesScreen() {
             {resolutionStatus === 'resolving' ? (
               <>
                 <ActivityIndicator size="large" color={colors.primary} />
-                <Text
-                  style={[
-                    Typography.title3,
-                    styles.modalTitle,
-                    { color: colors.textPrimary },
-                  ]}
-                >
+                <Text style={[Typography.title3, styles.modalTitle, { color: colors.textPrimary }]}>
                   Finding Destination...
                 </Text>
-                <Text
-                  style={[
-                    Typography.body,
-                    styles.modalSub,
-                    { color: colors.textSecondary },
-                  ]}
-                >
+                <Text style={[Typography.body, styles.modalSub, { color: colors.textSecondary }]}>
                   Checking destination data and local attractions.
                 </Text>
               </>
             ) : resolutionStatus === 'generating' ? (
               <>
                 <ActivityIndicator size="large" color={colors.primary} />
-                <Text
-                  style={[
-                    Typography.title3,
-                    styles.modalTitle,
-                    { color: colors.textPrimary },
-                  ]}
-                >
+                <Text style={[Typography.title3, styles.modalTitle, { color: colors.textPrimary }]}>
                   Building Destination
                 </Text>
-                <Text
-                  style={[
-                    Typography.body,
-                    styles.modalSub,
-                    { color: colors.textSecondary },
-                  ]}
-                >
+                <Text style={[Typography.body, styles.modalSub, { color: colors.textSecondary }]}>
                   {generationMessage}
                 </Text>
-                <View
-                  style={[
-                    styles.progressTimerBox,
-                    { backgroundColor: colors.surfaceAlt },
-                  ]}
-                >
+                <View style={[styles.progressTimerBox, { backgroundColor: colors.surfaceAlt }]}>
                   <Ionicons name="hourglass-outline" size={16} color={colors.primary} />
-                  <Text
-                    style={[
-                      Typography.caption,
-                      { color: colors.primary, fontFamily: FontFamily.bold },
-                    ]}
-                  >
+                  <Text style={[Typography.caption, { color: colors.primary, fontFamily: FontFamily.bold }]}>
                     {pollElapsedSec}s elapsed (max 90s)
                   </Text>
                 </View>
@@ -1536,34 +1553,20 @@ export default function PreferencesScreen() {
                         ? 'search-outline'
                         : 'alert-circle-outline'
                     }
-                    size={32}
+                    size={30}
                     color={
-                      resolutionStatus === 'not_found'
-                        ? colors.warning
-                        : colors.danger
+                      resolutionStatus === 'not_found' ? colors.warning : colors.danger
                     }
                   />
                 </View>
-                <Text
-                  style={[
-                    Typography.title3,
-                    styles.modalTitle,
-                    { color: colors.textPrimary },
-                  ]}
-                >
+                <Text style={[Typography.title3, styles.modalTitle, { color: colors.textPrimary }]}>
                   {resolutionStatus === 'not_found'
                     ? 'Destination Not Found'
                     : resolutionStatus === 'rate_limited'
                     ? 'Quota Reached'
                     : 'Destination Unavailable'}
                 </Text>
-                <Text
-                  style={[
-                    Typography.body,
-                    styles.modalSub,
-                    { color: colors.textSecondary },
-                  ]}
-                >
+                <Text style={[Typography.body, styles.modalSub, { color: colors.textSecondary }]}>
                   {errorMessage}
                 </Text>
 
@@ -1601,40 +1604,24 @@ export default function PreferencesScreen() {
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <View
-              style={[
-                styles.modalIconCircle,
-                { backgroundColor: colors.warningLight },
-              ]}
-            >
-              <Ionicons name="alert-circle" size={32} color={colors.warning} />
+            <View style={[styles.modalIconCircle, { backgroundColor: colors.warningLight }]}>
+              <Ionicons name="alert-circle" size={30} color={colors.warning} />
             </View>
-            <Text
-              style={[
-                Typography.title3,
-                styles.modalTitle,
-                { color: colors.textPrimary },
-              ]}
-            >
-              Destination Changed
+            <Text style={[Typography.title3, styles.modalTitle, { color: colors.textPrimary }]}>
+              Destination or Days Changed
             </Text>
-            <Text
-              style={[
-                Typography.body,
-                styles.modalSub,
-                { color: colors.textSecondary },
-              ]}
-            >
-              You have {stops.length} planned stop{stops.length > 1 ? 's' : ''}.
-              Changing your destination requires clearing your current stops to
-              build a new itinerary.
+            <Text style={[Typography.body, styles.modalSub, { color: colors.textSecondary }]}>
+              You have {stops.length} planned stop{stops.length > 1 ? 's' : ''}. Would you like to clear them and start fresh?
             </Text>
 
             <View style={styles.modalButtons}>
               <Button
                 label="Keep Stops"
                 variant="outline"
-                onPress={() => setShowConfirmModal(false)}
+                onPress={() => {
+                  setShowConfirmModal(false);
+                  savePreferencesAndNavigate(false);
+                }}
                 style={{ flex: 1 }}
               />
               <Button
@@ -1662,32 +1649,14 @@ export default function PreferencesScreen() {
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <View
-              style={[
-                styles.modalIconCircle,
-                { backgroundColor: colors.dangerLight },
-              ]}
-            >
-              <Ionicons name="trash-outline" size={32} color={colors.danger} />
+            <View style={[styles.modalIconCircle, { backgroundColor: colors.dangerLight }]}>
+              <Ionicons name="trash-outline" size={30} color={colors.danger} />
             </View>
-            <Text
-              style={[
-                Typography.title3,
-                styles.modalTitle,
-                { color: colors.textPrimary },
-              ]}
-            >
-              Clear Current Trip?
+            <Text style={[Typography.title3, styles.modalTitle, { color: colors.textPrimary }]}>
+              Clear Current Stops?
             </Text>
-            <Text
-              style={[
-                Typography.body,
-                styles.modalSub,
-                { color: colors.textSecondary },
-              ]}
-            >
-              This will remove all {stops.length} planned stops from your current
-              itinerary. Saved trips will not be affected.
+            <Text style={[Typography.body, styles.modalSub, { color: colors.textSecondary }]}>
+              This removes all {stops.length} planned stops from your active itinerary. Saved trips remain untouched.
             </Text>
 
             <View style={styles.modalButtons}>
@@ -1698,8 +1667,8 @@ export default function PreferencesScreen() {
                 style={{ flex: 1 }}
               />
               <Button
-                label="Clear Trip"
-                variant="primary"
+                label="Clear"
+                variant="danger"
                 onPress={handleConfirmNewTrip}
                 style={{ flex: 1 }}
               />
@@ -1720,6 +1689,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: Spacing.md,
+  },
+  contentStack: {
     gap: Spacing.md,
   },
   headerBackBtn: {
@@ -1730,36 +1701,45 @@ const styles = StyleSheet.create({
   },
   heroBanner: {
     borderRadius: Radius.card,
-    padding: Spacing.xl,
-    alignItems: 'center',
+    padding: Spacing.lg + 2,
+    gap: Spacing.xs,
     ...Shadows.md,
   },
-  heroLogoBadge: {
-    backgroundColor: '#F8FAF9',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.full,
-    marginBottom: Spacing.md,
-    ...Shadows.sm,
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.xs,
   },
-  heroLogo: {
-    width: 140,
-    height: 34,
+  heroLogoBadge: {
+    backgroundColor: 'rgba(4, 24, 28, 0.36)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+  },
+  heroTagPill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radius.full,
+  },
+  heroTagText: {
+    ...Typography.tiny,
+    color: '#FFFFFF',
+    fontFamily: FontFamily.bold,
   },
   heroTitle: {
     ...Typography.title1,
-    fontFamily: FontFamily.bold,
+    fontFamily: FontFamily.extraBold,
     color: '#FFFFFF',
-    textAlign: 'center',
-    marginBottom: 6,
   },
   heroSubtitle: {
     ...Typography.caption,
     fontFamily: FontFamily.regular,
     color: 'rgba(255, 255, 255, 0.9)',
-    textAlign: 'center',
     lineHeight: 18,
-    maxWidth: 320,
   },
   searchRow: {
     flexDirection: 'row',
@@ -1773,15 +1753,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: Radius.md,
     borderWidth: 1,
-    paddingHorizontal: Spacing.sm,
+    paddingHorizontal: Spacing.md,
     height: 46,
-  },
-  searchIcon: {
-    marginRight: 6,
+    gap: Spacing.xs,
   },
   searchInput: {
     flex: 1,
-    fontFamily: FontFamily.regular,
+    fontFamily: FontFamily.medium,
     fontSize: 14,
     height: '100%',
   },
@@ -1789,50 +1767,38 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   searchSubmitBtn: {
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md,
+    width: 46,
     height: 46,
+    borderRadius: Radius.md,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  searchSubmitText: {
-    ...Typography.bodyBold,
-    color: '#FFFFFF',
-    fontFamily: FontFamily.bold,
-  },
   selectedCityBanner: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     padding: Spacing.md,
     borderRadius: Radius.md,
-    borderWidth: 1.5,
+    borderWidth: 1,
     marginBottom: Spacing.md,
     gap: Spacing.md,
   },
   selectedCityIconBox: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: Radius.full,
-    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     ...Shadows.sm,
   },
   selectedCityInfo: {
     flex: 1,
+    gap: 2,
   },
   selectedCityHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 2,
-  },
-  chipsSection: {
-    marginTop: Spacing.xs,
-  },
-  chipsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: Spacing.xs,
   },
   fieldLabel: {
@@ -1840,41 +1806,21 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     letterSpacing: 0.5,
   },
-  quickBudgetsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  horizontalChips: {
     gap: Spacing.xs,
-    marginTop: Spacing.xs,
-    marginBottom: Spacing.md,
+    paddingTop: 6,
+    paddingBottom: 2,
   },
-  inputGroup: {
-    marginBottom: Spacing.md,
+  recentSection: {
+    marginTop: Spacing.sm + 2,
   },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: Radius.md,
-    borderWidth: 1.5,
-    paddingHorizontal: Spacing.md,
-    marginTop: 6,
-    height: 48,
-  },
-  currencyPrefix: {
-    ...Typography.title3,
-    fontFamily: FontFamily.bold,
-    marginRight: 6,
-  },
-  textInput: {
-    flex: 1,
-    ...Typography.bodyBold,
-    fontFamily: FontFamily.bold,
-    height: '100%',
-  },
-  stepperGroup: {
+  stepperCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: Spacing.xs,
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 1,
     marginBottom: Spacing.md,
   },
   stepperInfo: {
@@ -1886,16 +1832,111 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   stepperBtn: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     borderRadius: Radius.full,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   stepperValueBox: {
-    minWidth: 70,
+    minWidth: 74,
     alignItems: 'center',
+  },
+  inputGroup: {
+    marginBottom: Spacing.sm + 2,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    paddingHorizontal: Spacing.md,
+    marginTop: 6,
+    height: 48,
+  },
+  currencyPrefix: {
+    ...Typography.title2,
+    fontFamily: FontFamily.bold,
+    marginRight: 6,
+  },
+  budgetTierIcon: {
+    marginRight: 8,
+  },
+  clearBudgetBtn: {
+    padding: 4,
+    marginLeft: Spacing.xs,
+  },
+  textInput: {
+    flex: 1,
+    ...Typography.bodyBold,
+    fontFamily: FontFamily.bold,
+    height: '100%',
+  },
+  quickBudgetsRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  budgetTierChip: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  chipsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  interestChip: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    minHeight: 44,
+    borderRadius: Radius.md,
+  },
+  travelTilesRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  travelTile: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Spacing.md,
+    paddingHorizontal: 4,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    minHeight: 78,
+  },
+  advancedToggleHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+  },
+  advancedLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm + 2,
+    flex: 1,
+  },
+  advancedIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  customizePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+  },
+  advancedBody: {
+    marginTop: Spacing.md,
+    paddingTop: Spacing.md,
+    borderTopWidth: 1,
   },
   dateLabelRow: {
     flexDirection: 'row',
@@ -1909,22 +1950,6 @@ const styles = StyleSheet.create({
   dateQuickBtn: {
     paddingHorizontal: 6,
     paddingVertical: 2,
-  },
-  emojiIcon: {
-    fontSize: 16,
-  },
-  travelTilesRow: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-  },
-  travelTile: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 1.5,
-    minHeight: 80,
   },
   timingSection: {
     gap: 4,
@@ -1943,22 +1968,23 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    padding: Spacing.lg,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm + 2,
+    paddingBottom: Platform.OS === 'ios' ? Spacing.xl : Spacing.md,
     borderTopWidth: 1,
   },
   actionButtonsContainer: {
-    gap: 6,
+    gap: Spacing.sm,
+  },
+  livePreviewLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
   },
   btnRow: {
     flexDirection: 'row',
     gap: Spacing.sm,
-  },
-  newTripBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 4,
   },
   modalBackdrop: {
     flex: 1,
@@ -1971,6 +1997,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 380,
     borderRadius: Radius.card,
+    borderWidth: 1,
     padding: Spacing.xl,
     alignItems: 'center',
     gap: Spacing.sm,
@@ -2008,20 +2035,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     marginTop: Spacing.sm,
   },
-  cityDetailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  bestTimeBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    padding: Spacing.sm,
-    borderRadius: Radius.sm,
-    borderWidth: 1,
-    marginTop: 6,
-  },
   bottomSheetBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
@@ -2035,6 +2048,9 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === 'ios' ? Spacing.xl : Spacing.lg,
     borderTopWidth: 1,
     gap: Spacing.sm,
+    maxWidth: Layout.maxContentWidth,
+    width: '100%',
+    alignSelf: 'center',
   },
   bottomSheetDragHandle: {
     width: 38,

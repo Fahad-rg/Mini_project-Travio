@@ -12,7 +12,7 @@ import {
 
 import { FontFamily, Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'soft';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps {
@@ -49,7 +49,6 @@ export function Button({
   const colors = useThemeColors();
   const displayTitle = title ?? label ?? '';
 
-  // Variant styling
   let containerBg = colors.primary;
   let textColor = '#FFFFFF';
   let borderColor = 'transparent';
@@ -57,9 +56,14 @@ export function Button({
 
   if (variant === 'secondary' || variant === 'outline') {
     containerBg = colors.surface;
-    textColor = colors.primary;
+    textColor = colors.textPrimary;
     borderColor = colors.border;
-    borderWidth = 1.5;
+    borderWidth = 1.25;
+  } else if (variant === 'soft') {
+    containerBg = colors.primarysoft;
+    textColor = colors.primary;
+    borderColor = colors.primaryLight;
+    borderWidth = 1;
   } else if (variant === 'ghost') {
     containerBg = 'transparent';
     textColor = colors.primary;
@@ -68,7 +72,6 @@ export function Button({
     textColor = '#FFFFFF';
   }
 
-  // Size styling
   let minHeight = 48;
   let paddingHorizontal: number = Spacing.lg;
   let fontSize: number = Typography.bodyBold.fontSize;
@@ -88,7 +91,7 @@ export function Button({
     if (React.isValidElement(icon)) {
       renderedIcon = icon;
     } else if (typeof icon === 'string') {
-      const iconSize = size === 'sm' ? 16 : size === 'lg' ? 22 : 18;
+      const iconSize = size === 'sm' ? 16 : size === 'lg' ? 20 : 18;
       if (icon in Ionicons.glyphMap) {
         renderedIcon = (
           <Ionicons
@@ -98,9 +101,7 @@ export function Button({
           />
         );
       } else {
-        renderedIcon = (
-          <Text style={{ color: textColor, fontSize: iconSize }}>{icon}</Text>
-        );
+        renderedIcon = <Text style={{ color: textColor, fontSize: iconSize }}>{icon}</Text>;
       }
     } else {
       renderedIcon = <Text style={{ color: textColor }}>{String(icon)}</Text>;
@@ -111,7 +112,7 @@ export function Button({
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled || loading}
-      activeOpacity={0.8}
+      activeOpacity={0.82}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || displayTitle}
       accessibilityHint={accessibilityHint}
@@ -147,6 +148,7 @@ export function Button({
               },
               textStyle,
             ]}
+            numberOfLines={1}
           >
             {displayTitle}
           </Text>
@@ -161,7 +163,7 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: Radius.card,
+    borderRadius: Radius.md,
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',

@@ -78,7 +78,6 @@ export async function fetchCityWeather(
 
   try {
     const response = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeoutId);
 
     if (!response.ok) {
       return {};
@@ -123,8 +122,9 @@ export async function fetchCityWeather(
     weatherCache.set(cacheKey, result);
     return result;
   } catch (error) {
-    clearTimeout(timeoutId);
     // Fail silently on network error or offline
     return {};
+  } finally {
+    clearTimeout(timeoutId);
   }
 }

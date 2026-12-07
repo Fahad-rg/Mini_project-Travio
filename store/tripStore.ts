@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { createJSONStorage, persist, StateStorage } from 'zustand/middleware';
 
 import { DEFAULT_FOOD_PER_DAY } from '@/constants/config';
+import { CURATED_PLACES_BY_CITY_ID } from '@/lib/data/curatedDestinations';
 import { bundledMysuruPlaces, MYSURU_CITY } from '@/lib/data/placesRepository';
+import { arrangeSelectedStops } from '@/lib/schedulePlanner';
 import { City, Place, Preferences, RouteOverrides, Stop, Trip } from '@/types';
 
 export const initialPreferences: Preferences = {
@@ -54,6 +56,7 @@ export interface TripState {
   setCurrentCity: (city: City | null) => void;
   addStop: (placeId: string, day?: number) => void;
   removeStop: (placeId: string, day: number) => void;
+  toggleSmartPlace: (placeId: string, allPlaces: Place[]) => void;
   reorderStops: (day: number, reorderedDayStops: Stop[]) => void;
   moveStopToDay: (placeId: string, fromDay: number, toDay: number) => void;
   setCustomVisitMins: (placeId: string, day: number, mins?: number) => void;
@@ -67,15 +70,47 @@ export interface TripState {
   applyOptimizedOrder: (day: number, optimizedStops: Stop[]) => void;
 }
 
+/**
+ * Error-proof AsyncStorage adapter: catches quota/permission errors and discards
+ * corrupted non-JSON payloads so app hydration can never crash on boot.
+ */
+const safeStorage: StateStorage = {
+  getItem: async (name: string): Promise<string | null> => {
+    try {
+      const value = await AsyncStorage.getItem(name);
+      if (value === null) return null;
+      JSON.parse(value);
+      return value;
+    } catch {
+      try {
+        await AsyncStorage.removeItem(name);
+      } catch {
+        // ignore cleanup errors
+      }
+      return null;
+    }
+  },
+  setItem: async (name: string, value: string): Promise<void> => {
+    try {
+      await AsyncStorage.setItem(name, value);
+    } catch {
+      // ignore storage quota/private-mode write errors
+    }
+  },
+  removeItem: async (name: string): Promise<void> => {
+    try {
+      await AsyncStorage.removeItem(name);
+    } catch {
+      // ignore storage removal errors
+    }
+  },
+};
+
 export const useTripStore = create<TripState>()(
   persist(
     (set, get) => ({
       preferences: initialPreferences,
-      stops: [
-        { placeId: 'mysore-palace', day: 1, order: 0 },
-        { placeId: 'mysore-zoo', day: 1, order: 1 },
-        { placeId: 'chamundi-hill', day: 1, order: 2 },
-      ],
+      stops: [],
       savedTrips: [],
       hasConfiguredPreferences: false,
       useRoadRoutes: true,
@@ -137,6 +172,24 @@ export const useTripStore = create<TripState>()(
           return {
             stops: reindexContiguous(remaining),
           };
+        });
+      },
+
+      toggleSmartPlace: (placeId, allPlaces) => {
+        set((state) => {
+          const currentIds = Array.from(new Set(state.stops.map((s) => s.placeId)));
+          const exists = currentIds.includes(placeId);
+          const nextIds = exists
+            ? currentIds.filter((id) => id !== placeId)
+            : [...currentIds, placeId];
+
+          const nextStops = arrangeSelectedStops(
+            nextIds,
+            allPlaces,
+            state.preferences,
+            state.stops
+          );
+          return { stops: nextStops };
         });
       },
 
@@ -308,8 +361,47 @@ export const useTripStore = create<TripState>()(
       },
     }),
     {
-      name: 'travio-storage',
-      storage: createJSONStorage(() => AsyncStorage),
+      name: 'travio-storage-v2',
+      version: 2,
+      storage: createJSONStorage(() => safeStorage),
+      onRehydrateStorage: () => (rehydratedState) => {
+        // Clear any legacy v1 storage & recent cities on fresh test state
+        AsyncStorage.multiRemove(['travio-storage', '@travio/recent_cities']).catch(() => {});
+
+        // Backfill imageUrls and newly added curated places onto persisted store state
+        if (rehydratedState && Array.isArray(rehydratedState.places) && rehydratedState.places.length > 0) {
+          const curatedById = new Map<string, Place>();
+          for (const cityPlaces of Object.values(CURATED_PLACES_BY_CITY_ID)) {
+            for (const p of cityPlaces) {
+              curatedById.set(p.id, p);
+            }
+          }
+          let updated = false;
+          const enriched = rehydratedState.places.map((p) => {
+            const match = curatedById.get(p.id);
+            if (match?.imageUrl && p.imageUrl !== match.imageUrl) {
+              updated = true;
+              return { ...p, imageUrl: match.imageUrl };
+            }
+            return p;
+          });
+
+          const activeCityId = rehydratedState.currentCity?.id ?? rehydratedState.preferences?.cityId;
+          const curatedCityPlaces = activeCityId ? CURATED_PLACES_BY_CITY_ID[activeCityId] : undefined;
+          if (curatedCityPlaces && curatedCityPlaces.length > 0) {
+            const existingIds = new Set(enriched.map((p) => p.id));
+            const extras = curatedCityPlaces.filter((p) => !existingIds.has(p.id));
+            if (extras.length > 0) {
+              enriched.push(...extras);
+              updated = true;
+            }
+          }
+
+          if (updated) {
+            rehydratedState.setPlaces(enriched);
+          }
+        }
+      },
       partialize: (state) => ({
         preferences: state.preferences,
         stops: state.stops,

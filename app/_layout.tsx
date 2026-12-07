@@ -6,17 +6,16 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
-import { Image, StyleSheet, View, useColorScheme } from 'react-native';
+import { StyleSheet, View, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { FontFamily, Radius, useThemeColors } from '@/constants/theme';
+import { FontFamily, useThemeColors } from '@/constants/theme';
 
 // Prevent native splash screen from auto-hiding before fonts are ready
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -45,16 +44,7 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) {
-    return (
-      <View style={styles.splashScreen}>
-        <Image
-          source={require('@/assets/images/travio-logo-horizontal.png')}
-          style={styles.splashLogo}
-          resizeMode="contain"
-          accessibilityLabel="Travio - Your places. Your budget. Your plan."
-        />
-      </View>
-    );
+    return <View style={[styles.splashScreen, { backgroundColor: '#F8FAF9' }]} />;
   }
 
   return (
@@ -67,6 +57,7 @@ export default function RootLayout() {
               headerStyle: {
                 backgroundColor: colors.surface,
               },
+              headerShadowVisible: false,
               headerTintColor: colors.primary,
               headerTitleStyle: {
                 fontWeight: '700',
@@ -93,7 +84,7 @@ export default function RootLayout() {
             <Stack.Screen
               name="preferences"
               options={{
-                title: 'Travio Preferences',
+                title: 'Trip Setup',
                 headerBackTitle: 'Back',
               }}
             />
@@ -107,7 +98,7 @@ export default function RootLayout() {
             <Stack.Screen
               name="analytics"
               options={{
-                title: 'Trip Analytics',
+                title: 'Trip Insights',
                 headerBackTitle: 'Back',
               }}
             />
@@ -132,13 +123,5 @@ const styles = StyleSheet.create({
   },
   splashScreen: {
     flex: 1,
-    backgroundColor: '#F8FAF9',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  splashLogo: {
-    width: 260,
-    height: 85,
   },
 });

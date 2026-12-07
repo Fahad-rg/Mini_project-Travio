@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
   FontFamily,
+  Layout,
   Radius,
   Shadows,
   Spacing,
@@ -43,11 +44,8 @@ export default function SavedTripsScreen() {
   const setPlaces = useTripStore((state) => state.setPlaces);
   const allPlaces = useCurrentPlaces();
 
-  // Rename modal state
   const [editingTrip, setEditingTrip] = useState<Trip | null>(null);
   const [newTitle, setNewTitle] = useState('');
-
-  // Delete confirmation modal state
   const [deletingTrip, setDeletingTrip] = useState<Trip | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -62,7 +60,6 @@ export default function SavedTripsScreen() {
     triggerHaptic('success');
     loadTrip(trip.id);
 
-    // If this saved trip has a city with an ID, fetch fresh places asynchronously in the background
     const targetCityId = trip.city?.id ?? trip.preferences.cityId;
     if (targetCityId) {
       placesRepository
@@ -73,7 +70,7 @@ export default function SavedTripsScreen() {
           }
         })
         .catch(() => {
-          // Graceful offline fallback: uses the snapshot already loaded by loadTrip
+          // Uses offline snapshot loaded by loadTrip
         });
     }
 
@@ -115,8 +112,8 @@ export default function SavedTripsScreen() {
           <EmptyState
             icon="bookmark-outline"
             title="No Saved Trips Yet"
-            description="Save your customized itineraries from the Summary screen to review, duplicate, or share them at any time."
-            actionTitle="Start Planning"
+            description="Save an itinerary from the Summary tab to reopen, duplicate, or share it later."
+            actionTitle="Explore Places"
             onActionPress={() => router.push('/(tabs)/discover')}
           />
         </View>
@@ -148,39 +145,33 @@ export default function SavedTripsScreen() {
                   {
                     backgroundColor: colors.surface,
                     borderColor: colors.border,
-                    shadowColor: colors.shadow,
                   },
+                  Shadows.card,
                 ]}
               >
-                {/* Header Row */}
+                {/* Header */}
                 <View style={styles.cardHeader}>
                   <View style={styles.headerLeft}>
                     <Text
                       style={[
                         Typography.title3,
-                        styles.tripTitle,
                         { color: colors.textPrimary, fontFamily: FontFamily.bold },
                       ]}
                       numberOfLines={1}
                     >
                       {item.title}
                     </Text>
-                    <Text
-                      style={[
-                        Typography.caption,
-                        styles.tripDate,
-                        { color: colors.textMuted },
-                      ]}
-                    >
-                      Saved on {dateStr}
+                    <Text style={[Typography.caption, { color: colors.textMuted, marginTop: 2 }]}>
+                      Saved {dateStr}
                     </Text>
                   </View>
+
                   <View
                     style={[
                       styles.cityPill,
                       {
                         backgroundColor: colors.primarysoft,
-                        borderColor: colors.border,
+                        borderColor: colors.primaryLight,
                       },
                     ]}
                   >
@@ -188,7 +179,7 @@ export default function SavedTripsScreen() {
                     <Text
                       style={[
                         styles.cityPillText,
-                        { color: colors.primary, fontFamily: FontFamily.semiBold },
+                        { color: colors.primary, fontFamily: FontFamily.bold },
                       ]}
                       numberOfLines={1}
                     >
@@ -197,7 +188,7 @@ export default function SavedTripsScreen() {
                   </View>
                 </View>
 
-                {/* Metrics Badges Grid */}
+                {/* Metrics Strip */}
                 <View
                   style={[
                     styles.metricsGrid,
@@ -209,34 +200,29 @@ export default function SavedTripsScreen() {
                 >
                   <View style={styles.metricItem}>
                     <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Duration</Text>
-                    <Text style={[styles.metricValue, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+                    <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
                       {overview.days} {overview.days === 1 ? 'Day' : 'Days'}
                     </Text>
                   </View>
                   <View style={[styles.metricDivider, { backgroundColor: colors.border }]} />
 
                   <View style={styles.metricItem}>
-                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Places</Text>
-                    <Text style={[styles.metricValue, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
-                      {overview.placeCount} stops
+                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Stops</Text>
+                    <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
+                      {overview.placeCount} places
                     </Text>
                   </View>
                   <View style={[styles.metricDivider, { backgroundColor: colors.border }]} />
 
                   <View style={styles.metricItem}>
-                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Total Cost</Text>
-                    <Text
-                      style={[
-                        styles.metricValuePrimary,
-                        { color: colors.primary, fontFamily: FontFamily.bold },
-                      ]}
-                    >
+                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Est. Cost</Text>
+                    <Text style={[styles.metricValue, { color: colors.primary }]}>
                       {formatINR(overview.totalCost)}
                     </Text>
                   </View>
                 </View>
 
-                {/* Actions Toolbar */}
+                {/* Actions */}
                 <View style={styles.actionsRow}>
                   <Pressable
                     style={[styles.actionBtnPrimary, { backgroundColor: colors.primary }]}
@@ -244,37 +230,44 @@ export default function SavedTripsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Open ${item.title}`}
                   >
-                    <Ionicons name="folder-open" size={16} color="#FFFFFF" />
-                    <Text style={[styles.actionBtnPrimaryText, { fontFamily: FontFamily.semiBold }]}>Open</Text>
+                    <Ionicons name="folder-open-outline" size={16} color="#FFFFFF" />
+                    <Text style={styles.actionBtnPrimaryText}>Open Trip</Text>
                   </Pressable>
 
                   <Pressable
-                    style={[styles.actionBtnSecondary, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+                    style={[
+                      styles.actionBtnIcon,
+                      { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                    ]}
                     onPress={() => handleDuplicate(item)}
                     accessibilityRole="button"
                     accessibilityLabel={`Duplicate ${item.title}`}
                   >
-                    <Ionicons name="copy-outline" size={16} color={colors.textSecondary} />
-                    <Text style={[styles.actionBtnSecondaryText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>Copy</Text>
+                    <Ionicons name="copy-outline" size={17} color={colors.textSecondary} />
                   </Pressable>
 
                   <Pressable
-                    style={[styles.actionBtnSecondary, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+                    style={[
+                      styles.actionBtnIcon,
+                      { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                    ]}
                     onPress={() => handleStartRename(item)}
                     accessibilityRole="button"
                     accessibilityLabel={`Rename ${item.title}`}
                   >
-                    <Ionicons name="create-outline" size={16} color={colors.textSecondary} />
-                    <Text style={[styles.actionBtnSecondaryText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>Rename</Text>
+                    <Ionicons name="create-outline" size={17} color={colors.textSecondary} />
                   </Pressable>
 
                   <Pressable
-                    style={[styles.actionBtnDelete, { backgroundColor: colors.dangerLight, borderColor: colors.danger }]}
+                    style={[
+                      styles.actionBtnIcon,
+                      { backgroundColor: colors.dangerLight, borderColor: colors.danger },
+                    ]}
                     onPress={() => setDeletingTrip(item)}
                     accessibilityRole="button"
                     accessibilityLabel={`Delete ${item.title}`}
                   >
-                    <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                    <Ionicons name="trash-outline" size={17} color={colors.danger} />
                   </Pressable>
                 </View>
               </View>
@@ -301,11 +294,11 @@ export default function SavedTripsScreen() {
               },
             ]}
           >
-            <Text style={[Typography.title2, styles.modalTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+            <Text style={[Typography.title2, styles.modalTitle, { color: colors.textPrimary }]}>
               Rename Trip
             </Text>
             <Text style={[Typography.body, styles.modalSub, { color: colors.textSecondary }]}>
-              Enter a new title for this itinerary
+              Give this itinerary a memorable name
             </Text>
 
             <TextInput
@@ -329,7 +322,7 @@ export default function SavedTripsScreen() {
             <View style={styles.modalButtons}>
               <Button
                 title="Cancel"
-                variant="ghost"
+                variant="outline"
                 onPress={() => setEditingTrip(null)}
                 style={styles.modalBtnFlex}
               />
@@ -364,20 +357,19 @@ export default function SavedTripsScreen() {
             ]}
           >
             <View style={[styles.deleteIconCircle, { backgroundColor: colors.dangerLight }]}>
-              <Ionicons name="alert-circle" size={32} color={colors.danger} />
+              <Ionicons name="alert-circle" size={30} color={colors.danger} />
             </View>
-            <Text style={[Typography.title2, styles.modalTitle, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+            <Text style={[Typography.title2, styles.modalTitle, { color: colors.textPrimary }]}>
               Delete Trip?
             </Text>
             <Text style={[Typography.body, styles.modalSub, { color: colors.textSecondary }]}>
-              Are you sure you want to delete &ldquo;{deletingTrip?.title}&rdquo;?
-              This action cannot be undone.
+              Are you sure you want to delete &ldquo;{deletingTrip?.title}&rdquo;? This cannot be undone.
             </Text>
 
             <View style={styles.modalButtons}>
               <Button
                 title="Cancel"
-                variant="ghost"
+                variant="outline"
                 onPress={() => setDeletingTrip(null)}
                 style={styles.modalBtnFlex}
               />
@@ -406,15 +398,17 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
   },
   listContent: {
-    padding: Spacing.lg,
-    gap: Spacing.lg,
+    padding: Spacing.md,
+    gap: Spacing.md,
   },
   tripCard: {
     borderRadius: Radius.card,
     padding: Spacing.lg,
     borderWidth: 1,
-    ...Shadows.sm,
     gap: Spacing.md,
+    width: '100%',
+    maxWidth: Layout.maxContentWidth,
+    alignSelf: 'center',
   },
   cardHeader: {
     flexDirection: 'row',
@@ -425,21 +419,15 @@ const styles = StyleSheet.create({
   headerLeft: {
     flex: 1,
   },
-  tripTitle: {
-    fontSize: 17,
-  },
-  tripDate: {
-    marginTop: 2,
-  },
   cityPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: Spacing.sm,
+    paddingHorizontal: Spacing.sm + 2,
     paddingVertical: 4,
     borderRadius: Radius.full,
     borderWidth: 1,
-    maxWidth: 160,
+    maxWidth: 150,
   },
   cityPillText: {
     fontSize: 11,
@@ -448,7 +436,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.sm + 2,
     paddingHorizontal: Spacing.md,
     borderRadius: Radius.md,
     borderWidth: 1,
@@ -463,9 +451,7 @@ const styles = StyleSheet.create({
   },
   metricValue: {
     fontSize: 14,
-  },
-  metricValuePrimary: {
-    fontSize: 14,
+    fontFamily: FontFamily.bold,
   },
   metricDivider: {
     width: 1,
@@ -475,37 +461,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    marginTop: 4,
   },
   actionBtnPrimary: {
-    flex: 2,
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
-    minHeight: 44,
+    height: 44,
     borderRadius: Radius.md,
   },
   actionBtnPrimaryText: {
     color: '#FFFFFF',
     fontSize: 13,
+    fontFamily: FontFamily.bold,
   },
-  actionBtnSecondary: {
-    flex: 1.5,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 10,
-    minHeight: 44,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-  },
-  actionBtnSecondaryText: {
-    fontSize: 12,
-  },
-  actionBtnDelete: {
+  actionBtnIcon: {
     width: 44,
     height: 44,
     alignItems: 'center',
@@ -530,6 +501,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     textAlign: 'center',
+    fontFamily: FontFamily.bold,
     marginBottom: 6,
   },
   modalSub: {
@@ -537,25 +509,26 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   deleteIconCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.md,
   },
   input: {
     width: '100%',
-    minHeight: 44,
+    minHeight: 46,
     borderWidth: 1,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     fontSize: 15,
+    fontFamily: FontFamily.medium,
     marginBottom: Spacing.lg,
   },
   modalButtons: {
     flexDirection: 'row',
-    gap: Spacing.md,
+    gap: Spacing.sm,
     width: '100%',
   },
   modalBtnFlex: {

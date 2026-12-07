@@ -26,8 +26,7 @@ export function WarningBanner({ warnings }: WarningBannerProps) {
   const hasOverBudget = warnings.some((w) => w.type === 'OVER_BUDGET');
   const bannerBg = hasOverBudget ? colors.dangerLight : colors.warningLight;
   const bannerBorder = hasOverBudget ? colors.danger : colors.warning;
-  const iconColor = hasOverBudget ? colors.danger : colors.warning;
-  const titleColor = hasOverBudget ? colors.danger : colors.warning;
+  const accentColor = hasOverBudget ? colors.danger : colors.warning;
 
   const previewWarning = warnings[0];
 
@@ -40,13 +39,18 @@ export function WarningBanner({ warnings }: WarningBannerProps) {
         accessibilityRole="button"
         accessibilityLabel={`Warnings: ${warnings.length} active notices. Tap to ${expanded ? 'collapse' : 'expand'}.`}
       >
-        <Ionicons name="alert-circle" size={20} color={iconColor} />
+        <View style={[styles.iconCircle, { backgroundColor: colors.surface }]}>
+          <Ionicons name="alert-circle" size={16} color={accentColor} />
+        </View>
         <View style={styles.headerInfo}>
-          <Text style={[styles.headerTitle, { color: titleColor, fontFamily: FontFamily.bold }]}>
-            {warnings.length} Schedule & Budget {warnings.length === 1 ? 'Notice' : 'Notices'}
+          <Text style={[styles.headerTitle, { color: accentColor, fontFamily: FontFamily.bold }]}>
+            {warnings.length} {warnings.length === 1 ? 'Notice' : 'Notices'}
           </Text>
           {!expanded && previewWarning ? (
-            <Text style={[styles.previewText, { color: titleColor, fontFamily: FontFamily.regular }]} numberOfLines={1}>
+            <Text
+              style={[styles.previewText, { color: colors.textPrimary, fontFamily: FontFamily.medium }]}
+              numberOfLines={1}
+            >
               {previewWarning.message}
             </Text>
           ) : null}
@@ -55,12 +59,12 @@ export function WarningBanner({ warnings }: WarningBannerProps) {
         <Ionicons
           name={expanded ? 'chevron-up' : 'chevron-down'}
           size={18}
-          color={iconColor}
+          color={accentColor}
         />
       </TouchableOpacity>
 
       {expanded && (
-        <View style={styles.expandedList}>
+        <View style={[styles.expandedList, { borderTopColor: colors.border }]}>
           {warnings.map((w, idx) => {
             const isDanger = w.type === 'OVER_BUDGET';
             return (
@@ -70,7 +74,7 @@ export function WarningBanner({ warnings }: WarningBannerProps) {
                   size={15}
                   color={isDanger ? colors.danger : colors.warning}
                 />
-                <Text style={[styles.warningText, { color: titleColor, fontFamily: FontFamily.medium }]}>
+                <Text style={[styles.warningText, { color: colors.textPrimary, fontFamily: FontFamily.medium }]}>
                   {w.message}
                 </Text>
               </View>
@@ -84,23 +88,32 @@ export function WarningBanner({ warnings }: WarningBannerProps) {
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: Radius.card,
+    borderRadius: Radius.md,
     borderWidth: 1,
-    padding: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm + 2,
     gap: Spacing.xs,
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.sm,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
   },
+  iconCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headerInfo: {
     flex: 1,
-    gap: 2,
+    gap: 1,
   },
   headerTitle: {
-    ...Typography.bodyBold,
+    ...Typography.caption,
+    fontSize: 12,
   },
   previewText: {
     ...Typography.caption,
@@ -108,6 +121,8 @@ const styles = StyleSheet.create({
   expandedList: {
     gap: 6,
     paddingTop: Spacing.xs,
+    marginTop: 2,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   warningItem: {
     flexDirection: 'row',
@@ -117,6 +132,6 @@ const styles = StyleSheet.create({
   warningText: {
     ...Typography.caption,
     flex: 1,
-    lineHeight: 18,
+    lineHeight: 17,
   },
 });

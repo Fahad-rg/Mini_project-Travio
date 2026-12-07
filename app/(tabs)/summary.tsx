@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Modal,
   ScrollView,
@@ -16,14 +16,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { ResponsiveContainer } from '@/components/ui/ResponsiveContainer';
+import { TRAVEL_MODE_LABELS } from '@/constants/config';
 import {
   FontFamily,
   Radius,
   Shadows,
   Spacing,
   Typography,
+  getDayColor,
   useThemeColors,
 } from '@/constants/theme';
+import { getCostBreakdownDonut } from '@/lib/analytics';
 import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
@@ -41,7 +46,7 @@ export default function SummaryScreen() {
   const clearTrip = useTripStore((state) => state.clearTrip);
   const currentPlaces = useCurrentPlaces();
 
-  const placesMap = React.useMemo(
+  const placesMap = useMemo(
     () => new Map<string, Place>(currentPlaces.map((p) => [p.id, p])),
     [currentPlaces]
   );
@@ -49,24 +54,11 @@ export default function SummaryScreen() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [showNewTripConfirm, setShowNewTripConfirm] = useState(false);
 
-  const totalCost = summary.totalCost;
   const budgetStatus = getBudgetStatus(summary.remainingBudget, preferences.budget);
-  const statusColor =
-    budgetStatus === 'green'
-      ? colors.success
-      : budgetStatus === 'amber'
-      ? colors.warning
-      : colors.danger;
+  const spentRatio = preferences.budget > 0 ? summary.totalCost / preferences.budget : 0;
 
-  // Stacked bar percentages
-  const entryPercent =
-    totalCost > 0 ? Math.round((summary.entryCost / totalCost) * 100) : 0;
-  const travelPercent =
-    totalCost > 0 ? Math.round((summary.travelCost / totalCost) * 100) : 0;
-  const foodPercent =
-    totalCost > 0 ? Math.max(0, 100 - entryPercent - travelPercent) : 0;
+  const costSlices = useMemo(() => getCostBreakdownDonut(summary), [summary]);
 
-  // Save Trip Action
   const handleSaveTrip = () => {
     triggerHaptic('success');
     const title = `${preferences.days}-Day ${preferences.city} Tour`;
@@ -75,7 +67,6 @@ export default function SummaryScreen() {
     setTimeout(() => setSavedNotice(null), 4000);
   };
 
-  // Start a new trip Action
   const handleStartNewTrip = () => {
     triggerHaptic('selection');
     if (stops.length > 0) {
@@ -92,13 +83,12 @@ export default function SummaryScreen() {
     router.push('/preferences');
   };
 
-  // Share as text Action
   const handleShare = async () => {
     triggerHaptic('light');
 
-    let message = `🏛️ ${preferences.days}-Day ${preferences.city} Trip Itinerary\n`;
-    message += `💰 Budget: ${formatINR(preferences.budget)} | Total Cost: ${formatINR(summary.totalCost)} | Remaining: ${formatINR(summary.remainingBudget)}\n`;
-    message += `📍 Stops: ${summary.placeCount} places | Distance: ${summary.totalKm} km | Time: ${formatDurationMins(summary.totalMins)}\n\n`;
+    let message = `📍 ${preferences.days}-Day ${preferences.city} Trip Itinerary\n`;
+    message += `💰 Budget: ${formatINR(preferences.budget)} | Spent: ${formatINR(summary.totalCost)} | Remaining: ${formatINR(summary.remainingBudget)}\n`;
+    message += `🧭 Stops: ${summary.placeCount} places | Distance: ${summary.totalKm} km | Time: ${formatDurationMins(summary.totalMins)}\n\n`;
 
     summary.perDay.forEach((dayPlan) => {
       message += `--- DAY ${dayPlan.day} (${dayPlan.km} km, ${formatDurationMins(dayPlan.visitMins + dayPlan.travelMins)}) ---\n`;
@@ -144,378 +134,381 @@ export default function SummaryScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Saved Alert Banner */}
-        {savedNotice ? (
-          <View
-            style={[
-              styles.savedAlert,
-              {
-                backgroundColor: colors.successLight,
-                borderColor: colors.success,
-              },
-            ]}
-          >
-            <Ionicons name="checkmark-circle" size={20} color={colors.success} />
-            <Text style={[styles.savedAlertText, { color: colors.success }]}>
-              {savedNotice}
-            </Text>
-          </View>
-        ) : null}
+        <ResponsiveContainer style={styles.contentStack}>
+          {/* Saved Confirmation Toast */}
+          {savedNotice ? (
+            <TouchableOpacity
+              style={[
+                styles.savedAlert,
+                {
+                  backgroundColor: colors.successLight,
+                  borderColor: colors.success,
+                },
+              ]}
+              onPress={() => router.push('/saved')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={`${savedNotice}. Tap to view saved trips.`}
+            >
+              <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+              <Text style={[styles.savedAlertText, { color: colors.success }]}>
+                {savedNotice}
+              </Text>
+              <Text style={[Typography.tiny, { color: colors.success, fontFamily: FontFamily.bold }]}>
+                View →
+              </Text>
+            </TouchableOpacity>
+          ) : null}
 
-        {/* 1. Polarsteps-Style Gradient Hero Card */}
-        <LinearGradient
-          colors={[colors.primary, colors.primaryDark]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.heroCard, Shadows.lg]}
-        >
-          <View style={styles.heroHeader}>
-            <View style={styles.heroTitleGroup}>
-              <Text style={styles.heroTitle}>
-                {preferences.days}-Day {preferences.city} Trip
-              </Text>
-              <Text style={styles.heroSubtitle}>
-                {preferences.travelMode.toUpperCase()} Mode • {summary.placeCount} Stops Planned
-              </Text>
+          {/* 1. Trip Summary Hero Card */}
+          <LinearGradient
+            colors={[colors.primary, colors.primaryDark]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.heroCard, Shadows.lg]}
+          >
+            <View style={styles.heroHeader}>
+              <View style={styles.heroTitleGroup}>
+                <Text style={styles.heroTitle}>
+                  {preferences.days}-Day {preferences.city}
+                </Text>
+                <Text style={styles.heroSubtitle}>
+                  {(TRAVEL_MODE_LABELS[preferences.travelMode] ?? preferences.travelMode).toUpperCase()} mode · {summary.placeCount}{' '}
+                  {summary.placeCount === 1 ? 'stop' : 'stops'}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.budgetPill,
+                  {
+                    backgroundColor:
+                      budgetStatus === 'green'
+                        ? 'rgba(255, 255, 255, 0.22)'
+                        : budgetStatus === 'amber'
+                        ? 'rgba(245, 158, 11, 0.35)'
+                        : 'rgba(239, 68, 68, 0.38)',
+                  },
+                ]}
+              >
+                <Text style={styles.budgetPillText}>
+                  {budgetStatus === 'green'
+                    ? 'On Track'
+                    : budgetStatus === 'amber'
+                    ? 'Tight Budget'
+                    : 'Over Budget'}
+                </Text>
+              </View>
             </View>
 
+            {/* Budget Utilization Meter */}
+            <View style={styles.heroBudgetMeter}>
+              <View style={styles.heroMeterLabelRow}>
+                <Text style={styles.heroMeterLabel}>
+                  Budget used: {formatINR(summary.totalCost)} of {formatINR(preferences.budget)}
+                </Text>
+              </View>
+              <ProgressBar
+                progress={spentRatio}
+                color={
+                  budgetStatus === 'red'
+                    ? '#FCA5A5'
+                    : budgetStatus === 'amber'
+                    ? '#FCD34D'
+                    : '#FFFFFF'
+                }
+                trackColor="rgba(255,255,255,0.22)"
+                height={7}
+              />
+            </View>
+
+            {/* 2x2 Metrics Grid */}
+            <View style={styles.heroMetricsGrid}>
+              <View style={styles.heroMetricBox}>
+                <View style={styles.metricIconPill}>
+                  <Ionicons name="wallet-outline" size={14} color="rgba(255,255,255,0.85)" />
+                  <Text style={styles.heroMetricLabel}>Estimated</Text>
+                </View>
+                <Text style={styles.heroMetricVal}>{formatINR(summary.totalCost)}</Text>
+              </View>
+
+              <View style={styles.heroMetricBox}>
+                <View style={styles.metricIconPill}>
+                  <Ionicons name="cash-outline" size={14} color="rgba(255,255,255,0.85)" />
+                  <Text style={styles.heroMetricLabel}>Remaining</Text>
+                </View>
+                <Text
+                  style={[
+                    styles.heroMetricVal,
+                    budgetStatus === 'red' && { color: '#FCA5A5' },
+                  ]}
+                >
+                  {formatINR(summary.remainingBudget)}
+                </Text>
+              </View>
+
+              <View style={styles.heroMetricBox}>
+                <View style={styles.metricIconPill}>
+                  <Ionicons name="time-outline" size={14} color="rgba(255,255,255,0.85)" />
+                  <Text style={styles.heroMetricLabel}>Total Time</Text>
+                </View>
+                <Text style={styles.heroMetricVal}>
+                  {formatDurationMins(summary.totalMins)}
+                </Text>
+              </View>
+
+              <View style={styles.heroMetricBox}>
+                <View style={styles.metricIconPill}>
+                  <Ionicons name="navigate-outline" size={14} color="rgba(255,255,255,0.85)" />
+                  <Text style={styles.heroMetricLabel}>Distance</Text>
+                </View>
+                <Text style={styles.heroMetricVal}>{summary.totalKm} km</Text>
+              </View>
+            </View>
+          </LinearGradient>
+
+          {/* 2. Cost Breakdown */}
+          <Card style={styles.card}>
+            <View style={styles.cardHeaderRow}>
+              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                Cost Breakdown
+              </Text>
+              <TouchableOpacity
+                onPress={() => router.push('/analytics')}
+                accessibilityRole="button"
+                accessibilityLabel="View full analytics"
+              >
+                <Text style={[Typography.caption, { color: colors.primary, fontFamily: FontFamily.bold }]}>
+                  Insights →
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={[styles.stackedBar, { backgroundColor: colors.surfaceAlt }]}>
+              {summary.totalCost > 0 ? (
+                costSlices.map((slice) => (
+                  <View
+                    key={slice.label}
+                    style={[
+                      styles.stackedSegment,
+                      {
+                        flex: slice.value,
+                        backgroundColor: slice.color,
+                      },
+                    ]}
+                  />
+                ))
+              ) : null}
+            </View>
+
+            <View style={styles.legendContainer}>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendIconBox, { backgroundColor: colors.primarysoft }]}>
+                  <Ionicons name="ticket-outline" size={14} color={colors.primary} />
+                </View>
+                <Text style={[styles.legendLabel, { color: colors.textSecondary }]}>
+                  Entry Tickets
+                </Text>
+                <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
+                  {formatINR(summary.entryCost)}
+                </Text>
+              </View>
+
+              <View style={styles.legendItem}>
+                <View style={[styles.legendIconBox, { backgroundColor: colors.infoLight }]}>
+                  <Ionicons name="car-outline" size={14} color={colors.info} />
+                </View>
+                <Text style={[styles.legendLabel, { color: colors.textSecondary }]}>
+                  Transport ({TRAVEL_MODE_LABELS[preferences.travelMode] ?? preferences.travelMode})
+                </Text>
+                <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
+                  {formatINR(summary.travelCost)}
+                </Text>
+              </View>
+
+              <View style={styles.legendItem}>
+                <View style={[styles.legendIconBox, { backgroundColor: colors.accentLight }]}>
+                  <Ionicons name="restaurant-outline" size={14} color={colors.accentDark} />
+                </View>
+                <Text style={[styles.legendLabel, { color: colors.textSecondary }]}>
+                  Daily Meals
+                </Text>
+                <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
+                  {formatINR(summary.foodCost)}
+                </Text>
+              </View>
+            </View>
+          </Card>
+
+          {/* 3. Warnings (placed right above schedule when active) */}
+          {summary.warnings.length > 0 ? (
             <View
               style={[
-                styles.budgetPill,
+                styles.warningsCard,
                 {
-                  backgroundColor:
-                    budgetStatus === 'green'
-                      ? 'rgba(255, 255, 255, 0.22)'
-                      : budgetStatus === 'amber'
-                      ? 'rgba(245, 158, 11, 0.35)'
-                      : 'rgba(239, 68, 68, 0.35)',
+                  backgroundColor: colors.warningLight,
+                  borderColor: colors.warning,
                 },
               ]}
             >
-              <Text style={styles.budgetPillText}>
-                {budgetStatus === 'green'
-                  ? 'On Track'
-                  : budgetStatus === 'amber'
-                  ? 'Tight Budget'
-                  : 'Over Budget'}
+              <View style={styles.warningsHeader}>
+                <Ionicons name="alert-circle" size={20} color={colors.warning} />
+                <Text style={[styles.warningsTitle, { color: colors.warning }]}>
+                  {summary.warnings.length} Schedule & Budget{' '}
+                  {summary.warnings.length === 1 ? 'Notice' : 'Notices'}
+                </Text>
+              </View>
+
+              <View style={styles.warningsList}>
+                {summary.warnings.map((w, idx) => {
+                  const isOverBudget = w.type === 'OVER_BUDGET';
+                  return (
+                    <View key={`${w.type}-${idx}`} style={styles.warningRow}>
+                      <Ionicons
+                        name={isOverBudget ? 'cash-outline' : 'time-outline'}
+                        size={16}
+                        color={isOverBudget ? colors.danger : colors.warning}
+                      />
+                      <Text style={[styles.warningMessage, { color: colors.textPrimary }]}>
+                        {w.message}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
+          {/* 4. Per-Day Timeline */}
+          <Card style={styles.card}>
+            <View style={styles.cardHeaderRow}>
+              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                Daily Schedule
               </Text>
-            </View>
-          </View>
-
-          {/* 2x2 Stats Grid with Icons & Big Numbers */}
-          <View style={styles.heroMetricsGrid}>
-            <View style={styles.heroMetricBox}>
-              <View style={styles.metricIconPill}>
-                <Ionicons name="wallet-outline" size={16} color="#FFFFFF" />
-                <Text style={styles.heroMetricLabel}>Estimated Cost</Text>
-              </View>
-              <Text style={styles.heroMetricVal}>{formatINR(summary.totalCost)}</Text>
-            </View>
-
-            <View style={styles.heroMetricBox}>
-              <View style={styles.metricIconPill}>
-                <Ionicons name="cash-outline" size={16} color="#FFFFFF" />
-                <Text style={styles.heroMetricLabel}>Remaining</Text>
-              </View>
-              <Text
-                style={[
-                  styles.heroMetricVal,
-                  budgetStatus === 'red' && { color: '#FCA5A5' },
-                ]}
+              <TouchableOpacity
+                onPress={() => router.push('/(tabs)/itinerary')}
+                accessibilityRole="button"
+                accessibilityLabel="Edit itinerary"
               >
-                {formatINR(summary.remainingBudget)}
-              </Text>
+                <Text style={[Typography.caption, { color: colors.primary, fontFamily: FontFamily.bold }]}>
+                  Edit →
+                </Text>
+              </TouchableOpacity>
             </View>
 
-            <View style={styles.heroMetricBox}>
-              <View style={styles.metricIconPill}>
-                <Ionicons name="time-outline" size={16} color="#FFFFFF" />
-                <Text style={styles.heroMetricLabel}>Total Time</Text>
-              </View>
-              <Text style={styles.heroMetricVal}>
-                {formatDurationMins(summary.totalMins)}
-              </Text>
-            </View>
-
-            <View style={styles.heroMetricBox}>
-              <View style={styles.metricIconPill}>
-                <Ionicons name="navigate-outline" size={16} color="#FFFFFF" />
-                <Text style={styles.heroMetricLabel}>Distance</Text>
-              </View>
-              <Text style={styles.heroMetricVal}>{summary.totalKm} km</Text>
-            </View>
-          </View>
-        </LinearGradient>
-
-        {/* 2. Stacked Bar for Cost Breakdown */}
-        <Card style={styles.card}>
-          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
-            Cost Breakdown
-          </Text>
-          <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
-            Live allocation of entry tickets, transport fare, and daily food expenses:
-          </Text>
-
-          {/* Stacked Horizontal Progress Bar */}
-          <View style={[styles.stackedBar, { backgroundColor: colors.surfaceAlt }]}>
-            {entryPercent > 0 ? (
-              <View
-                style={[
-                  styles.stackedSegment,
-                  {
-                    flex: entryPercent,
-                    backgroundColor: colors.primary,
-                  },
-                ]}
-              />
-            ) : null}
-            {travelPercent > 0 ? (
-              <View
-                style={[
-                  styles.stackedSegment,
-                  {
-                    flex: travelPercent,
-                    backgroundColor: '#0284C7', // Sky Blue
-                  },
-                ]}
-              />
-            ) : null}
-            {foodPercent > 0 ? (
-              <View
-                style={[
-                  styles.stackedSegment,
-                  {
-                    flex: foodPercent,
-                    backgroundColor: colors.accent,
-                  },
-                ]}
-              />
-            ) : null}
-          </View>
-
-          {/* Legend Items */}
-          <View style={styles.legendContainer}>
-            <View style={styles.legendItem}>
-              <View
-                style={[
-                  styles.legendColorBox,
-                  { backgroundColor: colors.primary },
-                ]}
-              />
-              <Text style={[styles.legendLabel, { color: colors.textSecondary }]}>
-                Entry Tickets
-              </Text>
-              <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
-                {formatINR(summary.entryCost)} ({entryPercent}%)
-              </Text>
-            </View>
-
-            <View style={styles.legendItem}>
-              <View
-                style={[styles.legendColorBox, { backgroundColor: '#0284C7' }]}
-              />
-              <Text style={[styles.legendLabel, { color: colors.textSecondary }]}>
-                Travel Fare
-              </Text>
-              <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
-                {formatINR(summary.travelCost)} ({travelPercent}%)
-              </Text>
-            </View>
-
-            <View style={styles.legendItem}>
-              <View
-                style={[styles.legendColorBox, { backgroundColor: colors.accent }]}
-              />
-              <Text style={[styles.legendLabel, { color: colors.textSecondary }]}>
-                Food Allowance
-              </Text>
-              <Text style={[styles.legendAmount, { color: colors.textPrimary }]}>
-                {formatINR(summary.foodCost)} ({foodPercent}%)
-              </Text>
-            </View>
-          </View>
-        </Card>
-
-        {/* 3. Per-Day Timeline of Stops with Times */}
-        <Card style={styles.card}>
-          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
-            Daily Timelines
-          </Text>
-          <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
-            Sequential arrival and departure schedule across all trip days:
-          </Text>
-
-          {summary.perDay.map((dayPlan) => (
-            <View
-              key={dayPlan.day}
-              style={[
-                styles.dayTimelineContainer,
-                { borderTopColor: colors.border },
-              ]}
-            >
-              <View style={styles.dayTimelineHeader}>
-                <View style={styles.dayBadge}>
-                  <Text style={[styles.dayTimelineTitle, { color: colors.primary }]}>
-                    Day {dayPlan.day}
-                  </Text>
-                </View>
-                <Text
-                  style={[styles.dayTimelineMeta, { color: colors.textSecondary }]}
+            {summary.perDay.map((dayPlan, dayIdx) => {
+              const dayColor = getDayColor(dayPlan.day);
+              return (
+                <View
+                  key={dayPlan.day}
+                  style={[
+                    styles.dayTimelineContainer,
+                    dayIdx === 0 && { marginTop: 4, paddingTop: 4, borderTopWidth: 0 },
+                    dayIdx > 0 && { borderTopColor: colors.border },
+                  ]}
                 >
-                  {dayPlan.stops.length} stops • {dayPlan.km} km •{' '}
-                  {formatDurationMins(dayPlan.visitMins + dayPlan.travelMins)}
-                </Text>
-              </View>
-
-              {dayPlan.stops.length === 0 ? (
-                <Text style={[styles.noStopsDayText, { color: colors.textMuted }]}>
-                  No stops scheduled for this day
-                </Text>
-              ) : (
-                <View style={styles.timelineList}>
-                  {dayPlan.stops.map((schedStop, idx) => {
-                    const place = placesMap.get(schedStop.placeId);
-                    const isLast = idx === dayPlan.stops.length - 1;
-                    return (
-                      <View
-                        key={`${schedStop.placeId}-${idx}`}
-                        style={styles.timelineItem}
-                      >
-                        {/* Timeline Node & Connector */}
-                        <View style={styles.timelineNodeCol}>
-                          <View
-                            style={[
-                              styles.timelineDot,
-                              { backgroundColor: colors.primary },
-                            ]}
-                          />
-                          {!isLast ? (
-                            <View
-                              style={[
-                                styles.timelineLine,
-                                { backgroundColor: colors.border },
-                              ]}
-                            />
-                          ) : null}
-                        </View>
-
-                        {/* Stop Content */}
-                        <View style={styles.timelineContent}>
-                          <View style={styles.timelineTimeRow}>
-                            <Text
-                              style={[
-                                styles.timelineTimeText,
-                                { color: colors.primary },
-                              ]}
-                            >
-                              {schedStop.arrival} – {schedStop.departure}
-                            </Text>
-                            <Badge
-                              label={place?.entryFee === 0 ? 'Free' : formatINR(place?.entryFee ?? 0)}
-                              variant={place?.entryFee === 0 ? 'success' : 'neutral'}
-                              size="sm"
-                            />
-                          </View>
-                          <Text
-                            style={[
-                              styles.timelinePlaceName,
-                              { color: colors.textPrimary },
-                            ]}
-                          >
-                            {place?.name ?? schedStop.placeId}
-                          </Text>
-                          <Text
-                            style={[
-                              styles.timelinePlaceCat,
-                              { color: colors.textSecondary },
-                            ]}
-                          >
-                            {place?.category.toUpperCase()} • {place?.avgVisitMins}m visit
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-            </View>
-          ))}
-        </Card>
-
-        {/* 4. Active Warnings List with Icons */}
-        {summary.warnings.length > 0 ? (
-          <View
-            style={[
-              styles.warningsCard,
-              {
-                backgroundColor: colors.warningLight,
-                borderColor: colors.warning,
-              },
-            ]}
-          >
-            <View style={styles.warningsHeader}>
-              <Ionicons
-                name="alert-circle"
-                size={22}
-                color={colors.warning}
-              />
-              <Text style={[styles.warningsTitle, { color: colors.warning }]}>
-                Trip Notices ({summary.warnings.length})
-              </Text>
-            </View>
-
-            <View style={styles.warningsList}>
-              {summary.warnings.map((w, idx) => {
-                const isOverBudget = w.type === 'OVER_BUDGET';
-                return (
-                  <View key={`${w.type}-${idx}`} style={styles.warningRow}>
-                    <Ionicons
-                      name={isOverBudget ? 'cash-outline' : 'time-outline'}
-                      size={18}
-                      color={isOverBudget ? colors.danger : colors.warning}
-                    />
-                    <Text
-                      style={[
-                        styles.warningMessage,
-                        { color: colors.textPrimary },
-                      ]}
-                    >
-                      {w.message}
+                  <View style={styles.dayTimelineHeader}>
+                    <View style={[styles.dayBadge, { backgroundColor: colors.surfaceAlt }]}>
+                      <View style={[styles.dayDot, { backgroundColor: dayColor }]} />
+                      <Text style={[styles.dayTimelineTitle, { color: colors.textPrimary }]}>
+                        Day {dayPlan.day}
+                      </Text>
+                    </View>
+                    <Text style={[styles.dayTimelineMeta, { color: colors.textSecondary }]}>
+                      {dayPlan.stops.length} stops · {dayPlan.km} km ·{' '}
+                      {formatDurationMins(dayPlan.visitMins + dayPlan.travelMins)}
                     </Text>
                   </View>
-                );
-              })}
-            </View>
+
+                  {dayPlan.stops.length === 0 ? (
+                    <Text style={[styles.noStopsDayText, { color: colors.textMuted }]}>
+                      No stops scheduled for Day {dayPlan.day}
+                    </Text>
+                  ) : (
+                    <View style={styles.timelineList}>
+                      {dayPlan.stops.map((schedStop, idx) => {
+                        const place = placesMap.get(schedStop.placeId);
+                        const isLast = idx === dayPlan.stops.length - 1;
+                        return (
+                          <TouchableOpacity
+                            key={`${schedStop.placeId}-${idx}`}
+                            style={styles.timelineItem}
+                            onPress={() =>
+                              router.push({
+                                pathname: '/place-detail',
+                                params: { placeId: schedStop.placeId },
+                              })
+                            }
+                            activeOpacity={0.75}
+                          >
+                            <View style={styles.timelineNodeCol}>
+                              <View style={[styles.timelineDot, { backgroundColor: dayColor }]} />
+                              {!isLast ? (
+                                <View style={[styles.timelineLine, { backgroundColor: colors.border }]} />
+                              ) : null}
+                            </View>
+
+                            <View style={styles.timelineContent}>
+                              <View style={styles.timelineTimeRow}>
+                                <Text style={[styles.timelineTimeText, { color: dayColor }]}>
+                                  {schedStop.arrival} – {schedStop.departure}
+                                </Text>
+                                <Badge
+                                  label={
+                                    place?.entryFee === 0
+                                      ? 'Free'
+                                      : formatINR(place?.entryFee ?? 0)
+                                  }
+                                  variant={place?.entryFee === 0 ? 'success' : 'neutral'}
+                                  size="sm"
+                                />
+                              </View>
+                              <Text style={[styles.timelinePlaceName, { color: colors.textPrimary }]}>
+                                {place?.name ?? schedStop.placeId}
+                              </Text>
+                              {place ? (
+                                <Text style={[styles.timelinePlaceCat, { color: colors.textMuted }]}>
+                                  {place.category} · {place.avgVisitMins}m visit
+                                </Text>
+                              ) : null}
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </Card>
+
+          {/* 5. Actions */}
+          <View style={styles.buttonRow}>
+            <Button
+              title="Save Trip"
+              variant="primary"
+              icon="bookmark-outline"
+              onPress={handleSaveTrip}
+              style={{ flex: 1 }}
+            />
+
+            <Button
+              title="Share"
+              variant="secondary"
+              icon="share-social-outline"
+              onPress={handleShare}
+              style={{ flex: 1 }}
+            />
           </View>
-        ) : null}
-
-        {/* 5. Buttons: Save Trip and Share as Text */}
-        <View style={styles.buttonRow}>
-          <Button
-            title="Save Trip"
-            variant="primary"
-            icon="bookmark-outline"
-            onPress={handleSaveTrip}
-            style={{ flex: 1 }}
-          />
 
           <Button
-            title="Share Text"
-            variant="secondary"
-            icon="share-social-outline"
-            onPress={handleShare}
-            style={{ flex: 1 }}
+            title="Start a New Trip"
+            variant="ghost"
+            icon="add-circle-outline"
+            onPress={handleStartNewTrip}
+            style={{ width: '100%' }}
           />
-        </View>
-
-        {/* Start a New Trip button */}
-        <Button
-          title="Start a New Trip"
-          variant="ghost"
-          icon="add-circle-outline"
-          onPress={handleStartNewTrip}
-          style={{ width: '100%' }}
-        />
+        </ResponsiveContainer>
       </ScrollView>
 
       {/* Start New Trip Confirmation Modal */}
@@ -532,29 +525,24 @@ export default function SummaryScreen() {
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.border,
-                ...Shadows.card,
+                ...Shadows.lg,
               },
             ]}
           >
-            <View
-              style={[
-                styles.modalIconCircle,
-                { backgroundColor: colors.warningLight },
-              ]}
-            >
-              <Ionicons name="alert-circle" size={32} color={colors.warning} />
+            <View style={[styles.modalIconCircle, { backgroundColor: colors.warningLight }]}>
+              <Ionicons name="alert-circle" size={30} color={colors.warning} />
             </View>
             <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
               Start a New Trip?
             </Text>
             <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
-              Starting a new trip will reset your current itinerary stops. Your saved trips will remain safe. Continue?
+              This clears your current stops so you can pick a fresh plan. Saved trips stay untouched.
             </Text>
 
             <View style={styles.modalButtons}>
               <Button
                 title="Cancel"
-                variant="ghost"
+                variant="outline"
                 onPress={() => setShowNewTripConfirm(false)}
                 style={{ flex: 1 }}
               />
@@ -577,35 +565,38 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: Spacing.lg,
-    gap: Spacing.lg,
-    paddingBottom: Spacing.xxxl + 20,
+    padding: Spacing.md,
+    paddingBottom: Spacing.xxxl + 12,
+  },
+  contentStack: {
+    gap: Spacing.md,
   },
   savedAlert: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
     padding: Spacing.md,
-    borderRadius: Radius.lg,
+    borderRadius: Radius.md,
     borderWidth: 1,
   },
   savedAlertText: {
     ...Typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: FontFamily.bold,
+    flex: 1,
   },
   heroCard: {
     borderRadius: Radius.card,
-    padding: Spacing.xl,
-    gap: Spacing.lg,
+    padding: Spacing.lg + 2,
+    gap: Spacing.md,
   },
   heroHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: Spacing.sm,
   },
   heroTitleGroup: {
     flex: 1,
-    marginRight: Spacing.sm,
   },
   heroTitle: {
     ...Typography.hero,
@@ -614,19 +605,31 @@ const styles = StyleSheet.create({
   heroSubtitle: {
     ...Typography.caption,
     color: 'rgba(255, 255, 255, 0.85)',
-    fontWeight: '600',
-    marginTop: 3,
+    fontFamily: FontFamily.semiBold,
+    marginTop: 2,
   },
   budgetPill: {
     paddingHorizontal: Spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderRadius: Radius.full,
   },
   budgetPillText: {
     ...Typography.tiny,
     color: '#FFFFFF',
-    fontWeight: '800',
-    letterSpacing: 0.3,
+    fontFamily: FontFamily.bold,
+  },
+  heroBudgetMeter: {
+    gap: 6,
+  },
+  heroMeterLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  heroMeterLabel: {
+    ...Typography.caption,
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontFamily: FontFamily.semiBold,
   },
   heroMetricsGrid: {
     flexDirection: 'row',
@@ -634,7 +637,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   heroMetricBox: {
-    width: '48%',
+    width: '48.5%',
     backgroundColor: 'rgba(255, 255, 255, 0.14)',
     borderRadius: Radius.md,
     padding: Spacing.md,
@@ -648,7 +651,7 @@ const styles = StyleSheet.create({
   heroMetricLabel: {
     ...Typography.tiny,
     color: 'rgba(255, 255, 255, 0.85)',
-    fontWeight: '600',
+    fontFamily: FontFamily.bold,
     textTransform: 'uppercase',
   },
   heroMetricVal: {
@@ -658,16 +661,18 @@ const styles = StyleSheet.create({
   card: {
     gap: Spacing.sm,
   },
-  cardTitle: {
-    ...Typography.title,
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  cardSubtitle: {
-    ...Typography.caption,
-    marginBottom: Spacing.xs,
+  cardTitle: {
+    ...Typography.title2,
+    fontFamily: FontFamily.bold,
   },
   stackedBar: {
     flexDirection: 'row',
-    height: 16,
+    height: 12,
     borderRadius: Radius.full,
     overflow: 'hidden',
     marginVertical: Spacing.xs,
@@ -676,26 +681,28 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   legendContainer: {
-    gap: Spacing.xs,
+    gap: Spacing.sm,
     paddingTop: Spacing.xs,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    paddingVertical: 2,
   },
-  legendColorBox: {
-    width: 12,
-    height: 12,
-    borderRadius: Radius.xs,
+  legendIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   legendLabel: {
     ...Typography.bodyMedium,
+    flex: 1,
   },
   legendAmount: {
     ...Typography.bodyBold,
-    marginLeft: 'auto',
+    fontFamily: FontFamily.bold,
   },
   dayTimelineContainer: {
     marginTop: Spacing.sm,
@@ -709,13 +716,21 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   dayBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: Radius.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radius.full,
+  },
+  dayDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   dayTimelineTitle: {
-    ...Typography.title3,
-    fontWeight: '700',
+    ...Typography.caption,
+    fontFamily: FontFamily.bold,
   },
   dayTimelineMeta: {
     ...Typography.caption,
@@ -746,12 +761,12 @@ const styles = StyleSheet.create({
   timelineLine: {
     width: 2,
     flex: 1,
-    minHeight: 46,
+    minHeight: 42,
   },
   timelineContent: {
     flex: 1,
     paddingBottom: Spacing.md,
-    gap: 3,
+    gap: 2,
   },
   timelineTimeRow: {
     flexDirection: 'row',
@@ -760,17 +775,19 @@ const styles = StyleSheet.create({
   },
   timelineTimeText: {
     ...Typography.caption,
-    fontWeight: '700',
+    fontFamily: FontFamily.bold,
   },
   timelinePlaceName: {
     ...Typography.bodyBold,
+    fontFamily: FontFamily.bold,
   },
   timelinePlaceCat: {
     ...Typography.tiny,
+    textTransform: 'capitalize',
   },
   warningsCard: {
     borderRadius: Radius.card,
-    padding: Spacing.lg,
+    padding: Spacing.md + 2,
     borderWidth: 1,
     gap: Spacing.sm,
   },
@@ -780,8 +797,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   warningsTitle: {
-    ...Typography.title3,
-    fontWeight: '700',
+    ...Typography.bodyBold,
+    fontFamily: FontFamily.bold,
   },
   warningsList: {
     gap: Spacing.xs,
@@ -792,50 +809,52 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   warningMessage: {
-    ...Typography.bodyMedium,
+    ...Typography.caption,
     flex: 1,
     lineHeight: 18,
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: Spacing.md,
-    marginTop: Spacing.xs,
+    gap: Spacing.sm,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: Spacing.lg,
+    padding: Spacing.xl,
   },
   modalCard: {
     width: '100%',
-    maxWidth: 380,
+    maxWidth: 360,
     borderRadius: Radius.card,
     borderWidth: 1,
     padding: Spacing.xl,
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: Spacing.sm,
   },
   modalIconCircle: {
     width: 56,
     height: 56,
-    borderRadius: Radius.full,
-    alignItems: 'center',
+    borderRadius: 28,
     justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: Spacing.xs,
   },
   modalTitle: {
     ...Typography.title2,
+    fontFamily: FontFamily.bold,
+    textAlign: 'center',
   },
   modalSub: {
     ...Typography.body,
     textAlign: 'center',
     lineHeight: 20,
+    marginBottom: Spacing.sm,
   },
   modalButtons: {
     flexDirection: 'row',
-    gap: Spacing.md,
+    gap: Spacing.sm,
     width: '100%',
-    marginTop: Spacing.xs,
   },
 });

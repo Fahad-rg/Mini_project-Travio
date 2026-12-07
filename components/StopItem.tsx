@@ -12,16 +12,17 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import {
+  CATEGORY_META,
   FontFamily,
   Radius,
   Shadows,
   Spacing,
   Typography,
+  getDayColor,
   useThemeColors,
 } from '@/constants/theme';
-import { triggerHaptic } from '@/lib/haptics';
 import { formatINR } from '@/lib/format';
-import { useTripStore } from '@/store/tripStore';
+import { triggerHaptic } from '@/lib/haptics';
 import { Place, Stop } from '@/types';
 
 interface StopItemProps {
@@ -35,6 +36,7 @@ interface StopItemProps {
   totalDays: number;
   drag: () => void;
   isActive: boolean;
+  onPressPlace?: () => void;
   onRemove: () => void;
   onEditCustomMins: (customMins: number | undefined) => void;
   onMoveToDay: (toDay: number) => void;
@@ -51,6 +53,7 @@ export function StopItem({
   totalDays,
   drag,
   isActive,
+  onPressPlace,
   onRemove,
   onEditCustomMins,
   onMoveToDay,
@@ -65,6 +68,8 @@ export function StopItem({
   const currentDuration = stop.customVisitMins ?? place.avgVisitMins;
   const isCustomized = stop.customVisitMins !== undefined;
   const formattedFee = place.entryFee === 0 ? 'Free' : formatINR(place.entryFee);
+  const dayColor = getDayColor(stop.day);
+  const categoryLabel = CATEGORY_META[place.category]?.label ?? place.category;
 
   const handleSaveDuration = () => {
     const parsed = parseInt(customInputStr.trim(), 10);
@@ -84,15 +89,14 @@ export function StopItem({
 
   return (
     <View style={styles.outerContainer}>
-      {/* Timeline Row */}
       <View style={styles.timelineRow}>
-        {/* Timeline Indicator Column */}
+        {/* Left Timeline Column */}
         <View style={styles.timelineCol}>
           <View
             style={[
               styles.timelineDot,
               {
-                backgroundColor: colors.primary,
+                backgroundColor: dayColor,
                 borderColor: colors.surface,
               },
               Shadows.sm,
@@ -103,73 +107,106 @@ export function StopItem({
           <View style={[styles.timelineConnectorLine, { backgroundColor: colors.border }]} />
         </View>
 
-        {/* Card on Right */}
+        {/* Stop Card */}
         <View
           style={[
             styles.card,
             {
               backgroundColor: colors.surface,
-              borderColor: isActive ? colors.primary : colors.border,
+              borderColor: isActive ? dayColor : colors.border,
               borderWidth: isActive ? 2 : 1,
             },
             isActive ? Shadows.lg : Shadows.card,
-            isActive && { transform: [{ scale: 1.02 }] },
+            isActive && { transform: [{ scale: 1.015 }] },
           ]}
         >
-          {/* Card Header: Drag Handle & Times */}
-          <View style={styles.cardHeader}>
+          {/* Row 1: Time Slot + Title + Drag Grip */}
+          <View style={styles.topRow}>
             <TouchableOpacity
-              style={styles.dragHandle}
+              style={styles.titleBlock}
+              onPress={onPressPlace}
+              disabled={!onPressPlace}
+              activeOpacity={0.75}
+              accessibilityRole={onPressPlace ? 'button' : undefined}
+              accessibilityLabel={`View details for ${place.name}`}
+            >
+              <View style={[styles.timeTag, { backgroundColor: colors.primarysoft }]}>
+                <Ionicons name="time-outline" size={12} color={colors.primary} />
+                <Text style={[styles.timeTagText, { color: colors.primary, fontFamily: FontFamily.bold }]}>
+                  {scheduledArrival} – {scheduledDeparture}
+                </Text>
+              </View>
+
+              <Text
+                style={[
+                  Typography.title3,
+                  styles.placeName,
+                  { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                ]}
+                numberOfLines={1}
+              >
+                {place.name}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.dragHandle, { backgroundColor: colors.surfaceAlt }]}
               onLongPress={() => {
                 triggerHaptic('medium');
                 drag();
               }}
-              delayLongPress={80}
+              delayLongPress={60}
               accessibilityRole="button"
-              accessibilityLabel={`Long press and drag to reorder stop ${orderNumber}`}
+              accessibilityLabel={`Hold and drag to reorder stop ${orderNumber}`}
             >
-              <Ionicons name="reorder-two" size={22} color={colors.textMuted} />
+              <Ionicons name="reorder-three" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
+          </View>
 
-            <View style={styles.timeTag}>
-              <Ionicons name="time-outline" size={13} color={colors.primary} />
-              <Text style={[styles.timeTagText, { color: colors.primary, fontFamily: FontFamily.bold }]}>
-                {scheduledArrival} – {scheduledDeparture}
-              </Text>
-            </View>
+          {/* Row 2: Meta Chips & Actions */}
+          <View style={[styles.bottomRow, { borderTopColor: colors.borderLight }]}>
+            <View style={styles.metaGroup}>
+              <Badge
+                label={formattedFee}
+                variant={place.entryFee === 0 ? 'success' : 'neutral'}
+                size="sm"
+              />
+              <Badge label={categoryLabel} variant="outline" size="sm" />
 
-            {/* Duration pill button */}
-            <TouchableOpacity
-              style={[
-                styles.durationPill,
-                {
-                  backgroundColor: isCustomized ? colors.accentLight : colors.surfaceAlt,
-                  borderColor: isCustomized ? colors.accent : colors.border,
-                },
-              ]}
-              onPress={() => setShowEditDurationModal(true)}
-              accessibilityRole="button"
-              accessibilityLabel={`Visit duration ${currentDuration} minutes. Tap to edit.`}
-            >
-              <Text
+              <TouchableOpacity
                 style={[
-                  styles.durationPillText,
+                  styles.durationPill,
                   {
-                    color: isCustomized ? colors.accentDark : colors.textSecondary,
-                    fontFamily: FontFamily.bold,
+                    backgroundColor: isCustomized ? colors.accentLight : colors.surfaceAlt,
+                    borderColor: isCustomized ? colors.accent : colors.border,
                   },
                 ]}
+                onPress={() => {
+                  setCustomInputStr(String(currentDuration));
+                  setShowEditDurationModal(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Visit duration ${currentDuration} minutes. Tap to edit.`}
               >
-                {currentDuration}m
-              </Text>
-              <Ionicons
-                name="pencil"
-                size={11}
-                color={isCustomized ? colors.accentDark : colors.textMuted}
-              />
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.durationPillText,
+                    {
+                      color: isCustomized ? colors.accentDark : colors.textPrimary,
+                      fontFamily: FontFamily.bold,
+                    },
+                  ]}
+                >
+                  {currentDuration}m
+                </Text>
+                <Ionicons
+                  name="pencil"
+                  size={10}
+                  color={isCustomized ? colors.accentDark : colors.textMuted}
+                />
+              </TouchableOpacity>
+            </View>
 
-            {/* Actions: Move Day & Remove */}
             <View style={styles.actions}>
               {totalDays > 1 ? (
                 <TouchableOpacity
@@ -195,32 +232,10 @@ export function StopItem({
               </TouchableOpacity>
             </View>
           </View>
-
-          {/* Place Name and Meta */}
-          <View style={styles.placeInfo}>
-            <Text
-              style={[
-                Typography.title3,
-                styles.placeName,
-                { color: colors.textPrimary, fontFamily: FontFamily.bold },
-              ]}
-              numberOfLines={1}
-            >
-              {place.name}
-            </Text>
-
-            <View style={styles.metaRow}>
-              <Badge label={formattedFee} variant={place.entryFee === 0 ? 'success' : 'neutral'} size="sm" />
-              <Badge label={place.category} variant="outline" size="sm" />
-              <Text style={[Typography.tiny, { color: colors.textMuted, fontFamily: FontFamily.medium }]}>
-                {place.city}
-              </Text>
-            </View>
-          </View>
         </View>
       </View>
 
-      {/* Leg Travel Indicator between consecutive stops */}
+      {/* Travel Leg Indicator */}
       {nextLegKm !== undefined && nextLegKm > 0 && nextLegMins !== undefined ? (
         <View style={styles.legConnectorRow}>
           <View style={styles.legLineCol}>
@@ -235,9 +250,9 @@ export function StopItem({
               },
             ]}
           >
-            <Ionicons name="navigate-outline" size={12} color={colors.primary} />
+            <Ionicons name="navigate-outline" size={11} color={dayColor} />
             <Text style={[styles.legText, { color: colors.textSecondary, fontFamily: FontFamily.semiBold }]}>
-              {nextLegKm} km • ~{nextLegMins} mins travel
+              {nextLegKm} km · ~{nextLegMins}m travel
             </Text>
           </View>
         </View>
@@ -251,15 +266,25 @@ export function StopItem({
         onRequestClose={() => setShowEditDurationModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
             <Text style={[Typography.title2, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
               Visit Duration
             </Text>
             <Text style={[Typography.body, { color: colors.textSecondary, textAlign: 'center' }]}>
-              Default for {place.name} is {place.avgVisitMins} mins. Set custom duration for your pace:
+              Recommended time for {place.name} is {place.avgVisitMins} mins. Adjust for your pace:
             </Text>
 
-            <View style={[styles.durationInputRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+            <View
+              style={[
+                styles.durationInputRow,
+                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+              ]}
+            >
               <TextInput
                 style={[styles.durationInput, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}
                 value={customInputStr}
@@ -271,13 +296,29 @@ export function StopItem({
             </View>
 
             <View style={styles.quickDurationRow}>
-              {[30, 45, 60, 90, 120].map((mins) => (
+              {[30, 45, 60, 90, 120, 150].map((mins) => (
                 <TouchableOpacity
                   key={mins}
-                  style={[styles.quickPill, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+                  style={[
+                    styles.quickPill,
+                    {
+                      backgroundColor:
+                        customInputStr === String(mins) ? colors.primarysoft : colors.surfaceAlt,
+                      borderColor:
+                        customInputStr === String(mins) ? colors.primary : colors.border,
+                    },
+                  ]}
                   onPress={() => setCustomInputStr(String(mins))}
                 >
-                  <Text style={[styles.quickPillText, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+                  <Text
+                    style={[
+                      styles.quickPillText,
+                      {
+                        color: customInputStr === String(mins) ? colors.primary : colors.textPrimary,
+                        fontFamily: FontFamily.bold,
+                      },
+                    ]}
+                  >
                     {mins}m
                   </Text>
                 </TouchableOpacity>
@@ -286,7 +327,7 @@ export function StopItem({
 
             <View style={styles.modalButtons}>
               <Button
-                title="Reset to default"
+                title="Reset"
                 onPress={handleResetDuration}
                 variant="ghost"
                 style={{ flex: 1 }}
@@ -295,7 +336,7 @@ export function StopItem({
                 title="Save"
                 onPress={handleSaveDuration}
                 variant="primary"
-                style={{ flex: 1 }}
+                style={{ flex: 1.5 }}
               />
             </View>
           </View>
@@ -310,17 +351,23 @@ export function StopItem({
         onRequestClose={() => setShowMoveDayModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
             <Text style={[Typography.title2, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
               Move Stop to Day
             </Text>
             <Text style={[Typography.body, { color: colors.textSecondary, textAlign: 'center' }]}>
-              Move {place.name} to another day of your itinerary:
+              Move {place.name} to another day:
             </Text>
 
             <View style={styles.daysGrid}>
               {Array.from({ length: totalDays }, (_, i) => i + 1).map((d) => {
                 const isCurrent = d === stop.day;
+                const targetDayColor = getDayColor(d);
                 return (
                   <TouchableOpacity
                     key={d}
@@ -328,7 +375,7 @@ export function StopItem({
                       styles.daySelectBtn,
                       {
                         backgroundColor: isCurrent ? colors.primarysoft : colors.surfaceAlt,
-                        borderColor: isCurrent ? colors.primary : colors.border,
+                        borderColor: isCurrent ? targetDayColor : colors.border,
                       },
                     ]}
                     onPress={() => {
@@ -343,7 +390,7 @@ export function StopItem({
                       style={[
                         Typography.bodyBold,
                         {
-                          color: isCurrent ? colors.primary : colors.textPrimary,
+                          color: isCurrent ? targetDayColor : colors.textPrimary,
                           fontFamily: FontFamily.bold,
                         },
                       ]}
@@ -351,7 +398,7 @@ export function StopItem({
                       Day {d}
                     </Text>
                     {isCurrent ? (
-                      <Text style={[Typography.tiny, { color: colors.primary }]}>Current</Text>
+                      <Text style={[Typography.tiny, { color: targetDayColor }]}>Current</Text>
                     ) : null}
                   </TouchableOpacity>
                 );
@@ -362,7 +409,7 @@ export function StopItem({
               title="Cancel"
               onPress={() => setShowMoveDayModal(false)}
               variant="secondary"
-              style={{ width: '100%', marginTop: Spacing.sm }}
+              style={{ width: '100%', marginTop: Spacing.xs }}
             />
           </View>
         </View>
@@ -373,13 +420,13 @@ export function StopItem({
 
 const styles = StyleSheet.create({
   outerContainer: {
-    marginBottom: Spacing.sm,
+    marginBottom: Spacing.xs + 2,
   },
   timelineRow: {
     flexDirection: 'row',
   },
   timelineCol: {
-    width: 32,
+    width: 28,
     alignItems: 'center',
   },
   timelineDot: {
@@ -390,6 +437,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 2,
     zIndex: 2,
+    marginTop: 10,
   },
   timelineOrderText: {
     color: '#FFFFFF',
@@ -406,24 +454,54 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     padding: Spacing.md,
     marginLeft: Spacing.sm,
-    gap: 8,
+    gap: 10,
   },
-  cardHeader: {
+  topRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
   },
-  dragHandle: {
-    padding: 2,
+  titleBlock: {
+    flex: 1,
+    gap: 4,
   },
   timeTag: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
     gap: 4,
-    flex: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
   },
   timeTagText: {
-    fontSize: 12,
+    fontSize: 11,
+  },
+  placeName: {
+    marginTop: 2,
+  },
+  dragHandle: {
+    width: 34,
+    height: 34,
+    borderRadius: Radius.sm,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: Spacing.sm,
+    borderTopWidth: 1,
+    gap: Spacing.sm,
+  },
+  metaGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    flex: 1,
   },
   durationPill: {
     flexDirection: 'row',
@@ -443,30 +521,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   miniIconBtn: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     borderRadius: Radius.full,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  placeInfo: {
-    gap: 4,
-  },
-  placeName: {
-    flex: 1,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
   legConnectorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 4,
+    paddingVertical: 3,
   },
   legLineCol: {
-    width: 32,
+    width: 28,
     alignItems: 'center',
   },
   dashedLine: {
@@ -479,7 +546,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: Radius.full,
     borderWidth: 1,
@@ -499,6 +566,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 360,
     borderRadius: Radius.card,
+    borderWidth: 1,
     padding: Spacing.xl,
     alignItems: 'center',
     gap: Spacing.md,
@@ -529,7 +597,7 @@ const styles = StyleSheet.create({
   },
   quickPill: {
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: Radius.sm,
     borderWidth: 1,
   },

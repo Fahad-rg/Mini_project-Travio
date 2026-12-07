@@ -11,6 +11,13 @@ export interface TripMapRef {
   focusStop: (placeId: string, day: number) => void;
 }
 
+export interface DayRouteSegment {
+  day: number;
+  color: string;
+  geometry: [number, number][];
+  isApproximate?: boolean;
+}
+
 export interface TripMapProps {
   stops: Stop[];
   places: Place[];
@@ -18,7 +25,8 @@ export interface TripMapProps {
   /** City centre coordinates (used for destinations not in CITY_CENTERS). */
   center?: { lat: number; lng: number };
   selectedDay?: number | null; // null or undefined means 'All Days'
-  routeGeometry: [number, number][]; // [lat, lng] points for polyline
+  routeGeometry?: [number, number][]; // [lat, lng] fallback points
+  dayRoutes?: DayRouteSegment[]; // Per-day colored route segments
   isApproximateRoute?: boolean;
   activeStopId?: string | null;
   onSelectStop?: (placeId: string, day: number) => void;
@@ -59,6 +67,7 @@ function buildLeafletHtml(
   places: Place[],
   cityCenter: { lat: number; lng: number },
   routeGeometry: [number, number][],
+  dayRoutes: DayRouteSegment[],
   isApproximateRoute: boolean
 ): string {
   const placesMap = new Map<string, Place>(places.map((p) => [p.id, p]));
@@ -85,6 +94,7 @@ function buildLeafletHtml(
     cityCenter,
     markers: markerData,
     route: routeGeometry,
+    dayRoutes,
     isApproximate: isApproximateRoute,
   });
 
@@ -179,19 +189,33 @@ function buildLeafletHtml(
         boundsPoints.push([m.lat, m.lng]);
       });
 
-      if (data.route && data.route.length >= 2) {
-        routeLayer.addLayer(L.polyline(data.route, {
-          color: data.isApproximate ? '#64748B' : '#0F766E',
-          weight: data.isApproximate ? 3.5 : 4.5,
-          opacity: 0.85,
-          dashArray: data.isApproximate ? '8, 8' : null,
+      var segments = (data.dayRoutes && data.dayRoutes.length > 0)
+        ? data.dayRoutes
+        : (data.route && data.route.length >= 2
+            ? [{ color: data.isApproximate ? '#64748B' : '#0D7A72', geometry: data.route, isApproximate: data.isApproximate }]
+            : []);
+
+      segments.forEach(function(seg) {
+        if (!seg.geometry || seg.geometry.length < 2) return;
+        // Subtle crisp outline so overlapping day routes remain distinct
+        routeLayer.addLayer(L.polyline(seg.geometry, {
+          color: '#FFFFFF',
+          weight: seg.isApproximate ? 5.5 : 7,
+          opacity: 0.55,
           lineJoin: 'round'
         }));
-        data.route.forEach(function(pt) { boundsPoints.push(pt); });
-      }
+        routeLayer.addLayer(L.polyline(seg.geometry, {
+          color: seg.color || '#0D7A72',
+          weight: seg.isApproximate ? 3.5 : 4.5,
+          opacity: 0.92,
+          dashArray: seg.isApproximate ? '8, 8' : null,
+          lineJoin: 'round'
+        }));
+        seg.geometry.forEach(function(pt) { boundsPoints.push(pt); });
+      });
 
       if (boundsPoints.length > 0) {
-        map.fitBounds(L.latLngBounds(boundsPoints), { padding: [40, 40], maxZoom: 15 });
+        map.fitBounds(L.latLngBounds(boundsPoints), { padding: [52, 52], maxZoom: 15 });
       } else {
         map.setView([data.cityCenter.lat, data.cityCenter.lng], 12);
       }
@@ -228,7 +252,8 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
       places,
       city,
       center,
-      routeGeometry,
+      routeGeometry = [],
+      dayRoutes = [],
       isApproximateRoute = false,
       activeStopId,
       onSelectStop,
@@ -237,7 +262,7 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
     ref
   ) => {
     const colors = useThemeColors();
-    const webViewRef = useRef<WebView>(null);
+    const webViewRef = useRef<WebView<object>>(null);
     const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
     const cityCenter = center ?? CITY_CENTERS[city] ?? DEFAULT_CENTER;
@@ -251,9 +276,10 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
           places,
           { lat: centerLat, lng: centerLng },
           routeGeometry,
+          dayRoutes,
           isApproximateRoute
         ),
-      [stops, places, centerLat, centerLng, routeGeometry, isApproximateRoute]
+      [stops, places, centerLat, centerLng, routeGeometry, dayRoutes, isApproximateRoute]
     );
 
     const sendFocus = (placeId: string, day: number) => {
@@ -317,7 +343,7 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
         style={[styles.container, { backgroundColor: colors.background }, style]}
         accessibilityLabel="Interactive route map"
       >
-        <WebView
+        <WebView<object>
           ref={webViewRef}
           originWhitelist={['*']}
           source={{ html: htmlContent }}

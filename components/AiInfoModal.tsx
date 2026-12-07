@@ -36,23 +36,17 @@ export function AiInfoModal({ visible, onClose, onReport }: AiInfoModalProps) {
             Shadows.lg,
           ]}
         >
-          {/* Header */}
           <View style={styles.header}>
-            <View
-              style={[
-                styles.iconBadge,
-                { backgroundColor: colors.warningLight },
-              ]}
-            >
-              <Ionicons name="sparkles" size={24} color={colors.warning} />
+            <View style={[styles.iconBadge, { backgroundColor: colors.warningLight }]}>
+              <Ionicons name="sparkles" size={22} color={colors.warning} />
             </View>
             <TouchableOpacity
               onPress={onClose}
-              style={styles.closeBtn}
+              style={[styles.closeBtn, { backgroundColor: colors.surfaceAlt }]}
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <Ionicons name="close" size={22} color={colors.textSecondary} />
+              <Ionicons name="close" size={18} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -71,36 +65,34 @@ export function AiInfoModal({ visible, onClose, onReport }: AiInfoModalProps) {
               { color: colors.textSecondary, marginTop: Spacing.xs, lineHeight: 20 },
             ]}
           >
-            This destination was compiled with AI using real-time Google Search grounding.
+            This place was compiled automatically using search-grounded AI so you can plan anywhere in India.
           </Text>
 
-          {/* Bullet Points */}
           <View style={[styles.bulletsBox, { backgroundColor: colors.surfaceAlt }]}>
             <View style={styles.bulletItem}>
               <Ionicons name="time-outline" size={16} color={colors.primary} />
               <Text style={[styles.bulletText, { color: colors.textPrimary }]}>
-                Operating hours and seasonal closed days may change.
+                Opening hours and weekly closed days can change seasonally.
               </Text>
             </View>
             <View style={styles.bulletItem}>
               <Ionicons name="cash-outline" size={16} color={colors.primary} />
               <Text style={[styles.bulletText, { color: colors.textPrimary }]}>
-                Entry fees and camera tickets should be verified at the counter.
+                Confirm ticket fees and camera charges at the venue counter.
               </Text>
             </View>
             <View style={styles.bulletItem}>
               <Ionicons name="shield-checkmark-outline" size={16} color={colors.primary} />
               <Text style={[styles.bulletText, { color: colors.textPrimary }]}>
-                Verified places have been reviewed and marked as authoritative.
+                Verified places have been manually checked for accuracy.
               </Text>
             </View>
           </View>
 
-          {/* Actions */}
           <View style={styles.actionRow}>
             {onReport ? (
               <Button
-                label="Report Wrong Info"
+                label="Report Issue"
                 onPress={() => {
                   onClose();
                   onReport();
@@ -110,7 +102,7 @@ export function AiInfoModal({ visible, onClose, onReport }: AiInfoModalProps) {
               />
             ) : null}
             <Button
-              label="Understood"
+              label="Got It"
               onPress={onClose}
               variant="primary"
               style={{ flex: 1 }}
@@ -125,17 +117,17 @@ export function AiInfoModal({ visible, onClose, onReport }: AiInfoModalProps) {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    backgroundColor: 'rgba(15, 23, 42, 0.58)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.lg,
   },
   container: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 400,
     borderRadius: Radius.xl,
     borderWidth: 1,
-    padding: Spacing.lg,
+    padding: Spacing.xl,
   },
   header: {
     flexDirection: 'row',
@@ -150,7 +142,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   closeBtn: {
-    padding: Spacing.xs,
+    width: 34,
+    height: 34,
+    borderRadius: Radius.full,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   bulletsBox: {
     borderRadius: Radius.md,
@@ -161,7 +157,7 @@ const styles = StyleSheet.create({
   bulletItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: Spacing.xs,
+    gap: Spacing.xs + 2,
   },
   bulletText: {
     flex: 1,
@@ -172,6 +168,6 @@ const styles = StyleSheet.create({
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: Spacing.sm,
+    marginTop: Spacing.xs,
   },
 });

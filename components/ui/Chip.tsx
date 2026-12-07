@@ -36,7 +36,7 @@ export function Chip({
   const colors = useThemeColors();
 
   const isSmall = size === 'sm';
-  const minHeight = isSmall ? 36 : 44; // min touch target friendly
+  const minHeight = isSmall ? 36 : 42;
 
   let renderedIcon: React.ReactNode = null;
   if (icon) {
@@ -54,7 +54,7 @@ export function Chip({
   return (
     <TouchableOpacity
       onPress={onPress}
-      activeOpacity={0.75}
+      activeOpacity={0.78}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || label}
       accessibilityState={{ selected }}
@@ -62,10 +62,10 @@ export function Chip({
         styles.chip,
         {
           minHeight,
-          backgroundColor: selected ? colors.primary : colors.surfaceAlt,
+          backgroundColor: selected ? colors.primary : colors.surface,
           borderColor: selected ? colors.primary : colors.border,
-          paddingHorizontal: isSmall ? Spacing.sm + 2 : Spacing.md,
-          paddingVertical: isSmall ? 6 : 10,
+          paddingHorizontal: isSmall ? Spacing.md : Spacing.md + 2,
+          paddingVertical: isSmall ? 6 : 9,
         },
         selected ? Shadows.sm : null,
         style,
@@ -82,6 +82,7 @@ export function Chip({
           },
           textStyle,
         ]}
+        numberOfLines={1}
       >
         {label}
       </Text>
@@ -90,7 +91,7 @@ export function Chip({
           style={[
             styles.countBadge,
             {
-              backgroundColor: selected ? colors.primaryDark : colors.border,
+              backgroundColor: selected ? 'rgba(255,255,255,0.22)' : colors.surfaceAlt,
             },
           ]}
         >
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
   countBadge: {
     marginLeft: 6,
     paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingVertical: 1,
     borderRadius: Radius.full,
   },
   countText: {

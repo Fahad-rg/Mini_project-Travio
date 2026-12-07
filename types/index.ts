@@ -7,7 +7,7 @@ export type Category =
   | 'adventure'
   | 'museum';
 
-export type TravelMode = 'walk' | 'bike' | 'auto' | 'cab';
+export type TravelMode = 'own_vehicle' | 'bike' | 'auto' | 'cab';
 
 export interface GeoPoint {
   lat: number;
@@ -74,10 +74,13 @@ export interface ResolveResult {
   options?: DestinationOption[];
 }
 
+export type BudgetTier = 'lowest' | 'feasible' | 'best';
+
 export interface Preferences {
   city: string;
   cityId?: string;
   budget: number;
+  budgetTier?: BudgetTier;
   days: number;
   startDate?: string; // Optional ISO string or YYYY-MM-DD
   interests: Category[];

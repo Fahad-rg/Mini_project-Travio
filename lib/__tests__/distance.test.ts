@@ -24,8 +24,8 @@ describe('Distance & Travel Metrics (lib/distance.ts)', () => {
 
   test('travelMins computes travel duration based on speed km/h', () => {
     const dist = 15;
-    // Walk: 5 km/h -> 3h -> 180 mins
-    expect(travelMins(dist, 'walk')).toBe(180);
+    // Own Vehicle: 30 km/h -> 0.5h -> 30 mins
+    expect(travelMins(dist, 'own_vehicle')).toBe(30);
     // Bike: 25 km/h -> 0.6h -> 36 mins
     expect(travelMins(dist, 'bike')).toBe(36);
     // Auto: 25 km/h -> 36 mins
@@ -39,8 +39,8 @@ describe('Distance & Travel Metrics (lib/distance.ts)', () => {
 
   test('travelCost computes travel costs based on cost per km in INR', () => {
     const dist = 10;
-    // Walk: 0 INR/km
-    expect(travelCost(dist, 'walk')).toBe(0);
+    // Own Vehicle: 6 INR/km -> 60 INR
+    expect(travelCost(dist, 'own_vehicle')).toBe(60);
     // Bike: 4 INR/km -> 40 INR
     expect(travelCost(dist, 'bike')).toBe(40);
     // Auto: 15 INR/km -> 150 INR

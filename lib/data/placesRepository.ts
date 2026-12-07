@@ -1,7 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-import placesData from '@/data/places.json';
+import {
+  bundledMysuruPlaces,
+  CURATED_CITIES,
+  findCuratedCityByQuery,
+  getCuratedCityById,
+  getCuratedCityBySlug,
+  getCuratedPlacesByCityId,
+  MYSURU_CITY,
+} from '@/lib/data/curatedDestinations';
 import {
   AiPlanRequest,
   AiPlanResult,
@@ -17,29 +25,7 @@ export const CACHED_CITIES_KEY = '@travio/cached_cities';
 export const CACHED_PLACES_PREFIX = '@travio/cached_places_';
 export const RECENT_CITIES_KEY = '@travio/recent_cities';
 
-export const MYSURU_CITY: City = {
-  id: 'mysuru-karnataka-in',
-  slug: 'mysuru-karnataka',
-  name: 'Mysuru',
-  region: 'Karnataka',
-  country: 'India',
-  lat: 12.2958,
-  lng: 76.6394,
-  status: 'ready',
-  source: 'verified',
-  bestTimeToVisit: 'October to March for pleasant sightseeing and Dasara celebrations',
-  typicalDailyBudgetHint: 1500,
-  searchCount: 999,
-};
-
-export const bundledMysuruPlaces: Place[] = (placesData as Place[]).map((p) => ({
-  ...p,
-  cityId: 'mysuru-karnataka-in',
-  city: 'Mysuru',
-  source: 'verified',
-  confidence: 1.0,
-  needsVerification: false,
-}));
+export { bundledMysuruPlaces, MYSURU_CITY };
 
 export type ResolveDestinationInput =
   | string
@@ -129,13 +115,18 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
   const getCachedCities = async (): Promise<City[]> => {
     try {
       const raw = await AsyncStorage.getItem(CACHED_CITIES_KEY);
-      if (!raw) return [MYSURU_CITY];
+      if (!raw) return [...CURATED_CITIES];
       const parsed = JSON.parse(raw) as City[];
-      if (!Array.isArray(parsed)) return [MYSURU_CITY];
-      const hasMysuru = parsed.some((c) => c.slug === 'mysuru' || c.id === MYSURU_CITY.id);
-      return hasMysuru ? parsed : [MYSURU_CITY, ...parsed];
+      if (!Array.isArray(parsed)) return [...CURATED_CITIES];
+      const merged = [...parsed];
+      for (const curated of CURATED_CITIES) {
+        if (!merged.some((c) => c.id === curated.id || c.slug === curated.slug)) {
+          merged.push(curated);
+        }
+      }
+      return merged;
     } catch {
-      return [MYSURU_CITY];
+      return [...CURATED_CITIES];
     }
   };
 
@@ -174,12 +165,12 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
   const getRecentCities = async (): Promise<City[]> => {
     try {
       const raw = await AsyncStorage.getItem(RECENT_CITIES_KEY);
-      if (!raw) return [MYSURU_CITY];
+      if (!raw) return [];
       const parsed = JSON.parse(raw) as City[];
-      if (!Array.isArray(parsed) || parsed.length === 0) return [MYSURU_CITY];
+      if (!Array.isArray(parsed) || parsed.length === 0) return [];
       return parsed;
     } catch {
-      return [MYSURU_CITY];
+      return [];
     }
   };
 
@@ -218,7 +209,11 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
       }
     }
 
-    // Search cache
+    // Search curated & local cache
+    const curated = getCuratedCityById(id);
+    if (curated) {
+      return curated;
+    }
     const cached = await getCachedCities();
     return cached.find((c) => c.id === id) ?? null;
   };
@@ -252,17 +247,22 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
       }
     }
 
-    // Search cache
+    // Search curated & local cache
+    const curated = getCuratedCityBySlug(cleanSlug);
+    if (curated) {
+      return curated;
+    }
     const cached = await getCachedCities();
     return cached.find((c) => c.slug === cleanSlug) ?? null;
   };
 
   const getPlaces = async (cityId: string): Promise<Place[]> => {
-    // If Mysuru, check bundled first if network fails or offline
-    const isMysuru =
-      cityId === MYSURU_CITY.id ||
-      cityId === 'mysuru' ||
-      cityId === 'mysuru-karnataka';
+    // Return curated verified places immediately for bundled destinations
+    const curatedPlaces = getCuratedPlacesByCityId(cityId);
+    if (curatedPlaces && curatedPlaces.length > 0) {
+      await saveCachedPlaces(cityId, curatedPlaces);
+      return curatedPlaces;
+    }
 
     // Try Supabase if available
     if (supabaseClient) {
@@ -274,14 +274,13 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
           .order('popularity', { ascending: false });
 
         if (data && !error && data.length > 0) {
-          // Get city name for place objects
           const cityObj = await getCityById(cityId);
           const mapped = data.map((row) => mapDbPlace(row, cityObj?.name ?? ''));
           await saveCachedPlaces(cityId, mapped);
           return mapped;
         }
       } catch {
-        // Supabase error / offline - fallback to cache/local below
+        // Supabase error / offline - fallback to cache below
       }
     }
 
@@ -289,12 +288,6 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
     const cachedPlaces = await getCachedPlaces(cityId);
     if (cachedPlaces && cachedPlaces.length > 0) {
       return cachedPlaces;
-    }
-
-    // Fallback for Mysuru
-    if (isMysuru) {
-      await saveCachedPlaces(MYSURU_CITY.id, bundledMysuruPlaces);
-      return bundledMysuruPlaces;
     }
 
     return [];
@@ -313,20 +306,17 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
 
     const lower = queryStr.toLowerCase();
 
-    // Check Mysuru instant alias
-    if (
-      lower === 'mysuru' ||
-      lower === 'mysore' ||
-      lower === 'mysuru-karnataka'
-    ) {
-      await addRecentCity(MYSURU_CITY);
-      await saveCachedCity(MYSURU_CITY);
+    // Instant curated match (Mysuru/Mysore, Kashmir, Mangaluru/Mangalore, Goa, Kodaikanal)
+    const curatedCity = findCuratedCityByQuery(queryStr);
+    if (curatedCity) {
+      await addRecentCity(curatedCity);
+      await saveCachedCity(curatedCity);
       return {
         status: 'ready',
-        city: MYSURU_CITY,
-        cityId: MYSURU_CITY.id,
-        slug: MYSURU_CITY.slug,
-        name: MYSURU_CITY.name,
+        city: curatedCity,
+        cityId: curatedCity.id,
+        slug: curatedCity.slug,
+        name: curatedCity.name,
       };
     }
 
@@ -508,14 +498,15 @@ export function createPlacesRepository(supabaseClient?: SupabaseClient | null): 
 
         if (data && !error && data.length > 0) {
           const cities = data.map(mapDbCity);
-          // Ensure Mysuru is included and verified
-          const withoutMysuru = cities.filter(
+          const curatedIds = new Set(CURATED_CITIES.map((c) => c.id));
+          const curatedSlugs = new Set(CURATED_CITIES.map((c) => c.slug));
+          const extra = cities.filter(
             (c) =>
-              c.slug !== 'mysuru' &&
-              c.slug !== 'mysuru-karnataka' &&
-              c.id !== MYSURU_CITY.id
+              !curatedIds.has(c.id) &&
+              !curatedSlugs.has(c.slug) &&
+              c.slug !== 'mysuru'
           );
-          const result = [MYSURU_CITY, ...withoutMysuru];
+          const result = [...CURATED_CITIES, ...extra];
           for (const c of result) {
             await saveCachedCity(c);
           }

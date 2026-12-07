@@ -1,22 +1,24 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Platform, useColorScheme } from 'react-native';
 
+import { Category } from '@/types';
+
 /**
- * Modern Travel App Design System Tokens
- * Primary: Deep Teal (#0F766E)
- * Accent: Warm Amber (#F59E0B)
- * Generous whitespace, WCAG compliant contrast, sleek cross-platform elevation
+ * Travio Design System Tokens
+ * Calm Editorial Travel Studio: Deep Botanical Teal + Warm Amber accents,
+ * crisp surface hierarchy, dark-mode parity, and accessible contrast.
  */
 
 export const Colors = {
   light: {
     // Core brand tokens
-    primary: '#0F766E',
-    primaryHover: '#0D9488',
-    primaryDark: '#115E59',
+    primary: '#0D7A72',
+    primaryHover: '#0F968C',
+    primaryDark: '#0A5C56',
     primaryLight: '#CCFBF1',
-    primarysoft: '#F0FDFA',
-    primarySoft: '#F0FDFA', // alias
-    primarySubtle: '#F0FDFA', // alias
+    primarysoft: '#EEFBF8',
+    primarySoft: '#EEFBF8',
+    primarySubtle: '#EEFBF8',
 
     // Warm highlights
     accent: '#F59E0B',
@@ -24,8 +26,8 @@ export const Colors = {
     accentDark: '#B45309',
 
     // Surfaces & Backgrounds
-    background: '#F8FAFC',
-    backgroundAlt: '#F1F5F9', // alias
+    background: '#F5F7F9',
+    backgroundAlt: '#EDF1F5',
     surface: '#FFFFFF',
     surfaceAlt: '#F1F5F9',
     surfaceHover: '#F8FAFC',
@@ -33,23 +35,25 @@ export const Colors = {
 
     // Borders
     border: '#E2E8F0',
-    borderLight: '#F1F5F9',
-    borderFocus: '#0F766E',
+    borderLight: '#EEF2F6',
+    borderFocus: '#0D7A72',
 
     // Typography
     textPrimary: '#0F172A',
-    text: '#0F172A', // alias
+    text: '#0F172A',
     textSecondary: '#475569',
     textMuted: '#94A3B8',
     textInverse: '#FFFFFF',
 
     // Semantic feedback
     success: '#059669',
-    successLight: '#D1FAE5',
+    successLight: '#DCFCE7',
     warning: '#D97706',
     warningLight: '#FEF3C7',
     danger: '#DC2626',
     dangerLight: '#FEE2E2',
+    info: '#0284C7',
+    infoLight: '#E0F2FE',
 
     shadow: 'rgba(15, 23, 42, 0.08)',
   },
@@ -59,31 +63,31 @@ export const Colors = {
     primaryHover: '#2DD4BF',
     primaryDark: '#0F766E',
     primaryLight: '#134E4A',
-    primarysoft: '#042F2E',
-    primarySoft: '#042F2E', // alias
-    primarySubtle: '#042F2E', // alias
+    primarysoft: '#0B2B2A',
+    primarySoft: '#0B2B2A',
+    primarySubtle: '#0B2B2A',
 
     // Warm highlights
     accent: '#FBBF24',
-    accentLight: '#78350F',
-    accentDark: '#D97706',
+    accentLight: '#451A03',
+    accentDark: '#F59E0B',
 
     // Surfaces & Backgrounds
-    background: '#090D16',
-    backgroundAlt: '#141C2E', // alias
-    surface: '#141C2E',
-    surfaceAlt: '#1E293B',
-    surfaceHover: '#243048',
-    card: '#141C2E',
+    background: '#090E1A',
+    backgroundAlt: '#111827',
+    surface: '#131B2E',
+    surfaceAlt: '#1C2740',
+    surfaceHover: '#24314F',
+    card: '#131B2E',
 
     // Borders
-    border: '#2A364F',
-    borderLight: '#1E293B',
+    border: '#25324C',
+    borderLight: '#1C2740',
     borderFocus: '#14B8A6',
 
     // Typography
     textPrimary: '#F8FAFC',
-    text: '#F8FAFC', // alias
+    text: '#F8FAFC',
     textSecondary: '#94A3B8',
     textMuted: '#64748B',
     textInverse: '#0F172A',
@@ -91,21 +95,23 @@ export const Colors = {
     // Semantic feedback
     success: '#10B981',
     successLight: '#064E3B',
-    warning: '#F59E0B',
-    warningLight: '#78350F',
-    danger: '#EF4444',
-    dangerLight: '#7F1D1D',
+    warning: '#FBBF24',
+    warningLight: '#451A03',
+    danger: '#F87171',
+    dangerLight: '#450A0A',
+    info: '#38BDF8',
+    infoLight: '#0C4A6E',
 
     shadow: 'rgba(0, 0, 0, 0.55)',
   },
 } as const;
 
 export const Radius = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  card: 16,
+  xs: 6,
+  sm: 10,
+  md: 14,
+  lg: 18,
+  card: 18,
   xl: 24,
   full: 9999,
 } as const;
@@ -120,6 +126,10 @@ export const Spacing = {
   xxxl: 32,
 } as const;
 
+export const Layout = {
+  maxContentWidth: 760,
+} as const;
+
 export const Shadows = {
   none: {
     shadowColor: 'transparent',
@@ -132,28 +142,28 @@ export const Shadows = {
     shadowColor: Colors.light.shadow,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
-    shadowRadius: 3,
+    shadowRadius: 4,
     elevation: 1,
   },
   md: {
     shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.08,
-    shadowRadius: 6,
+    shadowRadius: 8,
     elevation: 3,
   },
   card: {
     shadowColor: Colors.light.shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 8,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
     elevation: 2,
   },
   lg: {
     shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12,
-    shadowRadius: 14,
+    shadowRadius: 18,
     elevation: 6,
   },
 } as const;
@@ -184,15 +194,15 @@ export const FontFamily = {
 
 export const Typography = {
   display: {
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: '800' as const,
-    lineHeight: 40,
+    lineHeight: 38,
     fontFamily: FontFamily.extraBold,
   },
   hero: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: '800' as const,
-    lineHeight: 34,
+    lineHeight: 32,
     fontFamily: FontFamily.extraBold,
   },
   title: {
@@ -258,18 +268,88 @@ export const Typography = {
 } as const;
 
 export const DAY_COLORS: Record<number, string> = {
-  1: '#0F766E', // Primary Teal
-  2: '#2563EB', // Vibrant Blue
-  3: '#7C3AED', // Royal Purple
+  1: '#0D7A72', // Deep Teal
+  2: '#2563EB', // Royal Blue
+  3: '#7C3AED', // Violet
   4: '#D97706', // Warm Amber
-  5: '#E11D48', // Rose Pink
-  6: '#059669', // Emerald Green
+  5: '#E11D48', // Rose
+  6: '#059669', // Emerald
   7: '#4F46E5', // Indigo
 };
 
 export function getDayColor(day: number): string {
-  return DAY_COLORS[day] ?? '#0F766E';
+  return DAY_COLORS[day] ?? '#0D7A72';
 }
+
+export interface CategoryMeta {
+  id: Category;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  emoji: string;
+  gradient: [string, string];
+  tint: string;
+}
+
+export const CATEGORY_META: Record<Category, CategoryMeta> = {
+  historical: {
+    id: 'historical',
+    label: 'Historical',
+    icon: 'business-outline',
+    emoji: '🏛️',
+    gradient: ['#78350F', '#B45309'],
+    tint: '#B45309',
+  },
+  nature: {
+    id: 'nature',
+    label: 'Nature',
+    icon: 'leaf-outline',
+    emoji: '🌿',
+    gradient: ['#064E3B', '#059669'],
+    tint: '#059669',
+  },
+  religious: {
+    id: 'religious',
+    label: 'Religious',
+    icon: 'sparkles-outline',
+    emoji: '🛕',
+    gradient: ['#4C1D95', '#7C3AED'],
+    tint: '#7C3AED',
+  },
+  food: {
+    id: 'food',
+    label: 'Food',
+    icon: 'restaurant-outline',
+    emoji: '🍛',
+    gradient: ['#881337', '#E11D48'],
+    tint: '#E11D48',
+  },
+  shopping: {
+    id: 'shopping',
+    label: 'Shopping',
+    icon: 'bag-handle-outline',
+    emoji: '🛍️',
+    gradient: ['#701A75', '#C026D3'],
+    tint: '#C026D3',
+  },
+  adventure: {
+    id: 'adventure',
+    label: 'Adventure',
+    icon: 'trail-sign-outline',
+    emoji: '🧗',
+    gradient: ['#1E3A8A', '#2563EB'],
+    tint: '#2563EB',
+  },
+  museum: {
+    id: 'museum',
+    label: 'Museum',
+    icon: 'color-palette-outline',
+    emoji: '🖼️',
+    gradient: ['#0C4A6E', '#0284C7'],
+    tint: '#0284C7',
+  },
+};
+
+export const CATEGORY_LIST: CategoryMeta[] = Object.values(CATEGORY_META);
 
 export type ColorPalette = {
   [K in keyof typeof Colors.light]: string;

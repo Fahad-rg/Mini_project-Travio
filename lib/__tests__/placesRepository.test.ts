@@ -122,6 +122,30 @@ describe('placesRepository (lib/data/placesRepository.ts)', () => {
       expect(places[0].entryFee).toBe(50);
       expect(places[0].foreignerFee).toBe(200);
     });
+
+    test('resolves Mysore, Kashmir, Mangalore, Goa, and Kodaikanal with full places data', async () => {
+      const queries = [
+        { query: 'mysore', expectedName: 'Mysuru', minPlaces: 12 },
+        { query: 'kashmir', expectedName: 'Kashmir', minPlaces: 10 },
+        { query: 'manglore', expectedName: 'Mangaluru', minPlaces: 10 },
+        { query: 'Mangalore', expectedName: 'Mangaluru', minPlaces: 10 },
+        { query: 'Goa', expectedName: 'Goa', minPlaces: 10 },
+        { query: 'Kodaikanal', expectedName: 'Kodaikanal', minPlaces: 10 },
+      ];
+
+      for (const q of queries) {
+        const res = await localRepo.resolveDestination(q.query);
+        expect(res.status).toBe('ready');
+        expect(res.name).toBe(q.expectedName);
+        expect(res.city?.source).toBe('verified');
+        expect(res.cityId).toBeDefined();
+
+        const places = await localRepo.getPlaces(res.cityId!);
+        expect(places.length).toBeGreaterThanOrEqual(q.minPlaces);
+        expect(places.every((p) => p.city === q.expectedName)).toBe(true);
+        expect(places.every((p) => p.lat !== 0 && p.lng !== 0)).toBe(true);
+      }
+    });
   });
 
   describe('Remote Supabase Mode (Mocked Client)', () => {

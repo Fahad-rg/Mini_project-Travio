@@ -7,11 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "travio",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/images/travio-logo-horizontal.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#F8FAF9"
-    },
     "ios": {
       "bundleIdentifier": "com.travio.app"
     },

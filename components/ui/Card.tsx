@@ -37,7 +37,7 @@ export function Card({
   const cardStyle: ViewStyle[] = [
     styles.card,
     {
-      backgroundColor: colors.surface,
+      backgroundColor: variant === 'flat' ? colors.surfaceAlt : colors.surface,
       borderColor: colors.border,
       borderWidth: variant === 'flat' ? 0 : 1,
       padding: paddingValue,

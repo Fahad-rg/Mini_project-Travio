@@ -6,6 +6,16 @@ import { GeoPoint, TravelMode } from '@/types';
  * using the Haversine formula on a spherical Earth (radius R = 6371 km).
  */
 export function haversineKm(a: GeoPoint, b: GeoPoint): number {
+  if (
+    !a ||
+    !b ||
+    !Number.isFinite(a.lat) ||
+    !Number.isFinite(a.lng) ||
+    !Number.isFinite(b.lat) ||
+    !Number.isFinite(b.lng)
+  ) {
+    return 0;
+  }
   if (a.lat === b.lat && a.lng === b.lng) {
     return 0;
   }
@@ -22,9 +32,14 @@ export function haversineKm(a: GeoPoint, b: GeoPoint): number {
   const sinHalfLat = Math.sin(dLat / 2);
   const sinHalfLon = Math.sin(dLon / 2);
 
-  const h =
-    sinHalfLat * sinHalfLat +
-    Math.cos(lat1) * Math.cos(lat2) * sinHalfLon * sinHalfLon;
+  const h = Math.max(
+    0,
+    Math.min(
+      1,
+      sinHalfLat * sinHalfLat +
+        Math.cos(lat1) * Math.cos(lat2) * sinHalfLon * sinHalfLon
+    )
+  );
 
   const c = 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
   return Number((R * c).toFixed(4));
@@ -45,7 +60,7 @@ export function roadKm(a: GeoPoint, b: GeoPoint): number {
  * Calculates estimated travel duration in minutes based on distance and travel mode.
  */
 export function travelMins(km: number, mode: TravelMode): number {
-  if (km <= 0) {
+  if (!Number.isFinite(km) || km <= 0) {
     return 0;
   }
   const speed = SPEED_KMH[mode] ?? SPEED_KMH.cab;
@@ -56,7 +71,7 @@ export function travelMins(km: number, mode: TravelMode): number {
  * Calculates travel transport cost in INR based on distance and mode.
  */
 export function travelCost(km: number, mode: TravelMode): number {
-  if (km <= 0) {
+  if (!Number.isFinite(km) || km <= 0) {
     return 0;
   }
   const rate = COST_PER_KM[mode] ?? COST_PER_KM.cab;

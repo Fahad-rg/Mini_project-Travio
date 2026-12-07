@@ -1,72 +1,32 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View, ViewStyle } from 'react-native';
+import React from 'react';
+import { StyleSheet, View, ViewStyle } from 'react-native';
 
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Radius, Spacing, useThemeColors } from '@/constants/theme';
 
-export interface SkeletonProps {
-  width?: number | `${number}%` | 'auto';
-  height?: number;
-  borderRadius?: number;
-  style?: ViewStyle;
-}
+export { Skeleton };
 
 /**
- * Reusable animated pulsing skeleton block for loading states.
+ * Skeleton card matching PlaceCard layout, theme-aware.
  */
-export const Skeleton: React.FC<SkeletonProps> = ({
-  width = '100%',
-  height = 20,
-  borderRadius = Radius.sm,
-  style,
-}) => {
-  const opacity = useRef(new Animated.Value(0.3)).current;
-
-  useEffect(() => {
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 0.8,
-          duration: 750,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, {
-          toValue: 0.3,
-          duration: 750,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    pulse.start();
-
-    return () => pulse.stop();
-  }, [opacity]);
+export const CardSkeleton: React.FC<{ style?: ViewStyle }> = ({ style }) => {
+  const colors = useThemeColors();
 
   return (
-    <Animated.View
+    <View
       style={[
-        styles.skeleton,
+        styles.cardSkeletonContainer,
         {
-          width,
-          height,
-          borderRadius,
-          opacity,
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
         },
         style,
       ]}
-    />
-  );
-};
-
-/**
- * Skeleton card matching PlaceCard and StopItem layouts.
- */
-export const CardSkeleton: React.FC = () => {
-  return (
-    <View style={styles.cardSkeletonContainer}>
-      <Skeleton height={140} borderRadius={Radius.card} />
+    >
+      <Skeleton height={156} borderRadius={Radius.md} />
       <View style={styles.cardBody}>
-        <Skeleton width="60%" height={18} />
-        <Skeleton width="40%" height={14} />
+        <Skeleton width="62%" height={18} />
+        <Skeleton width="42%" height={14} />
         <Skeleton width="90%" height={12} />
       </View>
     </View>
@@ -74,15 +34,10 @@ export const CardSkeleton: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  skeleton: {
-    backgroundColor: '#E2E8F0',
-  },
   cardSkeletonContainer: {
-    backgroundColor: Colors.light.surface,
     borderRadius: Radius.card,
     padding: Spacing.md,
     borderWidth: 1,
-    borderColor: Colors.light.border,
     gap: Spacing.sm,
     marginBottom: Spacing.md,
   },

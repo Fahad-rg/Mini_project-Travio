@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -15,30 +16,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlaceCard } from '@/components/PlaceCard';
 import { SummaryBar } from '@/components/SummaryBar';
-import { Chip, EmptyState } from '@/components/ui';
+import { Chip, EmptyState, ResponsiveContainer } from '@/components/ui';
 import {
+  CATEGORY_LIST,
   FontFamily,
+  Layout,
   Radius,
   Shadows,
   Spacing,
   Typography,
   useThemeColors,
 } from '@/constants/theme';
+import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces } from '@/lib/hooks';
 import { rankPlaces, SortOption, sortRankedPlaces } from '@/lib/scoring';
 import { useTripStore } from '@/store/tripStore';
-import { Category, Place, ScoredPlace } from '@/types';
-
-const CATEGORIES: { id: Category | 'all'; label: string; icon: string }[] = [
-  { id: 'all', label: 'All', icon: '✨' },
-  { id: 'historical', label: 'Historical', icon: '🏛️' },
-  { id: 'nature', label: 'Nature', icon: '🌿' },
-  { id: 'religious', label: 'Religious', icon: '🛕' },
-  { id: 'food', label: 'Food', icon: '🍛' },
-  { id: 'shopping', label: 'Shopping', icon: '🛍️' },
-  { id: 'adventure', label: 'Adventure', icon: '🧗' },
-  { id: 'museum', label: 'Museum', icon: '🖼️' },
-];
+import { Category, ScoredPlace } from '@/types';
 
 const SORT_OPTIONS: { id: SortOption; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { id: 'match', label: 'Best match', icon: 'sparkles' },
@@ -52,8 +45,7 @@ export default function DiscoverScreen() {
   const colors = useThemeColors();
   const preferences = useTripStore((state) => state.preferences);
   const stops = useTripStore((state) => state.stops);
-  const addStop = useTripStore((state) => state.addStop);
-  const removeStop = useTripStore((state) => state.removeStop);
+  const toggleSmartPlace = useTripStore((state) => state.toggleSmartPlace);
   const allPlaces = useCurrentPlaces();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -68,7 +60,6 @@ export default function DiscoverScreen() {
     }, 400);
   };
 
-  // Filter and rank places
   const displayedPlaces: ScoredPlace[] = useMemo(() => {
     const cityPlaces = allPlaces.filter((p) =>
       preferences.city ? p.city.toLowerCase() === preferences.city.toLowerCase() : true
@@ -100,25 +91,66 @@ export default function DiscoverScreen() {
     return sortRankedPlaces(categorized, sortBy, refPoint);
   }, [allPlaces, preferences, searchQuery, selectedCategory, sortBy]);
 
-  const handleToggleAdd = (placeId: string) => {
-    const isAdded = stops.some((s) => s.placeId === placeId);
-    if (isAdded) {
-      removeStop(placeId, 1);
-    } else {
-      addStop(placeId, 1);
+  const daysByPlaceId = useMemo(() => {
+    const map = new Map<string, number[]>();
+    for (const s of stops) {
+      const existing = map.get(s.placeId);
+      if (existing) {
+        if (!existing.includes(s.day)) {
+          existing.push(s.day);
+        }
+      } else {
+        map.set(s.placeId, [s.day]);
+      }
     }
-  };
+    for (const days of map.values()) {
+      days.sort((a, b) => a - b);
+    }
+    return map;
+  }, [stops]);
 
-  const handleOpenDetail = (placeId: string) => {
-    router.push({
-      pathname: '/place-detail',
-      params: { placeId },
-    });
-  };
+  const handleToggleAdd = useCallback(
+    (placeId: string) => {
+      triggerHaptic('selection');
+      toggleSmartPlace(placeId, allPlaces);
+    },
+    [toggleSmartPlace, allPlaces]
+  );
+
+  const handleOpenDetail = useCallback(
+    (placeId: string) => {
+      router.push({
+        pathname: '/place-detail',
+        params: { placeId },
+      });
+    },
+    [router]
+  );
+
+  const renderPlaceItem = useCallback(
+    ({ item }: { item: ScoredPlace }) => {
+      const addedDays = daysByPlaceId.get(item.place.id);
+      const isAdded = addedDays !== undefined && addedDays.length > 0;
+
+      return (
+        <View style={styles.cardWrap}>
+          <PlaceCard
+            place={item.place}
+            matchPercent={item.matchPercent}
+            isAdded={isAdded}
+            addedDays={addedDays}
+            onPress={handleOpenDetail}
+            onToggleAdd={handleToggleAdd}
+          />
+        </View>
+      );
+    },
+    [daysByPlaceId, handleOpenDetail, handleToggleAdd]
+  );
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['bottom']}>
-      {/* Search & Filter Header Bar */}
+      {/* Compact Search & Filter Bar */}
       <View
         style={[
           styles.headerContainer,
@@ -129,84 +161,76 @@ export default function DiscoverScreen() {
           Shadows.sm,
         ]}
       >
-        {/* Search Input */}
-        <View
-          style={[
-            styles.searchBar,
-            {
-              backgroundColor: colors.surfaceAlt,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <Ionicons name="search" size={18} color={colors.textMuted} />
-          <TextInput
-            style={[styles.searchInput, { color: colors.textPrimary }]}
-            placeholder={`Search ${preferences.city || 'all'} places...`}
-            placeholderTextColor={colors.textMuted}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            accessibilityLabel="Search attractions"
-          />
-          {searchQuery.length > 0 ? (
-            <TouchableOpacity
-              onPress={() => setSearchQuery('')}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search text"
-              style={styles.clearBtn}
-            >
-              <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-
-        {/* Category Horizontal Filter Chips */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoriesScroll}
-        >
-          {CATEGORIES.map((cat) => {
-            const isSelected = selectedCategory === cat.id;
-            return (
-              <Chip
-                key={cat.id}
-                label={cat.label}
-                selected={isSelected}
-                onPress={() => setSelectedCategory(cat.id)}
-                icon={<Text style={styles.catEmoji}>{cat.icon}</Text>}
-                size="sm"
-              />
-            );
-          })}
-        </ScrollView>
-
-        {/* Sort Options Bar & Results Count */}
-        <View style={styles.sortBar}>
-          <View style={styles.countBadge}>
-            <Text style={[Typography.tiny, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
-              {displayedPlaces.length} Places
-            </Text>
+        <ResponsiveContainer style={styles.headerInner}>
+          {/* Search Input */}
+          <View
+            style={[
+              styles.searchBar,
+              {
+                backgroundColor: colors.surfaceAlt,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <Ionicons name="search" size={17} color={colors.textMuted} />
+            <TextInput
+              style={[styles.searchInput, { color: colors.textPrimary }]}
+              placeholder={`Search ${preferences.city || 'all'} places...`}
+              placeholderTextColor={colors.textMuted}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              accessibilityLabel="Search attractions"
+            />
+            {searchQuery.length > 0 ? (
+              <TouchableOpacity
+                onPress={() => setSearchQuery('')}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search text"
+                style={styles.clearBtn}
+              >
+                <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+              </TouchableOpacity>
+            ) : null}
           </View>
 
+          {/* Category Horizontal Filter Chips */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.sortPillsScroll}
+            contentContainerStyle={styles.categoriesScroll}
           >
-            {SORT_OPTIONS.map((opt) => {
-              const isSelected = sortBy === opt.id;
+            <Chip
+              label="All"
+              selected={selectedCategory === 'all'}
+              onPress={() => {
+                triggerHaptic('selection');
+                setSelectedCategory('all');
+              }}
+              icon={
+                <Ionicons
+                  name="apps-outline"
+                  size={14}
+                  color={selectedCategory === 'all' ? '#FFFFFF' : colors.primary}
+                />
+              }
+              size="sm"
+            />
+            {CATEGORY_LIST.map((cat) => {
+              const isSelected = selectedCategory === cat.id;
               return (
                 <Chip
-                  key={opt.id}
-                  label={opt.label}
+                  key={cat.id}
+                  label={cat.label}
                   selected={isSelected}
-                  onPress={() => setSortBy(opt.id)}
+                  onPress={() => {
+                    triggerHaptic('selection');
+                    setSelectedCategory(cat.id);
+                  }}
                   icon={
                     <Ionicons
-                      name={opt.icon}
-                      size={12}
-                      color={isSelected ? '#FFFFFF' : colors.textSecondary}
+                      name={cat.icon}
+                      size={14}
+                      color={isSelected ? '#FFFFFF' : cat.tint}
                     />
                   }
                   size="sm"
@@ -214,15 +238,71 @@ export default function DiscoverScreen() {
               );
             })}
           </ScrollView>
-        </View>
+
+          {/* Sort & Results Count Strip */}
+          <View style={styles.sortBar}>
+            <Text style={[Typography.tiny, { color: colors.textSecondary, fontFamily: FontFamily.bold }]}>
+              {displayedPlaces.length} places
+            </Text>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.sortPillsScroll}
+            >
+              {SORT_OPTIONS.map((opt) => {
+                const isSelected = sortBy === opt.id;
+                return (
+                  <TouchableOpacity
+                    key={opt.id}
+                    style={[
+                      styles.sortPill,
+                      {
+                        backgroundColor: isSelected ? colors.primarysoft : 'transparent',
+                        borderColor: isSelected ? colors.primaryLight : 'transparent',
+                      },
+                    ]}
+                    onPress={() => {
+                      triggerHaptic('selection');
+                      setSortBy(opt.id);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Sort by ${opt.label}`}
+                  >
+                    <Ionicons
+                      name={opt.icon}
+                      size={12}
+                      color={isSelected ? colors.primary : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.sortPillText,
+                        {
+                          color: isSelected ? colors.primary : colors.textSecondary,
+                          fontFamily: isSelected ? FontFamily.bold : FontFamily.medium,
+                        },
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </ResponsiveContainer>
       </View>
 
-      {/* Main Places List */}
+      {/* Places Feed */}
       <FlatList
         data={displayedPlaces}
         keyExtractor={(item) => item.place.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        initialNumToRender={5}
+        maxToRenderPerBatch={5}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS !== 'web'}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -231,24 +311,13 @@ export default function DiscoverScreen() {
             tintColor={colors.primary}
           />
         }
-        renderItem={({ item }) => {
-          const isAdded = stops.some((s) => s.placeId === item.place.id);
-          return (
-            <PlaceCard
-              place={item.place}
-              matchPercent={item.matchPercent}
-              isAdded={isAdded}
-              onPress={() => handleOpenDetail(item.place.id)}
-              onToggleAdd={() => handleToggleAdd(item.place.id)}
-            />
-          );
-        }}
+        renderItem={renderPlaceItem}
         ListEmptyComponent={
           <EmptyState
             icon="search-outline"
             title="No Places Found"
-            description="Try clearing your search query or selecting a different interest category."
-            actionTitle="Reset filters"
+            description="Try clearing your search or switching to a different category."
+            actionTitle="Show All Places"
             onActionPress={() => {
               setSearchQuery('');
               setSelectedCategory('all');
@@ -258,8 +327,8 @@ export default function DiscoverScreen() {
         }
       />
 
-      {/* Sticky Bottom Floating Summary Bar */}
-      <View style={styles.summaryBarWrapper}>
+      {/* Compact Sticky Bottom Summary Bar */}
+      <View style={styles.summaryBarWrapper} pointerEvents="box-none">
         <SummaryBar />
       </View>
     </SafeAreaView>
@@ -274,14 +343,16 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.sm,
     paddingBottom: Spacing.sm,
     borderBottomWidth: 1,
+  },
+  headerInner: {
     gap: Spacing.sm,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: Spacing.lg,
+    marginHorizontal: Spacing.md,
     paddingHorizontal: Spacing.md,
-    height: 44,
+    height: 42,
     borderRadius: Radius.full,
     borderWidth: 1,
   },
@@ -296,27 +367,40 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   categoriesScroll: {
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.md,
     gap: Spacing.xs,
-  },
-  catEmoji: {
-    fontSize: 14,
   },
   sortBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: Spacing.lg,
+    paddingHorizontal: Spacing.md,
     gap: Spacing.sm,
-  },
-  countBadge: {
-    paddingRight: 4,
   },
   sortPillsScroll: {
     gap: Spacing.xs,
+    paddingLeft: 4,
+  },
+  sortPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  sortPillText: {
+    fontSize: 12,
   },
   listContent: {
-    padding: Spacing.lg,
-    paddingBottom: 110, // Avoid overlapping floating summary bar
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.md,
+    paddingBottom: 104,
+  },
+  cardWrap: {
+    width: '100%',
+    maxWidth: Layout.maxContentWidth,
+    alignSelf: 'center',
   },
   summaryBarWrapper: {
     position: 'absolute',
