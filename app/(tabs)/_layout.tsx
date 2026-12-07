@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
 import React from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FontFamily, Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
 import { triggerHaptic } from '@/lib/haptics';
@@ -10,6 +11,8 @@ import { useTripStore } from '@/store/tripStore';
 export default function TabLayout() {
   const router = useRouter();
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, Platform.OS === 'ios' ? 20 : 8);
   const currentCityStore = useTripStore((state) => state.currentCity);
   const preferences = useTripStore((state) => state.preferences);
   const savedCount = useTripStore((state) => state.savedTrips.length);
@@ -120,8 +123,8 @@ export default function TabLayout() {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 84 : 66,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+          height: 58 + bottomInset,
+          paddingBottom: bottomInset,
           paddingTop: 6,
           ...Shadows.sm,
         },

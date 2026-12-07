@@ -15,7 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TravioLogo } from '@/components/TravioLogo';
 import { Badge } from '@/components/ui/Badge';
@@ -81,6 +81,7 @@ const END_TIMES = ['17:00', '18:00', '19:00', '20:00', '21:00'];
 export default function PreferencesScreen() {
   const router = useRouter();
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
 
   const currentPrefs = useTripStore((state) => state.preferences);
   const currentCityStore = useTripStore((state) => state.currentCity);
@@ -1350,6 +1351,7 @@ export default function PreferencesScreen() {
           {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
+            paddingBottom: Math.max(insets.bottom + Spacing.sm, Platform.OS === 'ios' ? Spacing.xl : Spacing.md),
           },
           Shadows.lg,
         ]}

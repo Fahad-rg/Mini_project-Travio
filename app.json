@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.travio.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "permissions": [
         "INTERNET",
         "ACCESS_NETWORK_STATE"
@@ -32,16 +32,23 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F8FAF9",
-          "image": "./assets/images/travio-logo-horizontal.png",
-          "resizeMode": "contain",
-          "imageWidth": 240
+          "backgroundColor": "#F8FAF9"
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "072c350e-42c0-4b49-ad3d-96d64c0285be"
+      }
     }
   }
 }
