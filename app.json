@@ -12,6 +12,11 @@
     },
     "android": {
       "package": "com.travio.app",
+      "versionCode": 1,
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#0F766E",
         "foregroundImage": "./assets/images/adaptive-icon.png"
