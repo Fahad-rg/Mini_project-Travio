@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -83,44 +83,44 @@ export default function Index() {
   }, [flightKeyframes]);
 
   // Animation values (100% GPU useNativeDriver: true)
-  const screenOpacity = useRef(new Animated.Value(1)).current;
+  const [screenOpacity] = useState(() => new Animated.Value(1));
 
   // Map backdrop & route preview
-  const mapOpacity = useRef(new Animated.Value(0)).current;
-  const mapScale = useRef(new Animated.Value(0.96)).current;
-  const routeGuideOpacity = useRef(new Animated.Value(0)).current;
+  const [mapOpacity] = useState(() => new Animated.Value(0));
+  const [mapScale] = useState(() => new Animated.Value(0.96));
+  const [routeGuideOpacity] = useState(() => new Animated.Value(0));
 
   // Flight progress (0 -> 1) & airplane visibility
-  const flightProgress = useRef(new Animated.Value(0)).current;
-  const planeOpacity = useRef(new Animated.Value(0)).current;
+  const [flightProgress] = useState(() => new Animated.Value(0));
+  const [planeOpacity] = useState(() => new Animated.Value(0));
 
   // Waypoint markers & subtle map ripples
-  const originPop = useRef(new Animated.Value(0)).current;
-  const originRipple = useRef(new Animated.Value(0)).current;
-  const destPop = useRef(new Animated.Value(0)).current;
-  const destRipple = useRef(new Animated.Value(0)).current;
+  const [originPop] = useState(() => new Animated.Value(0));
+  const [originRipple] = useState(() => new Animated.Value(0));
+  const [destPop] = useState(() => new Animated.Value(0));
+  const [destRipple] = useState(() => new Animated.Value(0));
 
   // Center unboxed Travio destination pin drop + gentle physical settle hover
-  const pinOpacity = useRef(new Animated.Value(0)).current;
-  const pinDropY = useRef(new Animated.Value(-24)).current;
-  const pinScale = useRef(new Animated.Value(0.75)).current;
-  const pinShadowOpacity = useRef(new Animated.Value(0)).current;
-  const pinShadowScale = useRef(new Animated.Value(0.45)).current;
-  const pinFloatY = useRef(new Animated.Value(0)).current;
+  const [pinOpacity] = useState(() => new Animated.Value(0));
+  const [pinDropY] = useState(() => new Animated.Value(-24));
+  const [pinScale] = useState(() => new Animated.Value(0.75));
+  const [pinShadowOpacity] = useState(() => new Animated.Value(0));
+  const [pinShadowScale] = useState(() => new Animated.Value(0.45));
+  const [pinFloatY] = useState(() => new Animated.Value(0));
 
   // Calm editorial wordmark & tagline
-  const titleOpacity = useRef(new Animated.Value(0)).current;
-  const titleTranslateY = useRef(new Animated.Value(14)).current;
-  const taglineOpacity = useRef(new Animated.Value(0)).current;
-  const taglineTranslateY = useRef(new Animated.Value(10)).current;
+  const [titleOpacity] = useState(() => new Animated.Value(0));
+  const [titleTranslateY] = useState(() => new Animated.Value(14));
+  const [taglineOpacity] = useState(() => new Animated.Value(0));
+  const [taglineTranslateY] = useState(() => new Animated.Value(10));
 
-  // Clean progress bar (< 5s total)
-  const loaderOpacity = useRef(new Animated.Value(0)).current;
-  const loaderFillX = useRef(new Animated.Value(-LOADER_W)).current;
+  // Clean progress bar
+  const [loaderOpacity] = useState(() => new Animated.Value(0));
+  const [loaderFillX] = useState(() => new Animated.Value(-LOADER_W));
 
   // Start Planning button
-  const ctaOpacity = useRef(new Animated.Value(0)).current;
-  const ctaTranslateY = useRef(new Animated.Value(16)).current;
+  const [ctaOpacity] = useState(() => new Animated.Value(0));
+  const [ctaTranslateY] = useState(() => new Animated.Value(16));
 
   useEffect(() => {
     const floatLoop = Animated.loop(

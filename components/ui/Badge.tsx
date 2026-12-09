@@ -7,7 +7,7 @@ import {
   ViewStyle,
 } from 'react-native';
 
-import { FontFamily, Radius, Spacing, Typography, useThemeColors } from '@/constants/theme';
+import { FontFamily, Radius, Typography, useThemeColors } from '@/constants/theme';
 
 export type BadgeVariant =
   | 'primary'

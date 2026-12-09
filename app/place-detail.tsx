@@ -53,7 +53,6 @@ export default function PlaceDetailModal() {
   const [showAiModal, setShowAiModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
 
-  const preferences = useTripStore((state) => state.preferences);
   const stops = useTripStore((state) => state.stops);
   const toggleSmartPlace = useTripStore((state) => state.toggleSmartPlace);
   const currentPlaces = useCurrentPlaces();

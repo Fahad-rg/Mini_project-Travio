@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -166,32 +166,39 @@ export default function PreferencesScreen() {
 
   // Prefill on change
   useEffect(() => {
-    if (currentCityStore) {
-      setSelectedCity(currentCityStore);
-    }
-    setSelectedBudgetTier(currentPrefs.budgetTier ?? null);
-    setBudgetStr(
-      currentPrefs.budgetTier
-        ? BUDGET_TIER_LABELS[currentPrefs.budgetTier]
-        : String(currentPrefs.budget)
-    );
-    setDays(currentPrefs.days);
-    setStartDate(currentPrefs.startDate ?? '');
-    setInterests(currentPrefs.interests);
-    setTravelMode(currentPrefs.travelMode);
-    setDayStart(currentPrefs.dayStart);
-    setDayEnd(currentPrefs.dayEnd);
-    setFoodStr(String(currentPrefs.foodPerDay));
-    setErrors({});
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (currentCityStore) {
+        setSelectedCity(currentCityStore);
+      }
+      setSelectedBudgetTier(currentPrefs.budgetTier ?? null);
+      setBudgetStr(
+        currentPrefs.budgetTier
+          ? BUDGET_TIER_LABELS[currentPrefs.budgetTier]
+          : String(currentPrefs.budget)
+      );
+      setDays(currentPrefs.days);
+      setStartDate(currentPrefs.startDate ?? '');
+      setInterests(currentPrefs.interests);
+      setTravelMode(currentPrefs.travelMode);
+      setDayStart(currentPrefs.dayStart);
+      setDayEnd(currentPrefs.dayEnd);
+      setFoodStr(String(currentPrefs.foodPerDay));
+      setErrors({});
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [currentPrefs, currentCityStore]);
 
-  const handleCancel = () => {
+  const handleCancel = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
     } else {
       router.replace('/(tabs)/discover');
     }
-  };
+  }, [router]);
 
   // Android hardware back button
   useEffect(() => {
@@ -217,9 +224,9 @@ export default function PreferencesScreen() {
 
     const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => sub.remove();
-  }, [isEditMode, isResolving, showConfirmModal, showNewTripModal]);
+  }, [isEditMode, isResolving, showConfirmModal, showNewTripModal, handleCancel]);
 
-  const applyResolvedCity = async (cityToApply: City) => {
+  const applyResolvedCity = useCallback(async (cityToApply: City) => {
     setSelectedCity(cityToApply);
     setSearchQuery('');
     setIsResolving(false);
@@ -233,9 +240,9 @@ export default function PreferencesScreen() {
     } catch (err) {
       console.warn('Failed to load places for city:', err);
     }
-  };
+  }, [setPlaces, setCurrentCity]);
 
-  const pollCityUntilReady = (slugOrId: string, cityName: string) => {
+  const pollCityUntilReady = useCallback((slugOrId: string, cityName: string) => {
     const startTime = Date.now();
     const interval = setInterval(async () => {
       const elapsed = Math.floor((Date.now() - startTime) / 1000);
@@ -272,7 +279,7 @@ export default function PreferencesScreen() {
         console.warn('Polling error:', err);
       }
     }, 3000);
-  };
+  }, [applyResolvedCity]);
 
   const handleSearchDestination = async (queryToSearch: string) => {
     const trimmed = queryToSearch.trim();

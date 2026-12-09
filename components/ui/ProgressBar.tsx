@@ -5,7 +5,7 @@ import {
   ViewStyle,
 } from 'react-native';
 
-import { Radius, useThemeColors } from '@/constants/theme';
+import { useThemeColors } from '@/constants/theme';
 
 export interface ProgressBarProps {
   progress: number; // 0 to 1

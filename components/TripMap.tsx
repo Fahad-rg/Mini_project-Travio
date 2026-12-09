@@ -302,7 +302,6 @@ export const TripMap = React.forwardRef<TripMapRef, TripMapProps>(
       if (!activeStopId) return;
       const found = stops.find((s) => s.placeId === activeStopId);
       if (found) sendFocus(found.placeId, found.day);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeStopId, stops]);
 
     const handleData = (raw: unknown) => {

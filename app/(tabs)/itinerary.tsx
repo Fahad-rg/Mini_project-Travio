@@ -272,13 +272,14 @@ export default function ItineraryScreen() {
     return map;
   }, [allOrderedStops]);
 
+  const perDaySummary = summary.perDay;
   const daySummaryByDay = useMemo(() => {
-    const map = new Map<number, (typeof summary.perDay)[number]>();
-    for (const d of summary.perDay) {
+    const map = new Map<number, (typeof perDaySummary)[number]>();
+    for (const d of perDaySummary) {
       map.set(d.day, d);
     }
     return map;
-  }, [summary.perDay]);
+  }, [perDaySummary]);
 
   const renderStopItem = ({
     item,

@@ -158,7 +158,7 @@ export default function MapScreen() {
   }, [allPlaces, visibleStops, preferences, useRoadRoutes, routeOverrides]);
 
   const dayTabs = useMemo(() => {
-    const list: Array<{ label: string; value: number | null }> = [
+    const list: { label: string; value: number | null }[] = [
       { label: 'All Days', value: null },
     ];
     for (let d = 1; d <= preferences.days; d++) {
