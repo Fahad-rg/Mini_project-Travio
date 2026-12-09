@@ -57,6 +57,14 @@ export default function PlaceDetailModal() {
 
   const place = currentPlaces.find((p) => p.id === placeId);
 
+  const handleClose = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)/discover');
+    }
+  };
+
   if (!place) {
     return (
       <SafeAreaView style={[styles.notFoundContainer, { backgroundColor: colors.background }]}>
@@ -66,7 +74,7 @@ export default function PlaceDetailModal() {
         </Text>
         <TouchableOpacity
           style={[styles.closeBtn, { backgroundColor: colors.primary }]}
-          onPress={() => router.back()}
+          onPress={handleClose}
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
@@ -105,7 +113,7 @@ export default function PlaceDetailModal() {
           </Text>
           <TouchableOpacity
             style={[styles.dismissBtn, { backgroundColor: colors.surfaceAlt }]}
-            onPress={() => router.back()}
+            onPress={handleClose}
             accessibilityRole="button"
             accessibilityLabel="Close place details"
           >
