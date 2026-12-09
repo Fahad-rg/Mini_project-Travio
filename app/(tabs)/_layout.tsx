@@ -52,7 +52,7 @@ export default function TabLayout() {
   );
 
   const renderHeaderRightBtns = (includeCityPill = true) => (
-    <View style={styles.headerBtnGroup}>
+    <View style={[styles.headerBtnGroup, !includeCityPill && { marginRight: 0 }]}>
       {includeCityPill ? renderCityPill() : null}
 
       <TouchableOpacity
@@ -89,6 +89,48 @@ export default function TabLayout() {
           <View style={[styles.savedDot, { backgroundColor: colors.primary }]} />
         ) : null}
       </TouchableOpacity>
+    </View>
+  );
+
+  const renderTabHeader = (title: string) => (
+    <View
+      style={[
+        styles.customDiscoverHeader,
+        {
+          backgroundColor: colors.surface,
+          borderBottomColor: colors.border,
+          paddingTop: insets.top,
+          height: 58 + insets.top,
+        },
+      ]}
+    >
+      <View style={styles.discoverHeaderLeft}>
+        <TouchableOpacity
+          style={[
+            styles.undoSetupBtn,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+          ]}
+          onPress={() => {
+            triggerHaptic('selection');
+            router.push('/preferences');
+          }}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Back to Trip Setup"
+        >
+          <Ionicons name="arrow-undo" size={14} color={colors.textPrimary} />
+        </TouchableOpacity>
+        {renderCityPill()}
+      </View>
+
+      <Text
+        style={[styles.discoverCenterTitle, { color: colors.textPrimary }]}
+        numberOfLines={1}
+      >
+        {title}
+      </Text>
+
+      {renderHeaderRightBtns(false)}
     </View>
   );
 
@@ -143,47 +185,7 @@ export default function TabLayout() {
         name="discover"
         options={{
           title: 'Discover',
-          header: () => (
-            <View
-              style={[
-                styles.customDiscoverHeader,
-                {
-                  backgroundColor: colors.surface,
-                  borderBottomColor: colors.border,
-                  paddingTop: insets.top,
-                  height: 56 + insets.top,
-                },
-              ]}
-            >
-              <View style={styles.discoverHeaderLeft}>
-                <TouchableOpacity
-                  style={[
-                    styles.undoSetupBtn,
-                    { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                  ]}
-                  onPress={() => {
-                    triggerHaptic('selection');
-                    router.push('/preferences');
-                  }}
-                  activeOpacity={0.75}
-                  accessibilityRole="button"
-                  accessibilityLabel="Back to Trip Setup"
-                >
-                  <Ionicons name="arrow-undo" size={14} color={colors.textPrimary} />
-                </TouchableOpacity>
-                {renderCityPill()}
-              </View>
-
-              <Text
-                style={[styles.discoverCenterTitle, { color: colors.textPrimary }]}
-                numberOfLines={1}
-              >
-                Discover
-              </Text>
-
-              {renderHeaderRightBtns(false)}
-            </View>
-          ),
+          header: () => renderTabHeader('Discover'),
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
               <Ionicons
@@ -199,7 +201,7 @@ export default function TabLayout() {
         name="itinerary"
         options={{
           title: 'Itinerary',
-          headerTitle: 'Itinerary',
+          header: () => renderTabHeader('Itinerary'),
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
               <Ionicons
@@ -215,7 +217,7 @@ export default function TabLayout() {
         name="map"
         options={{
           title: 'Map',
-          headerTitle: 'Route Map',
+          header: () => renderTabHeader('Route Map'),
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
               <Ionicons
@@ -231,7 +233,7 @@ export default function TabLayout() {
         name="summary"
         options={{
           title: 'Summary',
-          headerTitle: 'Summary',
+          header: () => renderTabHeader('Summary'),
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
               <Ionicons
@@ -310,7 +312,7 @@ const styles = StyleSheet.create({
   discoverCenterTitle: {
     fontWeight: '800',
     fontFamily: FontFamily.extraBold,
-    fontSize: 17,
+    fontSize: 20,
     marginHorizontal: 4,
     flexShrink: 0,
   },
