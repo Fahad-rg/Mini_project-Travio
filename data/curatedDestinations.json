@@ -379,7 +379,8 @@
       "popularity": 79,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Kukkarahalli_Lake.jpg/960px-Kukkarahalli_Lake.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "mysuru-lingambudhi-lake",
@@ -398,7 +399,8 @@
       "popularity": 70,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/Lingambudhi_Lake_when_filled.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
       "id": "mysuru-chamundi-hills",
