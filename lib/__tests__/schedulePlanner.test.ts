@@ -101,4 +101,31 @@ describe('Smart Time-Window & Nearest-Neighbour Schedule Planner', () => {
     expect(day3Count).toBeLessThanOrEqual(4);
     expect(day1Count + day2Count + day3Count).toBe(12);
   });
+
+  it('divides a few selected places evenly across all available trip days', () => {
+    const threeDayPrefs: Preferences = {
+      ...basePrefs,
+      days: 3,
+      dayStart: '09:00',
+      dayEnd: '19:00',
+    };
+
+    const threeStops = arrangeSelectedStops(
+      ['mysore-palace', 'chamundi-hill', 'mysore-zoo'],
+      mysuruPlaces,
+      threeDayPrefs
+    );
+    expect(threeStops.filter((s) => s.day === 1)).toHaveLength(1);
+    expect(threeStops.filter((s) => s.day === 2)).toHaveLength(1);
+    expect(threeStops.filter((s) => s.day === 3)).toHaveLength(1);
+
+    const fiveStops = arrangeSelectedStops(
+      ['mysore-palace', 'chamundi-hill', 'mysore-zoo', 'brindavan-gardens', 'st-philomenas-church'],
+      mysuruPlaces,
+      threeDayPrefs
+    );
+    expect(fiveStops.filter((s) => s.day === 1)).toHaveLength(2);
+    expect(fiveStops.filter((s) => s.day === 2)).toHaveLength(2);
+    expect(fiveStops.filter((s) => s.day === 3)).toHaveLength(1);
+  });
 });

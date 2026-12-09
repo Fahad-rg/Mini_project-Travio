@@ -77,8 +77,13 @@ export function arrangeSelectedStops(
     let currentPlace: Place | null = null;
     let order = 0;
     const dayOfWeek = resolveDayOfWeek(preferences.startDate, day);
+    const daysLeft = totalDays - day + 1;
+    const targetStopsToday = Math.min(
+      MAX_COMFORTABLE_STOPS_PER_DAY,
+      Math.ceil(remaining.length / daysLeft)
+    );
 
-    while (remaining.length > 0 && order < MAX_COMFORTABLE_STOPS_PER_DAY) {
+    while (remaining.length > 0 && order < targetStopsToday) {
       const evaluated: CandidateEvaluation[] = remaining.map((cand) => {
         const distKm = currentPlace ? roadKm(currentPlace, cand) : 0;
         const travelM = currentPlace
