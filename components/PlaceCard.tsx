@@ -24,6 +24,7 @@ import {
   Typography,
   useThemeColors,
 } from '@/constants/theme';
+import { PLACE_IMAGES } from '@/lib/data/placeImages';
 import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { Place } from '@/types';
@@ -60,7 +61,17 @@ export const PlaceCard = React.memo(function PlaceCard({
 
   useEffect(() => {
     setImgError(false);
-  }, [place.imageUrl]);
+  }, [place.id, place.imageUrl]);
+
+  const localPhoto = PLACE_IMAGES[place.id];
+  const imageSource =
+    localPhoto ??
+    (place.imageUrl
+      ? {
+          uri: place.imageUrl,
+          ...(Platform.OS !== 'web' ? { headers: { 'User-Agent': 'TravioApp/1.0' } } : {}),
+        }
+      : null);
   const [showAiModal, setShowAiModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
 
@@ -104,14 +115,9 @@ export const PlaceCard = React.memo(function PlaceCard({
       >
         {/* Photo Header */}
         <View style={styles.imageContainer}>
-          {place.imageUrl && !imgError ? (
+          {imageSource && !imgError ? (
             <Image
-              source={{
-                uri: place.imageUrl,
-                ...(Platform.OS !== 'web'
-                  ? { headers: { 'User-Agent': 'TravioApp/1.0' } }
-                  : {}),
-              }}
+              source={imageSource}
               style={styles.image}
               onError={() => setImgError(true)}
               contentFit="cover"

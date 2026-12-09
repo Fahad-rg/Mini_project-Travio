@@ -28,6 +28,7 @@ import {
   useThemeColors,
 } from '@/constants/theme';
 import { CURATED_PLACES_BY_CITY_ID } from '@/lib/data/curatedDestinations';
+import { PLACE_IMAGES } from '@/lib/data/placeImages';
 import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces } from '@/lib/hooks';
@@ -99,6 +100,16 @@ export default function PlaceDetailModal() {
   const gradientColors = catMeta?.gradient ?? [colors.primaryDark, colors.primary];
   const categoryIcon = catMeta?.icon ?? 'location-outline';
 
+  const localPhoto = PLACE_IMAGES[place.id];
+  const heroSource =
+    localPhoto ??
+    (place.imageUrl
+      ? {
+          uri: place.imageUrl,
+          ...(Platform.OS !== 'web' ? { headers: { 'User-Agent': 'TravioApp/1.0' } } : {}),
+        }
+      : null);
+
   const handleToggle = () => {
     triggerHaptic(isAdded ? 'light' : 'medium');
     toggleSmartPlace(place.id, currentPlaces);
@@ -138,14 +149,9 @@ export default function PlaceDetailModal() {
         <ResponsiveContainer style={styles.contentStack}>
           {/* Hero Image / Gradient */}
           <View style={[styles.heroContainer, { backgroundColor: colors.surfaceAlt }]}>
-            {place.imageUrl && !imgError ? (
+            {heroSource && !imgError ? (
               <Image
-                source={{
-                  uri: place.imageUrl,
-                  ...(Platform.OS !== 'web'
-                    ? { headers: { 'User-Agent': 'TravioApp/1.0' } }
-                    : {}),
-                }}
+                source={heroSource}
                 style={styles.heroImage}
                 onError={() => setImgError(true)}
                 contentFit="cover"
