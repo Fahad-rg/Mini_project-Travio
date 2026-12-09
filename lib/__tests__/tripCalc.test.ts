@@ -74,7 +74,7 @@ describe('Trip Calculator Engine (lib/tripCalc.ts)', () => {
     expect(arrivesAfterWarn).toBeDefined();
     // Must name the place
     expect(arrivesAfterWarn?.message).toContain('Railway Museum');
-    expect(arrivesAfterWarn?.message).toContain('after closing time (17:30)');
+    expect(arrivesAfterWarn?.message).toContain('after closing time (5:30 PM)');
   });
 
   test('warning: BEFORE_OPENING includes waiting minutes when arriving before opening', () => {

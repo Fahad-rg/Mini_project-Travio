@@ -26,4 +26,36 @@ export function formatINR(amount: number): string {
   return `${isNegative ? '-' : ''}₹${groupedRemaining},${lastThree}`;
 }
 
+/**
+ * Formats a 24-hour "HH:mm" clock string into 12-hour "h:mm AM/PM" format.
+ */
+export function formatTime12h(timeStr?: string): string {
+  if (!timeStr) {
+    return '';
+  }
+
+  const trimmed = timeStr.trim();
+  const match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+  if (!match) {
+    return trimmed;
+  }
+
+  const hours24 = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (
+    !Number.isInteger(hours24) ||
+    !Number.isInteger(minutes) ||
+    hours24 < 0 ||
+    hours24 > 23 ||
+    minutes < 0 ||
+    minutes > 59
+  ) {
+    return trimmed;
+  }
+
+  const period = hours24 >= 12 ? 'PM' : 'AM';
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  return `${hours12}:${String(minutes).padStart(2, '0')} ${period}`;
+}
+
 export default formatINR;

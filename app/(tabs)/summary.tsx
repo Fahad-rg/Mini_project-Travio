@@ -29,7 +29,7 @@ import {
   useThemeColors,
 } from '@/constants/theme';
 import { getCostBreakdownDonut } from '@/lib/analytics';
-import { formatINR } from '@/lib/format';
+import { formatINR, formatTime12h } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
 import { formatDurationMins, getBudgetStatus } from '@/lib/tripCalc';
@@ -99,7 +99,7 @@ export default function SummaryScreen() {
           const place = placesMap.get(s.placeId);
           const name = place ? place.name : s.placeId;
           const fee = place ? (place.entryFee === 0 ? 'Free' : formatINR(place.entryFee)) : '';
-          message += `  ${idx + 1}. ${s.arrival} - ${s.departure}: ${name} (${fee})\n`;
+          message += `  ${idx + 1}. ${formatTime12h(s.arrival)} - ${formatTime12h(s.departure)}: ${name} (${fee})\n`;
         });
       }
       message += `\n`;
@@ -451,7 +451,7 @@ export default function SummaryScreen() {
                             <View style={styles.timelineContent}>
                               <View style={styles.timelineTimeRow}>
                                 <Text style={[styles.timelineTimeText, { color: dayColor }]}>
-                                  {schedStop.arrival} – {schedStop.departure}
+                                  {formatTime12h(schedStop.arrival)} – {formatTime12h(schedStop.departure)}
                                 </Text>
                                 <Badge
                                   label={

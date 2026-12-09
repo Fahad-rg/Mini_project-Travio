@@ -21,7 +21,7 @@ import {
   getDayColor,
   useThemeColors,
 } from '@/constants/theme';
-import { formatINR } from '@/lib/format';
+import { formatINR, formatTime12h } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { Place, Stop } from '@/types';
 
@@ -133,7 +133,7 @@ export const StopItem = React.memo(function StopItem({
               <View style={[styles.timeTag, { backgroundColor: colors.primarysoft }]}>
                 <Ionicons name="time-outline" size={12} color={colors.primary} />
                 <Text style={[styles.timeTagText, { color: colors.primary, fontFamily: FontFamily.bold }]}>
-                  {scheduledArrival} – {scheduledDeparture}
+                  {formatTime12h(scheduledArrival)} – {formatTime12h(scheduledDeparture)}
                 </Text>
               </View>
 

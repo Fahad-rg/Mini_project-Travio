@@ -39,7 +39,7 @@ import {
   resolveBudgetInputValue,
 } from '@/lib/budget';
 import { MYSURU_CITY, placesRepository } from '@/lib/data/placesRepository';
-import { formatINR } from '@/lib/format';
+import { formatINR, formatTime12h } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { timeStringToMinutes } from '@/lib/tripCalc';
 import { useTripStore } from '@/store/tripStore';
@@ -1156,7 +1156,7 @@ export default function PreferencesScreen() {
                       Daily Hours, Meals & Dates
                     </Text>
                     <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-                      {dayStart}–{dayEnd} · ₹{foodStr || '0'}/day food
+                      {formatTime12h(dayStart)}–{formatTime12h(dayEnd)} · ₹{foodStr || '0'}/day food
                       {startDate ? ` · ${startDate}` : ''}
                     </Text>
                   </View>
@@ -1301,7 +1301,7 @@ export default function PreferencesScreen() {
                       {START_TIMES.map((time) => (
                         <Chip
                           key={`start-${time}`}
-                          label={time}
+                          label={formatTime12h(time)}
                           selected={dayStart === time}
                           onPress={() => {
                             setDayStart(time);
@@ -1321,7 +1321,7 @@ export default function PreferencesScreen() {
                       {END_TIMES.map((time) => (
                         <Chip
                           key={`end-${time}`}
-                          label={time}
+                          label={formatTime12h(time)}
                           selected={dayEnd === time}
                           onPress={() => {
                             setDayEnd(time);

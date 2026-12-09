@@ -1,4 +1,4 @@
-import { formatINR } from '@/lib/format';
+import { formatINR, formatTime12h } from '@/lib/format';
 
 describe('formatINR utility (lib/format.ts)', () => {
   test('formats small amounts correctly', () => {
@@ -41,5 +41,30 @@ describe('formatINR utility (lib/format.ts)', () => {
   test('handles NaN and non-finite values gracefully', () => {
     expect(formatINR(NaN)).toBe('₹0');
     expect(formatINR(Infinity)).toBe('₹0');
+  });
+});
+
+describe('formatTime12h utility (lib/format.ts)', () => {
+  test('formats midnight and morning hours with AM', () => {
+    expect(formatTime12h('00:00')).toBe('12:00 AM');
+    expect(formatTime12h('00:15')).toBe('12:15 AM');
+    expect(formatTime12h('06:30')).toBe('6:30 AM');
+    expect(formatTime12h('09:00')).toBe('9:00 AM');
+    expect(formatTime12h('11:59')).toBe('11:59 AM');
+  });
+
+  test('formats noon and afternoon/evening hours with PM', () => {
+    expect(formatTime12h('12:00')).toBe('12:00 PM');
+    expect(formatTime12h('12:45')).toBe('12:45 PM');
+    expect(formatTime12h('13:05')).toBe('1:05 PM');
+    expect(formatTime12h('17:30')).toBe('5:30 PM');
+    expect(formatTime12h('23:59')).toBe('11:59 PM');
+  });
+
+  test('handles empty or invalid values safely', () => {
+    expect(formatTime12h(undefined)).toBe('');
+    expect(formatTime12h('')).toBe('');
+    expect(formatTime12h('invalid')).toBe('invalid');
+    expect(formatTime12h('25:00')).toBe('25:00');
   });
 });

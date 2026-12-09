@@ -68,7 +68,7 @@ export function formatDurationMins(totalMins: number): string {
   return `${hours}h ${mins}m`;
 }
 
-import { formatINR } from './format';
+import { formatINR, formatTime12h } from './format';
 export { formatINR };
 
 /**
@@ -232,7 +232,7 @@ export function calculateTrip(
         const waitingMinutes = openTimeMins - arrivalMins;
         warnings.push({
           type: 'BEFORE_OPENING',
-          message: `Arrival at ${place.name} (${arrivalTimeStr}) is before opening time (${place.openTime}). Waiting ${waitingMinutes} min.`,
+          message: `Arrival at ${place.name} (${formatTime12h(arrivalTimeStr)}) is before opening time (${formatTime12h(place.openTime)}). Waiting ${waitingMinutes} min.`,
           placeId: place.id,
           day: d,
         });
@@ -243,7 +243,7 @@ export function calculateTrip(
       if (hasCloseTime && arrivalMins >= closeTimeMins) {
         warnings.push({
           type: 'ARRIVES_AFTER_CLOSING',
-          message: `Arrival at ${place.name} (${arrivalTimeStr}) is after closing time (${place.closeTime}).`,
+          message: `Arrival at ${place.name} (${formatTime12h(arrivalTimeStr)}) is after closing time (${formatTime12h(place.closeTime)}).`,
           placeId: place.id,
           day: d,
         });
@@ -269,7 +269,7 @@ export function calculateTrip(
     if (dayStops.length > 0 && currentTimeMins > dayEndMins) {
       warnings.push({
         type: 'DAY_TIME_EXCEEDED',
-        message: `Day ${d} finishes at ${minutesToTimeString(currentTimeMins)}, exceeding target end time ${prefs.dayEnd}.`,
+        message: `Day ${d} finishes at ${formatTime12h(minutesToTimeString(currentTimeMins))}, exceeding target end time ${formatTime12h(prefs.dayEnd)}.`,
         day: d,
       });
     }
