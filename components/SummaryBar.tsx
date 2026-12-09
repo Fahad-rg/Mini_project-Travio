@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { usePathname, useRouter } from 'expo-router';
 import React from 'react';
-import { GestureResponderEvent, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import {
@@ -32,8 +32,7 @@ export function SummaryBar() {
       ? '/(tabs)/map'
       : '/(tabs)/summary';
 
-  const handleNextPress = (e: GestureResponderEvent) => {
-    e.stopPropagation();
+  const handleNextPress = () => {
     router.push(nextRoute);
   };
 
@@ -55,7 +54,7 @@ export function SummaryBar() {
 
   return (
     <View style={styles.outerWrap} pointerEvents="box-none">
-      <TouchableOpacity
+      <View
         style={[
           styles.floatingContainer,
           {
@@ -64,10 +63,6 @@ export function SummaryBar() {
           },
           Shadows.lg,
         ]}
-        onPress={() => router.push('/(tabs)/summary')}
-        activeOpacity={0.9}
-        accessibilityRole="button"
-        accessibilityLabel={`Trip Summary: ${summary.placeCount} places, Total cost ${formatINR(summary.totalCost)}, Remaining budget ${formatINR(summary.remainingBudget)}. Tap to view summary.`}
       >
         <ProgressBar
           progress={spentRatio}
@@ -77,7 +72,13 @@ export function SummaryBar() {
         />
 
         <View style={styles.mainRow}>
-          <View style={styles.leftCol}>
+          <TouchableOpacity
+            style={styles.leftCol}
+            onPress={() => router.push('/(tabs)/summary')}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={`Trip Summary: ${summary.placeCount} places, Total cost ${formatINR(summary.totalCost)}, Remaining budget ${formatINR(summary.remainingBudget)}. Tap to view summary.`}
+          >
             <View style={styles.topStatsRow}>
               <View style={[styles.stopsPill, { backgroundColor: colors.primarysoft }]}>
                 <Ionicons name="location" size={11} color={colors.primary} />
@@ -98,7 +99,7 @@ export function SummaryBar() {
                 / {formatINR(preferences.budget)}
               </Text>
             </View>
-          </View>
+          </TouchableOpacity>
 
           <View style={styles.rightCol}>
             <View style={[styles.remainingBadge, { backgroundColor: statusBg }]}>
@@ -133,7 +134,7 @@ export function SummaryBar() {
             </View>
           </View>
         </View>
-      </TouchableOpacity>
+      </View>
     </View>
   );
 }
