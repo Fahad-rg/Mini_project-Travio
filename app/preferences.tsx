@@ -124,6 +124,7 @@ export default function PreferencesScreen() {
       : String(currentPrefs.budget)
   );
   const [days, setDays] = useState(currentPrefs.days);
+  const [membersStr, setMembersStr] = useState(String(currentPrefs.members ?? 1));
   const [startDate, setStartDate] = useState(currentPrefs.startDate ?? '');
   const [interests, setInterests] = useState<Category[]>(currentPrefs.interests);
   const [travelMode, setTravelMode] = useState<TravelMode>(currentPrefs.travelMode);
@@ -138,6 +139,7 @@ export default function PreferencesScreen() {
 
   // Errors
   const [errors, setErrors] = useState<{
+    members?: string;
     budget?: string;
     interests?: string;
     timing?: string;
@@ -179,6 +181,7 @@ export default function PreferencesScreen() {
           : String(currentPrefs.budget)
       );
       setDays(currentPrefs.days);
+      setMembersStr(String(currentPrefs.members ?? 1));
       setStartDate(currentPrefs.startDate ?? '');
       setInterests(currentPrefs.interests);
       setTravelMode(currentPrefs.travelMode);
@@ -457,18 +460,41 @@ export default function PreferencesScreen() {
     setErrors((e) => ({ ...e, startDate: undefined }));
   };
 
+  const parsedMembersRaw = parseInt(membersStr.trim(), 10);
+  const members = Number.isNaN(parsedMembersRaw)
+    ? 1
+    : Math.max(1, Math.min(50, parsedMembersRaw));
+
+  const handleMembersChange = (delta: number) => {
+    triggerHaptic('selection');
+    const next = Math.max(1, Math.min(50, members + delta));
+    setMembersStr(String(next));
+    if (errors.members) {
+      setErrors((e) => ({ ...e, members: undefined }));
+    }
+  };
+
+  const handleMembersInput = (val: string) => {
+    const digitsOnly = val.replace(/[^0-9]/g, '');
+    setMembersStr(digitsOnly);
+    if (errors.members) {
+      setErrors((e) => ({ ...e, members: undefined }));
+    }
+  };
+
   const parsedFoodForTiers = parseInt(foodStr.trim(), 10);
   const budgetTiers = useMemo(
     () =>
       calculateBudgetTiers({
         places: storePlaces,
         days,
+        members,
         travelMode,
         foodPerDay: Number.isNaN(parsedFoodForTiers)
           ? DEFAULT_FOOD_PER_DAY
           : parsedFoodForTiers,
       }),
-    [storePlaces, days, travelMode, parsedFoodForTiers]
+    [storePlaces, days, members, travelMode, parsedFoodForTiers]
   );
 
   const handleSelectBudgetTier = (tier: BudgetTier) => {
@@ -526,6 +552,7 @@ export default function PreferencesScreen() {
       budget: budgetNum,
       budgetTier: tierToSave,
       days,
+      members,
       interests,
       travelMode,
       dayStart,
@@ -554,6 +581,10 @@ export default function PreferencesScreen() {
     );
     const foodNum = parseInt(foodStr.trim(), 10);
     const newErrors: typeof errors = {};
+
+    if (Number.isNaN(parsedMembersRaw) || parsedMembersRaw < 1 || parsedMembersRaw > 50) {
+      newErrors.members = 'Please enter 1 to 50 members.';
+    }
 
     if (!budgetNum || budgetNum <= 0) {
       newErrors.budget = 'Please enter a valid trip budget greater than ₹0.';
@@ -690,11 +721,11 @@ export default function PreferencesScreen() {
               </Text>
             </LinearGradient>
 
-            {/* Step 1: Destination */}
+            {/* Step 1: Destination & Members */}
             <Card>
               <SectionHeader
-                title="1. Destination"
-                subtitle="Search any Indian city or pick a popular spot"
+                title="1. Destination & Members"
+                subtitle="Search any Indian city, pick a popular spot, and set group size"
                 icon={<Ionicons name="location-outline" size={20} color={colors.primary} />}
               />
 
@@ -879,6 +910,92 @@ export default function PreferencesScreen() {
                     })}
                   </ScrollView>
                 </View>
+              ) : null}
+
+              {/* Members Input & Stepper */}
+              <View
+                style={[
+                  styles.membersCard,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    borderColor: errors.members ? colors.danger : colors.border,
+                  },
+                ]}
+              >
+                <View style={styles.stepperInfo}>
+                  <Text
+                    style={[
+                      Typography.bodyBold,
+                      { color: colors.textPrimary, fontFamily: FontFamily.bold },
+                    ]}
+                  >
+                    Members
+                  </Text>
+                  <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                    How many people (1 to 50)
+                  </Text>
+                </View>
+
+                <View style={styles.stepperControls}>
+                  <TouchableOpacity
+                    style={[
+                      styles.stepperBtn,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        opacity: members <= 1 ? 0.4 : 1,
+                      },
+                    ]}
+                    onPress={() => handleMembersChange(-1)}
+                    disabled={members <= 1}
+                    accessibilityRole="button"
+                    accessibilityLabel="Decrease members"
+                  >
+                    <Ionicons name="remove" size={18} color={colors.textPrimary} />
+                  </TouchableOpacity>
+
+                  <View
+                    style={[
+                      styles.membersInputBox,
+                      { backgroundColor: colors.surface, borderColor: colors.border },
+                    ]}
+                  >
+                    <TextInput
+                      style={[
+                        styles.membersInputText,
+                        { color: colors.primary, fontFamily: FontFamily.extraBold },
+                      ]}
+                      value={membersStr}
+                      onChangeText={handleMembersInput}
+                      keyboardType="number-pad"
+                      maxLength={2}
+                      selectTextOnFocus
+                      accessibilityLabel="Number of members"
+                    />
+                  </View>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.stepperBtn,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        opacity: members >= 50 ? 0.4 : 1,
+                      },
+                    ]}
+                    onPress={() => handleMembersChange(1)}
+                    disabled={members >= 50}
+                    accessibilityRole="button"
+                    accessibilityLabel="Increase members"
+                  >
+                    <Ionicons name="add" size={18} color={colors.textPrimary} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+              {errors.members ? (
+                <Text style={[styles.errorText, { color: colors.danger }]}>
+                  {errors.members}
+                </Text>
               ) : null}
             </Card>
 
@@ -1362,7 +1479,8 @@ export default function PreferencesScreen() {
         <ResponsiveContainer style={styles.actionButtonsContainer}>
           <View style={styles.livePreviewLine}>
             <Text style={[Typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
-              {selectedCity.name} · {days} {days === 1 ? 'Day' : 'Days'} · {formattedBudgetPreview} budget
+              {selectedCity.name} · {members} {members === 1 ? 'Member' : 'Members'} · {days}{' '}
+              {days === 1 ? 'Day' : 'Days'} · {formattedBudgetPreview} budget
             </Text>
             {isEditMode ? (
               <TouchableOpacity
@@ -1847,6 +1965,30 @@ const styles = StyleSheet.create({
   stepperValueBox: {
     minWidth: 74,
     alignItems: 'center',
+  },
+  membersCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    marginTop: Spacing.md,
+  },
+  membersInputBox: {
+    minWidth: 52,
+    height: 38,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.xs,
+  },
+  membersInputText: {
+    ...Typography.title3,
+    textAlign: 'center',
+    minWidth: 32,
+    paddingVertical: 0,
   },
   inputGroup: {
     marginBottom: Spacing.sm + 2,

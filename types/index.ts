@@ -82,6 +82,7 @@ export interface Preferences {
   budget: number;
   budgetTier?: BudgetTier;
   days: number;
+  members?: number;
   startDate?: string; // Optional ISO string or YYYY-MM-DD
   interests: Category[];
   travelMode: TravelMode;

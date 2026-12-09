@@ -44,4 +44,25 @@ describe('Budget tier calculations', () => {
     expect(resolveBudgetInputValue('2750', null, tiers)).toBe(2750);
     expect(resolveBudgetInputValue('', null, tiers)).toBe(0);
   });
+
+  it('scales budget tiers for multiple members', () => {
+    const solo = calculateBudgetTiers({
+      places: bundledMysuruPlaces,
+      days: 1,
+      members: 1,
+      travelMode: 'auto',
+      foodPerDay: 300,
+    });
+    const groupOfFour = calculateBudgetTiers({
+      places: bundledMysuruPlaces,
+      days: 1,
+      members: 4,
+      travelMode: 'auto',
+      foodPerDay: 300,
+    });
+
+    expect(groupOfFour.lowest).toBeGreaterThan(solo.lowest);
+    expect(groupOfFour.feasible).toBeGreaterThan(solo.feasible);
+    expect(groupOfFour.best).toBeGreaterThan(solo.best);
+  });
 });

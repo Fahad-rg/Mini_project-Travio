@@ -291,4 +291,15 @@ describe('Trip Calculator Engine (lib/tripCalc.ts)', () => {
     expect(formatCurrency(250.7)).toBe('₹251');
     expect(formatCurrency(0)).toBe('₹0');
   });
+
+  test('scales entry fees and food cost by member count while keeping vehicle travel cost per trip', () => {
+    const paidPlace = places.find((p) => p.entryFee > 0) ?? places[0];
+    const stops: Stop[] = [{ placeId: paidPlace.id, day: 1, order: 0 }];
+    const soloSummary = calculateTrip(places, stops, { ...basePreferences, members: 1 });
+    const groupSummary = calculateTrip(places, stops, { ...basePreferences, members: 3 });
+
+    expect(groupSummary.entryCost).toBe(soloSummary.entryCost * 3);
+    expect(groupSummary.foodCost).toBe(soloSummary.foodCost * 3);
+    expect(groupSummary.travelCost).toBe(soloSummary.travelCost);
+  });
 });

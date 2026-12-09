@@ -86,7 +86,8 @@ export default function SummaryScreen() {
   const handleShare = async () => {
     triggerHaptic('light');
 
-    let message = `📍 ${preferences.days}-Day ${preferences.city} Trip Itinerary\n`;
+    const memberCount = Math.max(1, Math.round(preferences.members ?? 1));
+    let message = `📍 ${preferences.days}-Day ${preferences.city} Trip Itinerary (${memberCount} ${memberCount === 1 ? 'Member' : 'Members'})\n`;
     message += `💰 Budget: ${formatINR(preferences.budget)} | Spent: ${formatINR(summary.totalCost)} | Remaining: ${formatINR(summary.remainingBudget)}\n`;
     message += `🧭 Stops: ${summary.placeCount} places | Distance: ${summary.totalKm} km | Time: ${formatDurationMins(summary.totalMins)}\n\n`;
 

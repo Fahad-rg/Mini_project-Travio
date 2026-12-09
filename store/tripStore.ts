@@ -13,6 +13,7 @@ export const initialPreferences: Preferences = {
   cityId: 'mysuru-karnataka-in',
   budget: 3000,
   days: 1,
+  members: 1,
   interests: ['historical', 'nature', 'religious'],
   travelMode: 'auto',
   dayStart: '09:00',

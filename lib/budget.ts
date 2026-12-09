@@ -12,6 +12,7 @@ export const BUDGET_TIER_LABELS: Record<BudgetTier, string> = {
 export interface BudgetTierInput {
   places: Place[];
   days: number;
+  members?: number;
   travelMode: TravelMode;
   foodPerDay: number;
 }
@@ -35,6 +36,7 @@ export function calculateBudgetTiers(
   input: BudgetTierInput
 ): Record<BudgetTier, number> {
   const safeDays = Math.max(1, Math.min(7, Math.round(input.days || 1)));
+  const safeMembers = Math.max(1, Math.min(50, Math.round(input.members || 1)));
   const safeFood = Math.max(0, Number.isFinite(input.foodPerDay) ? input.foodPerDay : DEFAULT_FOOD_PER_DAY);
   const perKm = COST_PER_KM[input.travelMode] ?? COST_PER_KM.auto;
 
@@ -53,9 +55,9 @@ export function calculateBudgetTiers(
   const avgMidFee = count > 0 ? average(midSlice) : 120;
   const avgTopFee = count > 0 ? average(topSlice) : 280;
 
-  const rawLowestPerDay = avgLowFee * 3 + perKm * 8 + safeFood;
-  const rawFeasiblePerDay = (avgMidFee * 4 + perKm * 14 + safeFood) * 1.12;
-  const rawBestPerDay = (avgTopFee * 4.5 + perKm * 24 + safeFood * 1.35) * 1.15;
+  const rawLowestPerDay = avgLowFee * 3 * safeMembers + perKm * 8 + safeFood * safeMembers;
+  const rawFeasiblePerDay = (avgMidFee * 4 * safeMembers + perKm * 14 + safeFood * safeMembers) * 1.12;
+  const rawBestPerDay = (avgTopFee * 4.5 * safeMembers + perKm * 24 + safeFood * safeMembers * 1.35) * 1.15;
 
   const lowest = Math.max(500 * safeDays, roundBudgetAmount(rawLowestPerDay * safeDays));
   const feasible = Math.max(

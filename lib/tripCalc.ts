@@ -252,10 +252,11 @@ export function calculateTrip(
       const visitDuration = stop.customVisitMins ?? place.avgVisitMins;
       const departureMins = effectiveVisitStartMins + visitDuration;
       const departureTimeStr = minutesToTimeString(departureMins);
+      const memberCount = Math.max(1, Math.round(prefs.members ?? 1));
 
       currentTimeMins = departureMins;
       dayVisitMins += visitDuration;
-      dayEntryCost += place.entryFee;
+      dayEntryCost += place.entryFee * memberCount;
 
       scheduledStops.push({
         placeId: place.id,
@@ -290,10 +291,11 @@ export function calculateTrip(
     });
   }
 
-  // foodCost = foodPerDay * number of days that have stops
+  // foodCost = foodPerDay * number of days that have stops * members
+  const memberCount = Math.max(1, Math.round(prefs.members ?? 1));
   const effectiveFoodPerDay =
     routeOverrides?.customFoodPerDay ?? prefs.foodPerDay ?? DEFAULT_FOOD_PER_DAY;
-  const foodCost = effectiveFoodPerDay * daysWithStopsCount;
+  const foodCost = effectiveFoodPerDay * daysWithStopsCount * memberCount;
 
   const totalCost = totalEntryCost + totalTravelCost + foodCost;
   const remainingBudget = prefs.budget - totalCost;
