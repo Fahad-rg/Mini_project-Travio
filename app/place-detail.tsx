@@ -53,6 +53,7 @@ export default function PlaceDetailModal() {
   const [imgError, setImgError] = useState(false);
   const [showAiModal, setShowAiModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [timeLimitNotice, setTimeLimitNotice] = useState<string | null>(null);
 
   const stops = useTripStore((state) => state.stops);
   const toggleSmartPlace = useTripStore((state) => state.toggleSmartPlace);
@@ -121,8 +122,14 @@ export default function PlaceDetailModal() {
       : null);
 
   const handleToggle = () => {
-    triggerHaptic(isAdded ? 'light' : 'medium');
-    toggleSmartPlace(place.id, currentPlaces);
+    const result = toggleSmartPlace(place.id, currentPlaces);
+    if (!result.added && result.reason) {
+      triggerHaptic('warning');
+      setTimeLimitNotice(result.reason);
+    } else {
+      triggerHaptic(isAdded ? 'light' : 'medium');
+      setTimeLimitNotice(null);
+    }
   };
 
   return (
@@ -419,6 +426,23 @@ export default function PlaceDetailModal() {
         ]}
       >
         <ResponsiveContainer style={styles.bottomBarInner}>
+          {timeLimitNotice ? (
+            <View
+              style={[
+                styles.noticeBox,
+                {
+                  backgroundColor: colors.warningLight,
+                  marginBottom: Spacing.xs,
+                  alignItems: 'center',
+                },
+              ]}
+            >
+              <Ionicons name="time-outline" size={16} color={colors.warning} />
+              <Text style={[styles.noticeText, { color: colors.warning }]}>
+                {timeLimitNotice}
+              </Text>
+            </View>
+          ) : null}
           <TouchableOpacity
             style={[
               styles.actionBtn,

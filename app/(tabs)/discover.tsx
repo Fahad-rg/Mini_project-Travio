@@ -52,6 +52,16 @@ export default function DiscoverScreen() {
   const [selectedCategory, setSelectedCategory] = useState<Category | 'all'>('all');
   const [sortBy, setSortBy] = useState<SortOption>('match');
   const [refreshing, setRefreshing] = useState(false);
+  const [timeLimitNotice, setTimeLimitNotice] = useState<string | null>(null);
+  const noticeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) {
+        clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -112,8 +122,20 @@ export default function DiscoverScreen() {
 
   const handleToggleAdd = useCallback(
     (placeId: string) => {
-      triggerHaptic('selection');
-      toggleSmartPlace(placeId, allPlaces);
+      const result = toggleSmartPlace(placeId, allPlaces);
+      if (!result.added && result.reason) {
+        triggerHaptic('warning');
+        setTimeLimitNotice(result.reason);
+        if (noticeTimerRef.current) {
+          clearTimeout(noticeTimerRef.current);
+        }
+        noticeTimerRef.current = setTimeout(() => {
+          setTimeLimitNotice(null);
+        }, 4500);
+      } else {
+        triggerHaptic('selection');
+        setTimeLimitNotice(null);
+      }
     },
     [toggleSmartPlace, allPlaces]
   );
@@ -330,6 +352,35 @@ export default function DiscoverScreen() {
 
       {/* Compact Sticky Bottom Summary Bar */}
       <View style={styles.summaryBarWrapper} pointerEvents="box-none">
+        {timeLimitNotice ? (
+          <View
+            style={[
+              styles.timeLimitBanner,
+              {
+                backgroundColor: colors.warningLight,
+                borderColor: colors.warning,
+              },
+              Shadows.sm,
+            ]}
+          >
+            <Ionicons name="time-outline" size={16} color={colors.warning} />
+            <Text
+              style={[
+                Typography.caption,
+                { color: colors.warning, fontFamily: FontFamily.bold, flex: 1 },
+              ]}
+            >
+              {timeLimitNotice}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setTimeLimitNotice(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss schedule limit notice"
+            >
+              <Ionicons name="close" size={16} color={colors.warning} />
+            </TouchableOpacity>
+          </View>
+        ) : null}
         <SummaryBar />
       </View>
     </SafeAreaView>
@@ -408,5 +459,16 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
+  },
+  timeLimitBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    marginHorizontal: Spacing.md,
+    marginBottom: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.md,
+    borderWidth: 1,
   },
 });

@@ -5,7 +5,7 @@ import { createJSONStorage, persist, StateStorage } from 'zustand/middleware';
 import { DEFAULT_FOOD_PER_DAY } from '@/constants/config';
 import { CURATED_PLACES_BY_CITY_ID } from '@/lib/data/curatedDestinations';
 import { bundledMysuruPlaces, MYSURU_CITY } from '@/lib/data/placesRepository';
-import { arrangeSelectedStops } from '@/lib/schedulePlanner';
+import { arrangeSelectedStops, tryArrangeWithTimeCap } from '@/lib/schedulePlanner';
 import { City, Place, Preferences, RouteOverrides, Stop, Trip } from '@/types';
 
 export const initialPreferences: Preferences = {
@@ -57,7 +57,10 @@ export interface TripState {
   setCurrentCity: (city: City | null) => void;
   addStop: (placeId: string, day?: number) => void;
   removeStop: (placeId: string, day: number) => void;
-  toggleSmartPlace: (placeId: string, allPlaces: Place[]) => void;
+  toggleSmartPlace: (
+    placeId: string,
+    allPlaces: Place[]
+  ) => { added: boolean; reason?: string };
   reorderStops: (day: number, reorderedDayStops: Stop[]) => void;
   moveStopToDay: (placeId: string, fromDay: number, toDay: number) => void;
   setCustomVisitMins: (placeId: string, day: number, mins?: number) => void;
@@ -177,21 +180,39 @@ export const useTripStore = create<TripState>()(
       },
 
       toggleSmartPlace: (placeId, allPlaces) => {
-        set((state) => {
-          const currentIds = Array.from(new Set(state.stops.map((s) => s.placeId)));
-          const exists = currentIds.includes(placeId);
-          const nextIds = exists
-            ? currentIds.filter((id) => id !== placeId)
-            : [...currentIds, placeId];
+        const state = useTripStore.getState();
+        const currentIds = Array.from(new Set(state.stops.map((s) => s.placeId)));
+        const exists = currentIds.includes(placeId);
 
-          const nextStops = arrangeSelectedStops(
+        if (exists) {
+          const nextIds = currentIds.filter((id) => id !== placeId);
+          const fittedResult = tryArrangeWithTimeCap(
             nextIds,
             allPlaces,
             state.preferences,
             state.stops
           );
-          return { stops: nextStops };
-        });
+          const nextStops = fittedResult.fitted
+            ? fittedResult.stops
+            : arrangeSelectedStops(nextIds, allPlaces, state.preferences, state.stops);
+          set({ stops: nextStops });
+          return { added: false };
+        }
+
+        const nextIds = [...currentIds, placeId];
+        const result = tryArrangeWithTimeCap(
+          nextIds,
+          allPlaces,
+          state.preferences,
+          state.stops
+        );
+
+        if (!result.fitted) {
+          return { added: false, reason: result.reason };
+        }
+
+        set({ stops: result.stops });
+        return { added: true };
       },
 
       reorderStops: (day, reorderedDayStops) => {

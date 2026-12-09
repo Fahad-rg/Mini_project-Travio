@@ -4,6 +4,7 @@ import {
   MAX_COMFORTABLE_STOPS_PER_DAY,
 } from '@/constants/config';
 import { roadKm, travelMins } from '@/lib/distance';
+import { formatTime12h } from '@/lib/format';
 import { timeStringToMinutes } from '@/lib/tripCalc';
 import { Place, Preferences, Stop } from '@/types';
 
@@ -26,22 +27,28 @@ interface CandidateEvaluation {
   fitsWindow: boolean;
 }
 
-/**
- * Automatically arranges the user's selected places across their trip days
- * by opening/closing time windows and nearest-neighbour road distance.
- *
- * Example: If the day starts at 08:00 and a landmark opens at 10:00, earlier
- * open nearby places (such as Chamundi Hill) are scheduled first from 08:00–10:00
- * before routing to the 10:00 landmark.
- */
-export function arrangeSelectedStops(
+export interface ScheduleFitResult {
+  stops: Stop[];
+  fitted: boolean;
+  unscheduledIds: string[];
+  reason?: string;
+}
+
+interface ScheduleOptions {
+  maxDayEndMins: number;
+  maxStopsPerDay?: number;
+  allowOverflow: boolean;
+}
+
+function scheduleWithOptions(
   selectedPlaceIds: string[],
   allPlaces: Place[],
   preferences: Preferences,
-  existingStops?: Stop[]
-): Stop[] {
+  existingStops: Stop[] | undefined,
+  options: ScheduleOptions
+): { arranged: Stop[]; remaining: Place[] } {
   const uniqueIds = Array.from(new Set(selectedPlaceIds));
-  if (uniqueIds.length === 0) return [];
+  if (uniqueIds.length === 0) return { arranged: [], remaining: [] };
 
   const placeMap = new Map<string, Place>(allPlaces.map((p) => [p.id, p]));
   const customVisitMap = new Map<string, number>();
@@ -57,16 +64,12 @@ export function arrangeSelectedStops(
     .map((id) => placeMap.get(id))
     .filter((p): p is Place => p !== undefined);
 
-  if (remaining.length === 0) return [];
+  if (remaining.length === 0) return { arranged: [], remaining: [] };
 
   const totalDays = Math.max(1, Math.min(7, preferences.days || 1));
   const dayStartMins = timeStringToMinutes(preferences.dayStart || '09:00');
   const dayEndMins = timeStringToMinutes(preferences.dayEnd || '19:00');
-  // Cap active sightseeing + travel per day at a comfortable pace so days aren't 9-10h marathons
-  const effectiveDayEndMins = Math.min(
-    dayEndMins,
-    dayStartMins + MAX_COMFORTABLE_DAY_MINS
-  );
+  const effectiveDayEndMins = Math.min(dayEndMins, options.maxDayEndMins);
 
   const arranged: Stop[] = [];
   const lastPlaceByDay = new Map<number, Place>();
@@ -79,10 +82,9 @@ export function arrangeSelectedStops(
     let order = 0;
     const dayOfWeek = resolveDayOfWeek(preferences.startDate, day);
     const daysLeft = totalDays - day + 1;
-    const targetStopsToday = Math.min(
-      MAX_COMFORTABLE_STOPS_PER_DAY,
-      Math.ceil(remaining.length / daysLeft)
-    );
+    const targetStopsToday = options.maxStopsPerDay
+      ? Math.min(options.maxStopsPerDay, Math.ceil(remaining.length / daysLeft))
+      : Math.ceil(remaining.length / daysLeft);
 
     while (remaining.length > 0 && order < targetStopsToday) {
       const anchorPoint =
@@ -173,8 +175,7 @@ export function arrangeSelectedStops(
     }
   }
 
-  // Ensure every selected place is kept, distributing any overflow evenly across days
-  if (remaining.length > 0) {
+  if (options.allowOverflow && remaining.length > 0) {
     while (remaining.length > 0) {
       let targetDay = 1;
       let minCount = Infinity;
@@ -229,5 +230,71 @@ export function arrangeSelectedStops(
     arranged.sort((a, b) => (a.day !== b.day ? a.day - b.day : a.order - b.order));
   }
 
-  return arranged;
+  return { arranged, remaining };
+}
+
+/**
+ * Automatically arranges the user's selected places across their trip days
+ * by opening/closing time windows and nearest-neighbour road distance.
+ */
+export function arrangeSelectedStops(
+  selectedPlaceIds: string[],
+  allPlaces: Place[],
+  preferences: Preferences,
+  existingStops?: Stop[]
+): Stop[] {
+  const dayStartMins = timeStringToMinutes(preferences.dayStart || '09:00');
+  const dayEndMins = timeStringToMinutes(preferences.dayEnd || '19:00');
+  return scheduleWithOptions(selectedPlaceIds, allPlaces, preferences, existingStops, {
+    maxDayEndMins: Math.min(dayEndMins, dayStartMins + MAX_COMFORTABLE_DAY_MINS),
+    maxStopsPerDay: MAX_COMFORTABLE_STOPS_PER_DAY,
+    allowOverflow: true,
+  }).arranged;
+}
+
+/**
+ * Attempts to schedule selected places strictly within the user's daily time window
+ * (dayStart..dayEnd) and each place's opening/closing hours + travel + visit time.
+ * Rejects overflow instead of cramming impossible stops into a day.
+ */
+export function tryArrangeWithTimeCap(
+  selectedPlaceIds: string[],
+  allPlaces: Place[],
+  preferences: Preferences,
+  existingStops?: Stop[]
+): ScheduleFitResult {
+  const dayEndMins = timeStringToMinutes(preferences.dayEnd || '19:00');
+  const { arranged, remaining } = scheduleWithOptions(
+    selectedPlaceIds,
+    allPlaces,
+    preferences,
+    existingStops,
+    {
+      maxDayEndMins: dayEndMins,
+      allowOverflow: false,
+    }
+  );
+
+  if (remaining.length === 0) {
+    return {
+      stops: arranged,
+      fitted: true,
+      unscheduledIds: [],
+    };
+  }
+
+  const totalDays = Math.max(1, Math.min(7, preferences.days || 1));
+  const candidateId = selectedPlaceIds[selectedPlaceIds.length - 1];
+  const candidatePlace = allPlaces.find((p) => p.id === candidateId) ?? remaining[0];
+  const startLabel = formatTime12h(preferences.dayStart || '09:00');
+  const endLabel = formatTime12h(preferences.dayEnd || '19:00');
+
+  return {
+    stops: arranged,
+    fitted: false,
+    unscheduledIds: remaining.map((p) => p.id),
+    reason: candidatePlace
+      ? `No time left to fit ${candidatePlace.name} in your ${totalDays}-day schedule (${startLabel} – ${endLabel}). Increase days or remove a stop.`
+      : `Schedule time limit reached for ${totalDays} ${totalDays === 1 ? 'day' : 'days'} (${startLabel} – ${endLabel}).`,
+  };
 }

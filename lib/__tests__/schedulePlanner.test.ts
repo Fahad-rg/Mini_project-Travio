@@ -1,6 +1,6 @@
 import curatedData from '@/data/curatedDestinations.json';
 import placesData from '@/data/places.json';
-import { arrangeSelectedStops } from '@/lib/schedulePlanner';
+import { arrangeSelectedStops, tryArrangeWithTimeCap } from '@/lib/schedulePlanner';
 import { Place, Preferences } from '@/types';
 
 const mysuruPlaces = placesData as Place[];
@@ -146,5 +146,34 @@ describe('Smart Time-Window & Nearest-Neighbour Schedule Planner', () => {
 
     expect(stops).toHaveLength(3);
     expect(stops[2].placeId).toBe('brindavan-gardens');
+  });
+
+  it('stops adding places once daily time window and opening/closing hours are full', () => {
+    const bengaluruIds = curatedPlaces
+      .filter((p) => p.city === 'Bengaluru')
+      .map((p) => p.id);
+
+    const oneDayPrefs: Preferences = {
+      ...basePrefs,
+      city: 'Bengaluru',
+      days: 1,
+      dayStart: '09:00',
+      dayEnd: '19:00',
+    };
+
+    // Attempting to add all 15 Bengaluru places into 1 day must be rejected
+    const allResult = tryArrangeWithTimeCap(bengaluruIds, curatedPlaces, oneDayPrefs);
+    expect(allResult.fitted).toBe(false);
+    expect(allResult.unscheduledIds.length).toBeGreaterThan(0);
+    expect(allResult.reason).toContain('1-day schedule');
+
+    // A realistic 3-stop day fits cleanly
+    const feasibleResult = tryArrangeWithTimeCap(
+      bengaluruIds.slice(0, 3),
+      curatedPlaces,
+      oneDayPrefs
+    );
+    expect(feasibleResult.fitted).toBe(true);
+    expect(feasibleResult.stops).toHaveLength(3);
   });
 });
