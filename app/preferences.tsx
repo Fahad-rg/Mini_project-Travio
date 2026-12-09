@@ -1970,13 +1970,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: Spacing.md,
     padding: Spacing.md,
     borderRadius: Radius.md,
     borderWidth: 1,
     marginTop: Spacing.md,
   },
   membersInputBox: {
-    minWidth: 52,
+    width: 56,
     height: 38,
     borderRadius: Radius.md,
     borderWidth: 1,
@@ -1987,7 +1988,7 @@ const styles = StyleSheet.create({
   membersInputText: {
     ...Typography.title3,
     textAlign: 'center',
-    minWidth: 32,
+    width: '100%',
     paddingVertical: 0,
   },
   inputGroup: {
