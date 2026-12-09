@@ -139,7 +139,28 @@ export default function TabLayout() {
         name="discover"
         options={{
           title: 'Discover',
-          headerTitle: 'Discover',
+          headerTitle: () => (
+            <View style={styles.discoverHeaderTitle}>
+              <Text style={[styles.discoverTitleText, { color: colors.textPrimary }]}>
+                Discover
+              </Text>
+              <TouchableOpacity
+                style={[
+                  styles.undoSetupBtn,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                ]}
+                onPress={() => {
+                  triggerHaptic('selection');
+                  router.push('/preferences');
+                }}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Back to Trip Setup"
+              >
+                <Ionicons name="arrow-undo" size={14} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+          ),
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
               <Ionicons
@@ -245,6 +266,24 @@ const styles = StyleSheet.create({
     width: 44,
     height: 28,
     borderRadius: Radius.full,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  discoverHeaderTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  discoverTitleText: {
+    fontWeight: '800',
+    fontFamily: FontFamily.extraBold,
+    fontSize: 18,
+  },
+  undoSetupBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.full,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },

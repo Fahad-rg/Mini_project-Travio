@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { GestureResponderEvent, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import {
@@ -20,9 +20,22 @@ import { useTripStore } from '@/store/tripStore';
 
 export function SummaryBar() {
   const router = useRouter();
+  const pathname = usePathname();
   const colors = useThemeColors();
   const summary = useTripSummary();
   const preferences = useTripStore((state) => state.preferences);
+
+  const nextRoute: '/(tabs)/itinerary' | '/(tabs)/map' | '/(tabs)/summary' =
+    pathname.includes('discover')
+      ? '/(tabs)/itinerary'
+      : pathname.includes('itinerary')
+      ? '/(tabs)/map'
+      : '/(tabs)/summary';
+
+  const handleNextPress = (e: GestureResponderEvent) => {
+    e.stopPropagation();
+    router.push(nextRoute);
+  };
 
   const budgetStatus = getBudgetStatus(summary.remainingBudget, preferences.budget);
 
@@ -96,8 +109,27 @@ export function SummaryBar() {
                   : `${formatINR(summary.remainingBudget)} left`}
               </Text>
             </View>
-            <View style={[styles.chevronCircle, { backgroundColor: colors.surfaceAlt }]}>
-              <Ionicons name="chevron-forward" size={15} color={colors.primary} />
+            <View style={styles.nextActionRow}>
+              <TouchableOpacity
+                style={[styles.nextBtn, { backgroundColor: colors.primary }]}
+                onPress={handleNextPress}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Go to next page"
+              >
+                <Text style={[styles.nextBtnText, { fontFamily: FontFamily.bold }]}>
+                  Next
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.chevronCircle, { backgroundColor: colors.surfaceAlt }]}
+                onPress={handleNextPress}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Go to next page"
+              >
+                <Ionicons name="chevron-forward" size={15} color={colors.primary} />
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -162,9 +194,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   rightCol: {
+    alignItems: 'flex-end',
+    gap: 5,
+  },
+  nextActionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    gap: 6,
+  },
+  nextBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radius.full,
+  },
+  nextBtnText: {
+    fontSize: 11,
+    color: '#FFFFFF',
   },
   remainingBadge: {
     flexDirection: 'row',
