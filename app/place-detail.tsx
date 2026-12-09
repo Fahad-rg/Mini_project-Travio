@@ -29,7 +29,7 @@ import {
 } from '@/constants/theme';
 import { CURATED_PLACES_BY_CITY_ID } from '@/lib/data/curatedDestinations';
 import { PLACE_IMAGES } from '@/lib/data/placeImages';
-import { formatINR } from '@/lib/format';
+import { formatINR, formatTime12h } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces } from '@/lib/hooks';
 import { useTripStore } from '@/store/tripStore';
@@ -91,6 +91,12 @@ export default function PlaceDetailModal() {
 
   const isAdded = stops.some((s) => s.placeId === place.id);
   const formattedFee = place.entryFee === 0 ? 'Free' : formatINR(place.entryFee);
+  const formattedHours =
+    place.openTime && place.closeTime
+      ? `${formatTime12h(place.openTime)} – ${formatTime12h(place.closeTime)}`
+      : place.openTime
+      ? `Opens ${formatTime12h(place.openTime)}`
+      : 'All Day';
   const rawPop = Number.isFinite(place.popularity) ? place.popularity : 0;
   const popularityStars =
     rawPop > 5
@@ -270,6 +276,14 @@ export default function PlaceDetailModal() {
                     Foreign: {place.foreignerFee === 0 ? 'Free' : formatINR(place.foreignerFee)}
                   </Text>
                 ) : null}
+              </View>
+
+              <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
+                <Ionicons name="sunny-outline" size={20} color={colors.primary} />
+                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Hours</Text>
+                <Text style={[styles.infoValue, styles.hoursValue, { color: colors.textPrimary }]}>
+                  {formattedHours}
+                </Text>
               </View>
 
               <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
@@ -560,13 +574,16 @@ const styles = StyleSheet.create({
   },
   infoGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.sm,
   },
   infoBox: {
     flex: 1,
+    minWidth: 92,
     borderRadius: Radius.md,
     padding: Spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
   },
   infoLabel: {
@@ -576,6 +593,10 @@ const styles = StyleSheet.create({
     ...Typography.bodyBold,
     fontFamily: FontFamily.bold,
     textAlign: 'center',
+  },
+  hoursValue: {
+    fontSize: 12.5,
+    lineHeight: 17,
   },
   descriptionText: {
     ...Typography.body,
