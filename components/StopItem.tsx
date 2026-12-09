@@ -42,7 +42,7 @@ interface StopItemProps {
   onMoveToDay: (toDay: number) => void;
 }
 
-export function StopItem({
+export const StopItem = React.memo(function StopItem({
   stop,
   place,
   orderNumber,
@@ -416,7 +416,7 @@ export function StopItem({
       </Modal>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   outerContainer: {

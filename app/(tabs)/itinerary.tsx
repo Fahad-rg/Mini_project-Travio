@@ -259,6 +259,27 @@ export default function ItineraryScreen() {
     [setStops, stops]
   );
 
+  const dayStopsByDay = useMemo(() => {
+    const map = new Map<number, Stop[]>();
+    for (const s of allOrderedStops) {
+      const list = map.get(s.day);
+      if (list) {
+        list.push(s);
+      } else {
+        map.set(s.day, [s]);
+      }
+    }
+    return map;
+  }, [allOrderedStops]);
+
+  const daySummaryByDay = useMemo(() => {
+    const map = new Map<number, (typeof summary.perDay)[number]>();
+    for (const d of summary.perDay) {
+      map.set(d.day, d);
+    }
+    return map;
+  }, [summary.perDay]);
+
   const renderStopItem = ({
     item,
     drag,
@@ -269,9 +290,9 @@ export default function ItineraryScreen() {
     if (!place) return null;
 
     const globalIndex = getIndex() ?? 0;
-    const dayStops = allOrderedStops.filter((s) => s.day === item.day);
+    const dayStops = dayStopsByDay.get(item.day) ?? [];
     const dayIndex = dayStops.findIndex((s) => s.placeId === item.placeId);
-    const daySummary = summary.perDay.find((d) => d.day === item.day);
+    const daySummary = daySummaryByDay.get(item.day);
     const scheduled = daySummary?.stops[dayIndex];
     const arrivalStr = scheduled?.arrival ?? '09:00';
     const departureStr = scheduled?.departure ?? '10:00';

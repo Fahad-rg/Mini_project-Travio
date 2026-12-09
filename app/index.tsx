@@ -140,41 +140,41 @@ export default function Index() {
       ])
     );
 
-    const statusTimer = setTimeout(() => setStatusStep(1), 850);
+    const statusTimer = setTimeout(() => setStatusStep(1), 400);
 
-    // Snappy ~1.35s editorial travel launch choreography
+    // Ultra-snappy ~0.6s editorial travel launch choreography
     const choreography = Animated.sequence([
       // 1. Topographic map canvas & dotted planned route open smoothly
       Animated.parallel([
         Animated.timing(mapOpacity, {
           toValue: 1,
-          duration: 220,
+          duration: 140,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(mapScale, {
           toValue: 1,
-          duration: 240,
+          duration: 150,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.sequence([
-          Animated.delay(60),
+          Animated.delay(30),
           Animated.parallel([
             Animated.timing(routeGuideOpacity, {
               toValue: 1,
-              duration: 180,
+              duration: 110,
               useNativeDriver: true,
             }),
             Animated.spring(originPop, {
               toValue: 1,
               friction: 6,
-              tension: 110,
+              tension: 120,
               useNativeDriver: true,
             }),
             Animated.timing(originRipple, {
               toValue: 1,
-              duration: 320,
+              duration: 180,
               easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
@@ -187,69 +187,69 @@ export default function Index() {
         Animated.sequence([
           Animated.timing(planeOpacity, {
             toValue: 1,
-            duration: 90,
+            duration: 60,
             useNativeDriver: true,
           }),
-          Animated.delay(420),
+          Animated.delay(180),
           Animated.timing(planeOpacity, {
             toValue: 0,
-            duration: 100,
+            duration: 60,
             useNativeDriver: true,
           }),
         ]),
         Animated.timing(flightProgress, {
           toValue: 1,
-          duration: 560,
+          duration: 280,
           easing: Easing.inOut(Easing.cubic),
           useNativeDriver: true,
         }),
         // Drop main Travio pin cleanly above center route as flight passes midpoint
         Animated.sequence([
-          Animated.delay(200),
+          Animated.delay(90),
           Animated.parallel([
             Animated.timing(pinOpacity, {
               toValue: 1,
-              duration: 160,
+              duration: 100,
               useNativeDriver: true,
             }),
             Animated.spring(pinDropY, {
               toValue: 0,
               friction: 6.5,
-              tension: 95,
+              tension: 110,
               useNativeDriver: true,
             }),
             Animated.spring(pinScale, {
               toValue: 1,
               friction: 6.5,
-              tension: 95,
+              tension: 110,
               useNativeDriver: true,
             }),
             Animated.timing(pinShadowOpacity, {
               toValue: 1,
-              duration: 180,
+              duration: 100,
               useNativeDriver: true,
             }),
             Animated.spring(pinShadowScale, {
               toValue: 1,
               friction: 7,
-              tension: 90,
+              tension: 100,
               useNativeDriver: true,
             }),
           ]),
         ]),
         // Pop destination beacon + subtle map arrival ripple at end of flight
         Animated.sequence([
-          Animated.delay(480),
+          Animated.delay(220),
           Animated.parallel([
             Animated.spring(destPop, {
               toValue: 1,
               friction: 6,
-              tension: 110,
+              tension: 120,
               useNativeDriver: true,
             }),
             Animated.timing(destRipple, {
               toValue: 1,
-              duration: 320,
+              duration: 160,
               easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
@@ -257,32 +257,32 @@ export default function Index() {
         ]),
         // Editorial brand typography glides cleanly into place
         Animated.sequence([
-          Animated.delay(260),
+          Animated.delay(100),
           Animated.parallel([
             Animated.timing(titleOpacity, {
               toValue: 1,
-              duration: 220,
+              duration: 140,
               easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
             Animated.timing(titleTranslateY, {
               toValue: 0,
-              duration: 220,
+              duration: 140,
               easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
             Animated.sequence([
-              Animated.delay(70),
+              Animated.delay(30),
               Animated.parallel([
                 Animated.timing(taglineOpacity, {
                   toValue: 1,
-                  duration: 200,
+                  duration: 120,
                   easing: Easing.out(Easing.cubic),
                   useNativeDriver: true,
                 }),
                 Animated.timing(taglineTranslateY, {
                   toValue: 0,
-                  duration: 200,
+                  duration: 120,
                   easing: Easing.out(Easing.cubic),
                   useNativeDriver: true,
                 }),
@@ -292,16 +292,16 @@ export default function Index() {
         ]),
       ]),
 
-      // 3. Quick travel preparation progress track (~360ms)
+      // 3. Quick travel preparation progress track (~140ms)
       Animated.parallel([
         Animated.timing(loaderOpacity, {
           toValue: 1,
-          duration: 100,
+          duration: 60,
           useNativeDriver: true,
         }),
         Animated.timing(loaderFillX, {
           toValue: 0,
-          duration: 320,
+          duration: 140,
           easing: Easing.inOut(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -311,21 +311,21 @@ export default function Index() {
       Animated.parallel([
         Animated.timing(loaderOpacity, {
           toValue: 0,
-          duration: 110,
+          duration: 60,
           useNativeDriver: true,
         }),
         Animated.sequence([
-          Animated.delay(40),
+          Animated.delay(20),
           Animated.parallel([
             Animated.timing(ctaOpacity, {
               toValue: 1,
-              duration: 180,
+              duration: 100,
               easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
             Animated.timing(ctaTranslateY, {
               toValue: 0,
-              duration: 180,
+              duration: 100,
               easing: Easing.out(Easing.cubic),
               useNativeDriver: true,
             }),
@@ -357,7 +357,7 @@ export default function Index() {
       setStatusStep(1);
       setReadyToStart(true);
       floatLoop.start();
-    }, 1600);
+    }, 750);
 
     choreography.start(({ finished }) => {
       if (finished) {

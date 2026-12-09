@@ -60,36 +60,37 @@ export default function DiscoverScreen() {
     }, 400);
   };
 
-  const displayedPlaces: ScoredPlace[] = useMemo(() => {
+  const { rankedPlaces, refPoint } = useMemo(() => {
     const cityPlaces = allPlaces.filter((p) =>
       preferences.city ? p.city.toLowerCase() === preferences.city.toLowerCase() : true
     );
     const candidatePlaces = cityPlaces.length > 0 ? cityPlaces : allPlaces;
-
     const ranked = rankPlaces(candidatePlaces, preferences);
+    const ref =
+      candidatePlaces.length > 0
+        ? { lat: candidatePlaces[0].lat, lng: candidatePlaces[0].lng }
+        : undefined;
+    return { rankedPlaces: ranked, refPoint: ref };
+  }, [allPlaces, preferences]);
 
+  const displayedPlaces: ScoredPlace[] = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const searched = query
-      ? ranked.filter(
+      ? rankedPlaces.filter(
           (item) =>
             item.place.name.toLowerCase().includes(query) ||
             item.place.description.toLowerCase().includes(query) ||
             item.place.category.toLowerCase().includes(query)
         )
-      : ranked;
+      : rankedPlaces;
 
     const categorized =
       selectedCategory === 'all'
         ? searched
         : searched.filter((item) => item.place.category === selectedCategory);
 
-    const refPoint =
-      candidatePlaces.length > 0
-        ? { lat: candidatePlaces[0].lat, lng: candidatePlaces[0].lng }
-        : undefined;
-
     return sortRankedPlaces(categorized, sortBy, refPoint);
-  }, [allPlaces, preferences, searchQuery, selectedCategory, sortBy]);
+  }, [rankedPlaces, refPoint, searchQuery, selectedCategory, sortBy]);
 
   const daysByPlaceId = useMemo(() => {
     const map = new Map<string, number[]>();
