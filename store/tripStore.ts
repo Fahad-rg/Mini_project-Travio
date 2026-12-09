@@ -368,37 +368,12 @@ export const useTripStore = create<TripState>()(
         // Clear any legacy v1 storage & recent cities on fresh test state
         AsyncStorage.multiRemove(['travio-storage', '@travio/recent_cities']).catch(() => {});
 
-        // Backfill imageUrls and newly added curated places onto persisted store state
-        if (rehydratedState && Array.isArray(rehydratedState.places) && rehydratedState.places.length > 0) {
-          const curatedById = new Map<string, Place>();
-          for (const cityPlaces of Object.values(CURATED_PLACES_BY_CITY_ID)) {
-            for (const p of cityPlaces) {
-              curatedById.set(p.id, p);
-            }
-          }
-          let updated = false;
-          const enriched = rehydratedState.places.map((p) => {
-            const match = curatedById.get(p.id);
-            if (match?.imageUrl && p.imageUrl !== match.imageUrl) {
-              updated = true;
-              return { ...p, imageUrl: match.imageUrl };
-            }
-            return p;
-          });
-
+        // Replace persisted curated city places with the latest curated PDF dataset
+        if (rehydratedState) {
           const activeCityId = rehydratedState.currentCity?.id ?? rehydratedState.preferences?.cityId;
           const curatedCityPlaces = activeCityId ? CURATED_PLACES_BY_CITY_ID[activeCityId] : undefined;
           if (curatedCityPlaces && curatedCityPlaces.length > 0) {
-            const existingIds = new Set(enriched.map((p) => p.id));
-            const extras = curatedCityPlaces.filter((p) => !existingIds.has(p.id));
-            if (extras.length > 0) {
-              enriched.push(...extras);
-              updated = true;
-            }
-          }
-
-          if (updated) {
-            rehydratedState.setPlaces(enriched);
+            rehydratedState.setPlaces(curatedCityPlaces);
           }
         }
       },

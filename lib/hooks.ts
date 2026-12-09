@@ -30,21 +30,15 @@ export function useCurrentPlaces(): Place[] {
     const activeCityId = currentCity?.id ?? preferences.cityId;
     const curatedCityList = activeCityId ? CURATED_PLACES_BY_CITY_ID[activeCityId] : undefined;
 
+    if (curatedCityList && curatedCityList.length > 0) {
+      return curatedCityList;
+    }
+
     const base = storePlaces && storePlaces.length > 0 ? storePlaces : bundledPlaces;
-    const enriched = base.map((p) => {
+    return base.map((p) => {
       const curatedImg = CURATED_IMAGE_BY_ID[p.id];
       return curatedImg && !p.imageUrl ? { ...p, imageUrl: curatedImg } : p;
     });
-
-    if (curatedCityList && curatedCityList.length > 0) {
-      const existingIds = new Set(enriched.map((p) => p.id));
-      const extras = curatedCityList.filter((p) => !existingIds.has(p.id));
-      if (extras.length > 0) {
-        return [...enriched, ...extras];
-      }
-    }
-
-    return enriched;
   }, [storePlaces, currentCity?.id, preferences.cityId]);
 }
 

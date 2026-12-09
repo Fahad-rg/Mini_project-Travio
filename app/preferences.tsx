@@ -52,16 +52,12 @@ export const POPULAR_INDIA_STARTERS: {
   isVerified?: boolean;
 }[] = [
   { name: 'Mysuru', state: 'Karnataka', slug: 'mysuru-karnataka', isVerified: true },
-  { name: 'Kashmir', state: 'Jammu & Kashmir', slug: 'kashmir-jammu-kashmir', isVerified: true },
+  { name: 'Bengaluru', state: 'Karnataka', slug: 'bengaluru-karnataka', isVerified: true },
+  { name: 'Coorg', state: 'Karnataka', slug: 'coorg-karnataka', isVerified: true },
+  { name: 'Chikkamagaluru', state: 'Karnataka', slug: 'chikkamagaluru-karnataka', isVerified: true },
   { name: 'Mangaluru', state: 'Karnataka', slug: 'mangaluru-karnataka', isVerified: true },
-  { name: 'Goa', state: 'Goa', slug: 'goa-goa', isVerified: true },
-  { name: 'Kodaikanal', state: 'Tamil Nadu', slug: 'kodaikanal-tamil-nadu', isVerified: true },
-  { name: 'Jaipur', state: 'Rajasthan', slug: 'jaipur-rajasthan' },
-  { name: 'Manali', state: 'Himachal Pradesh', slug: 'manali-himachal-pradesh' },
-  { name: 'Hampi', state: 'Karnataka', slug: 'hampi-karnataka' },
-  { name: 'Kochi', state: 'Kerala', slug: 'kochi-kerala' },
-  { name: 'Varanasi', state: 'Uttar Pradesh', slug: 'varanasi-uttar-pradesh' },
-  { name: 'Udaipur', state: 'Rajasthan', slug: 'udaipur-rajasthan' },
+  { name: 'Udupi', state: 'Karnataka', slug: 'udupi-karnataka', isVerified: true },
+  { name: 'Hampi', state: 'Karnataka', slug: 'hampi-karnataka', isVerified: true },
 ];
 
 const TRAVEL_MODES: {

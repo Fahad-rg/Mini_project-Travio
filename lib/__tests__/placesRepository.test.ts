@@ -123,14 +123,16 @@ describe('placesRepository (lib/data/placesRepository.ts)', () => {
       expect(places[0].foreignerFee).toBe(200);
     });
 
-    test('resolves Mysore, Kashmir, Mangalore, Goa, and Kodaikanal with full places data', async () => {
+    test('resolves all 7 Karnataka PDF cities with full places data', async () => {
       const queries = [
-        { query: 'mysore', expectedName: 'Mysuru', minPlaces: 12 },
-        { query: 'kashmir', expectedName: 'Kashmir', minPlaces: 10 },
-        { query: 'manglore', expectedName: 'Mangaluru', minPlaces: 10 },
-        { query: 'Mangalore', expectedName: 'Mangaluru', minPlaces: 10 },
-        { query: 'Goa', expectedName: 'Goa', minPlaces: 10 },
-        { query: 'Kodaikanal', expectedName: 'Kodaikanal', minPlaces: 10 },
+        { query: 'mysore', expectedName: 'Mysuru', minPlaces: 25 },
+        { query: 'Bengaluru', expectedName: 'Bengaluru', minPlaces: 15 },
+        { query: 'Coorg', expectedName: 'Coorg', minPlaces: 12 },
+        { query: 'Chikkamagaluru', expectedName: 'Chikkamagaluru', minPlaces: 13 },
+        { query: 'manglore', expectedName: 'Mangaluru', minPlaces: 14 },
+        { query: 'Mangalore', expectedName: 'Mangaluru', minPlaces: 14 },
+        { query: 'Udupi', expectedName: 'Udupi', minPlaces: 13 },
+        { query: 'Hampi', expectedName: 'Hampi', minPlaces: 18 },
       ];
 
       for (const q of queries) {

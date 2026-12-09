@@ -53,15 +53,16 @@ export const MAX_COMFORTABLE_STOPS_PER_DAY = 4;
  * Default city center coordinates for centering map when no stops are planned.
  */
 export const CITY_CENTERS: Record<string, { lat: number; lng: number }> = {
-  Mysuru: { lat: 12.3051, lng: 76.6552 },
-  Mysore: { lat: 12.3051, lng: 76.6552 },
-  Kashmir: { lat: 34.0837, lng: 74.7973 },
-  Mangaluru: { lat: 12.9141, lng: 74.8560 },
-  Mangalore: { lat: 12.9141, lng: 74.8560 },
-  Goa: { lat: 15.4909, lng: 73.8278 },
-  Kodaikanal: { lat: 10.2381, lng: 77.4892 },
+  Mysuru: { lat: 12.2958, lng: 76.6394 },
+  Mysore: { lat: 12.2958, lng: 76.6394 },
   Bengaluru: { lat: 12.9716, lng: 77.5946 },
+  Bangalore: { lat: 12.9716, lng: 77.5946 },
   Coorg: { lat: 12.4244, lng: 75.7382 },
-  Ooty: { lat: 11.4102, lng: 76.695 },
-  Wayanad: { lat: 11.6854, lng: 76.132 },
+  Madikeri: { lat: 12.4244, lng: 75.7382 },
+  Chikkamagaluru: { lat: 13.3161, lng: 75.772 },
+  Mangaluru: { lat: 12.9141, lng: 74.856 },
+  Mangalore: { lat: 12.9141, lng: 74.856 },
+  Udupi: { lat: 13.3409, lng: 74.7421 },
+  Hampi: { lat: 15.335, lng: 76.46 },
+  Hosapete: { lat: 15.335, lng: 76.46 },
 };

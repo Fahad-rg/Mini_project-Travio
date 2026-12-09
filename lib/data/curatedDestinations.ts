@@ -1,5 +1,4 @@
 import curatedData from '@/data/curatedDestinations.json';
-import placesData from '@/data/places.json';
 import { City, Place } from '@/types';
 
 interface CuratedCityEntry extends City {
@@ -13,39 +12,26 @@ interface CuratedDataShape {
 
 const rawCurated = curatedData as CuratedDataShape;
 
-export const MYSURU_CITY: City = {
-  id: 'mysuru-karnataka-in',
-  slug: 'mysuru-karnataka',
-  name: 'Mysuru',
-  region: 'Karnataka',
-  country: 'India',
-  lat: 12.2958,
-  lng: 76.6394,
-  status: 'ready',
-  source: 'verified',
-  bestTimeToVisit: 'October to March for pleasant sightseeing and Dasara celebrations',
-  searchCount: 999,
-};
+export const CURATED_CITIES: City[] = rawCurated.cities.map(
+  ({ aliases: _aliases, ...city }) => city
+);
 
-export const bundledMysuruPlaces: Place[] = (placesData as Place[]).map((p) => ({
-  ...p,
-  cityId: 'mysuru-karnataka-in',
-  city: 'Mysuru',
-  source: 'verified',
-  confidence: 1.0,
-  needsVerification: false,
-}));
-
-const MYSURU_ALIASES = ['mysuru', 'mysore', 'mysuru-karnataka', 'mysore-karnataka'];
-
-const extraCuratedCities: City[] = rawCurated.cities.map(({ aliases: _aliases, ...city }) => city);
-
-export const CURATED_CITIES: City[] = [MYSURU_CITY, ...extraCuratedCities];
+export const MYSURU_CITY: City =
+  CURATED_CITIES.find((c) => c.id === 'mysuru-karnataka-in') ?? {
+    id: 'mysuru-karnataka-in',
+    slug: 'mysuru-karnataka',
+    name: 'Mysuru',
+    region: 'Karnataka',
+    country: 'India',
+    lat: 12.2958,
+    lng: 76.6394,
+    status: 'ready',
+    source: 'verified',
+    bestTimeToVisit: 'October to March for pleasant sightseeing and Dasara celebrations',
+    searchCount: 999,
+  };
 
 const ALIAS_MAP = new Map<string, City>();
-for (const alias of MYSURU_ALIASES) {
-  ALIAS_MAP.set(alias, MYSURU_CITY);
-}
 for (const entry of rawCurated.cities) {
   const { aliases, ...city } = entry;
   ALIAS_MAP.set(city.id.toLowerCase(), city);
@@ -56,9 +42,7 @@ for (const entry of rawCurated.cities) {
   }
 }
 
-export const CURATED_PLACES_BY_CITY_ID: Record<string, Place[]> = {
-  [MYSURU_CITY.id]: bundledMysuruPlaces,
-};
+export const CURATED_PLACES_BY_CITY_ID: Record<string, Place[]> = {};
 
 for (const place of rawCurated.places) {
   if (!place.cityId) continue;
@@ -72,6 +56,9 @@ for (const place of rawCurated.places) {
     needsVerification: false,
   });
 }
+
+export const bundledMysuruPlaces: Place[] =
+  CURATED_PLACES_BY_CITY_ID[MYSURU_CITY.id] ?? [];
 
 export function findCuratedCityByQuery(query: string): City | null {
   const clean = query.toLowerCase().trim();
