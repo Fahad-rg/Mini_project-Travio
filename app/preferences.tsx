@@ -101,7 +101,6 @@ export default function PreferencesScreen() {
     currentCityStore ?? MYSURU_CITY
   );
   const [searchQuery, setSearchQuery] = useState('');
-  const [recentCities, setRecentCities] = useState<City[]>([]);
 
   // Destination Resolution & Polling State
   const [isResolving, setIsResolving] = useState(false);
@@ -146,25 +145,6 @@ export default function PreferencesScreen() {
     food?: string;
     startDate?: string;
   }>({});
-
-  // Load Recent Destinations
-  useEffect(() => {
-    let mounted = true;
-    const loadDestinations = async () => {
-      try {
-        const recent = await placesRepository.getRecentCities();
-        if (mounted) {
-          setRecentCities(recent);
-        }
-      } catch (err) {
-        console.warn('Failed loading destination suggestions:', err);
-      }
-    };
-    loadDestinations();
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   // Prefill on change
   useEffect(() => {
@@ -892,40 +872,6 @@ export default function PreferencesScreen() {
                   );
                 })}
               </ScrollView>
-
-              {/* Recent Destinations */}
-              {recentCities.length > 0 ? (
-                <View style={styles.recentSection}>
-                  <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                    RECENT
-                  </Text>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.horizontalChips}
-                  >
-                    {recentCities.map((rc) => {
-                      const isSelected = selectedCity.id === rc.id;
-                      return (
-                        <Chip
-                          key={`recent-${rc.id}`}
-                          label={rc.name}
-                          selected={isSelected}
-                          onPress={() => applyResolvedCity(rc)}
-                          size="sm"
-                          icon={
-                            <Ionicons
-                              name="time-outline"
-                              size={12}
-                              color={isSelected ? '#FFFFFF' : colors.primary}
-                            />
-                          }
-                        />
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-              ) : null}
 
               {/* Members Input & Stepper */}
               <View
@@ -1948,9 +1894,6 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     paddingTop: 6,
     paddingBottom: 2,
-  },
-  recentSection: {
-    marginTop: Spacing.sm + 2,
   },
   stepperCard: {
     flexDirection: 'row',
