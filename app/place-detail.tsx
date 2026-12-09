@@ -93,10 +93,10 @@ export default function PlaceDetailModal() {
   const formattedFee = place.entryFee === 0 ? 'Free' : formatINR(place.entryFee);
   const formattedHours =
     place.openTime && place.closeTime
-      ? `${formatTime12h(place.openTime)} – ${formatTime12h(place.closeTime)}`
+      ? `${formatTime12h(place.openTime)} to ${formatTime12h(place.closeTime)}`
       : place.openTime
-      ? `Opens ${formatTime12h(place.openTime)}`
-      : 'All Day';
+      ? `${formatTime12h(place.openTime)} to 11:59 PM`
+      : '12:00 AM to 11:59 PM';
   const rawPop = Number.isFinite(place.popularity) ? place.popularity : 0;
   const popularityStars =
     rawPop > 5
@@ -280,7 +280,9 @@ export default function PlaceDetailModal() {
 
               <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
                 <Ionicons name="sunny-outline" size={20} color={colors.primary} />
-                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Hours</Text>
+                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
+                  Opening &amp; Closing Time
+                </Text>
                 <Text style={[styles.infoValue, styles.hoursValue, { color: colors.textPrimary }]}>
                   {formattedHours}
                 </Text>
@@ -588,6 +590,7 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     ...Typography.tiny,
+    textAlign: 'center',
   },
   infoValue: {
     ...Typography.bodyBold,
