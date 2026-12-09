@@ -86,6 +86,11 @@ export default function PlaceDetailModal() {
 
   const isAdded = stops.some((s) => s.placeId === place.id);
   const formattedFee = place.entryFee === 0 ? 'Free' : formatINR(place.entryFee);
+  const rawPop = Number.isFinite(place.popularity) ? place.popularity : 0;
+  const popularityStars =
+    rawPop > 5
+      ? Math.max(1, Math.min(5, Math.round(rawPop / 20)))
+      : Math.max(0, Math.min(5, Math.round(rawPop)));
   const catMeta = CATEGORY_META[place.category];
   const gradientColors = catMeta?.gradient ?? [colors.primaryDark, colors.primary];
   const categoryIcon = catMeta?.icon ?? 'location-outline';
@@ -220,8 +225,8 @@ export default function PlaceDetailModal() {
               </View>
 
               <Text style={[styles.popularityText, { color: colors.textSecondary }]}>
-                Popularity {'★'.repeat(place.popularity)}
-                {'☆'.repeat(5 - place.popularity)}
+                Popularity {'★'.repeat(popularityStars)}
+                {'☆'.repeat(5 - popularityStars)}
               </Text>
             </View>
           </View>
