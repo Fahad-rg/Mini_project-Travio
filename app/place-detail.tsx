@@ -27,10 +27,13 @@ import {
   Typography,
   useThemeColors,
 } from '@/constants/theme';
+import { CURATED_PLACES_BY_CITY_ID } from '@/lib/data/curatedDestinations';
 import { formatINR } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces } from '@/lib/hooks';
 import { useTripStore } from '@/store/tripStore';
+
+const ALL_CURATED_PLACES = Object.values(CURATED_PLACES_BY_CITY_ID).flat();
 
 const FULL_DAYS = [
   'Sundays',
@@ -55,7 +58,9 @@ export default function PlaceDetailModal() {
   const toggleSmartPlace = useTripStore((state) => state.toggleSmartPlace);
   const currentPlaces = useCurrentPlaces();
 
-  const place = currentPlaces.find((p) => p.id === placeId);
+  const place =
+    currentPlaces.find((p) => p.id === placeId) ??
+    ALL_CURATED_PLACES.find((p) => p.id === placeId);
 
   const handleClose = () => {
     if (router.canGoBack()) {
