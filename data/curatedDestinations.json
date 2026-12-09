@@ -155,7 +155,9 @@
       "popularity": 99,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best visited October to March; Sunday evening & Dasara illuminations are iconic."
     },
     {
       "id": "jaganmohan-palace",
@@ -175,7 +177,9 @@
       "popularity": 84,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "mysuru-lalitha-mahal-palace",
@@ -195,7 +199,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "10:00",
-      "closeTime": "18:00"
+      "closeTime": "18:00",
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "mysuru-jayalakshmi-vilas-mansion",
@@ -215,7 +221,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "10:00",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "railway-museum",
@@ -235,7 +243,9 @@
       "popularity": 78,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "chamundi-hill",
@@ -255,7 +265,9 @@
       "popularity": 94,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "nandi-statue",
@@ -275,7 +287,9 @@
       "popularity": 82,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "st-philomenas-church",
@@ -294,7 +308,9 @@
       "popularity": 88,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "mysuru-kote-anjaneya-temple",
@@ -314,7 +330,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "20:30"
+      "closeTime": "20:30",
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "mysuru-iskcon-mysuru",
@@ -334,7 +352,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "04:30",
-      "closeTime": "20:30"
+      "closeTime": "20:30",
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "karanji-lake",
@@ -356,7 +376,8 @@
       "popularity": 81,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "seasonalNote": "Best October to March; early mornings and late afternoons are coolest."
     },
     {
       "id": "mysuru-kukkarahalli-lake",
@@ -376,7 +397,9 @@
       "popularity": 79,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to March; early mornings and late afternoons are coolest."
     },
     {
       "id": "mysuru-lingambudhi-lake",
@@ -395,7 +418,9 @@
       "popularity": 70,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to March; early mornings and late afternoons are coolest."
     },
     {
       "id": "mysuru-chamundi-hills",
@@ -414,7 +439,9 @@
       "popularity": 91,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to March; early mornings and late afternoons are coolest."
     },
     {
       "id": "brindavan-gardens",
@@ -433,7 +460,9 @@
       "popularity": 92,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round; evenings after sunset offer the musical fountain show."
     },
     {
       "id": "mysore-zoo",
@@ -455,7 +484,8 @@
       "popularity": 93,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "grs-fantasy-park",
@@ -475,7 +505,9 @@
       "popularity": 83,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best in warm summer months (February to May); weekdays are much less crowded."
     },
     {
       "id": "mysuru-grs-snow-park",
@@ -495,7 +527,9 @@
       "popularity": 75,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "mysuru-lokaranjan-aqua-world",
@@ -515,7 +549,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:30",
-      "closeTime": "18:00"
+      "closeTime": "18:00",
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "mysuru-shuka-vana",
@@ -535,7 +571,9 @@
       "popularity": 79,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to March; early mornings and late afternoons are coolest."
     },
     {
       "id": "sand-sculpture-museum",
@@ -555,7 +593,9 @@
       "popularity": 78,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "regional-museum-natural-history",
@@ -575,7 +615,11 @@
       "popularity": 76,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [
+        1
+      ],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "melody-world-wax-museum",
@@ -595,7 +639,9 @@
       "popularity": 74,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "folklore-museum",
@@ -615,7 +661,9 @@
       "popularity": 73,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "mysuru-oriental-research-institute",
@@ -637,7 +685,8 @@
       "popularity": 71,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "devaraja-market",
@@ -657,7 +706,9 @@
       "popularity": 87,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "mysuru-ksic-silk-weaving-factory",
@@ -677,7 +728,9 @@
       "popularity": 79,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "mysuru-cauvery-handicrafts-emporium",
@@ -697,7 +750,9 @@
       "popularity": 75,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "ranganathittu-bird-sanctuary",
@@ -717,7 +772,9 @@
       "popularity": 86,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Peak migratory bird season is November to March; boating pauses in high monsoon."
     },
     {
       "id": "mysuru-srirangapatna",
@@ -736,7 +793,9 @@
       "popularity": 88,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round, with peak festive weather from October to March."
     },
     {
       "id": "bengaluru-bengaluru-palace",
@@ -756,7 +815,9 @@
       "popularity": 92,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Good to visit in any season thanks to Bengaluru’s mild climate."
     },
     {
       "id": "bengaluru-tipu-sultans-summer-palace",
@@ -776,7 +837,9 @@
       "popularity": 84,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Good to visit in any season thanks to Bengaluru’s mild climate."
     },
     {
       "id": "bengaluru-iskcon-bengaluru",
@@ -796,7 +859,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "04:15",
-      "closeTime": "20:30"
+      "closeTime": "20:30",
+      "closedDays": [],
+      "seasonalNote": "Good to visit in any season thanks to Bengaluru’s mild climate."
     },
     {
       "id": "bengaluru-bull-temple",
@@ -816,7 +881,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "20:00"
+      "closeTime": "20:00",
+      "closedDays": [],
+      "seasonalNote": "Good to visit in any season thanks to Bengaluru’s mild climate."
     },
     {
       "id": "bengaluru-lalbagh-botanical-garden",
@@ -835,7 +902,9 @@
       "popularity": 95,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to February; famous flower shows run during Republic Day & Independence Day weeks."
     },
     {
       "id": "bengaluru-cubbon-park",
@@ -855,7 +924,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "18:00"
+      "closeTime": "18:00",
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round; October to February offers crisp, sunny mornings."
     },
     {
       "id": "bengaluru-bannerghatta-biological-park",
@@ -875,7 +946,11 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:30",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [
+        2
+      ],
+      "seasonalNote": "Pleasant year-round; October to February offers crisp, sunny mornings."
     },
     {
       "id": "bengaluru-visvesvaraya-industrial-and-technological-museum",
@@ -895,7 +970,9 @@
       "popularity": 88,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Good to visit in any season thanks to Bengaluru’s mild climate."
     },
     {
       "id": "bengaluru-government-museum",
@@ -915,7 +992,11 @@
       "popularity": 77,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [
+        1
+      ],
+      "seasonalNote": "Good to visit in any season thanks to Bengaluru’s mild climate."
     },
     {
       "id": "bengaluru-venkatappa-art-gallery",
@@ -935,7 +1016,11 @@
       "popularity": 74,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [
+        1
+      ],
+      "seasonalNote": "Good to visit in any season thanks to Bengaluru’s mild climate."
     },
     {
       "id": "bengaluru-national-gallery-of-modern-art",
@@ -958,7 +1043,8 @@
       "popularity": 83,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "seasonalNote": "Good to visit in any season thanks to Bengaluru’s mild climate."
     },
     {
       "id": "bengaluru-commercial-street",
@@ -977,7 +1063,9 @@
       "popularity": 87,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Good to visit in any season thanks to Bengaluru’s mild climate."
     },
     {
       "id": "bengaluru-chickpet",
@@ -997,7 +1085,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "10:00",
-      "closeTime": "21:00"
+      "closeTime": "21:00",
+      "closedDays": [],
+      "seasonalNote": "Good to visit in any season thanks to Bengaluru’s mild climate."
     },
     {
       "id": "bengaluru-nandi-hills",
@@ -1017,7 +1107,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for misty sunrises; monsoon fog can reduce visibility."
     },
     {
       "id": "bengaluru-big-banyan-tree",
@@ -1037,7 +1129,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "07:00",
-      "closeTime": "18:00"
+      "closeTime": "18:00",
+      "closedDays": [],
+      "seasonalNote": "Pleasant year-round; October to February offers crisp, sunny mornings."
     },
     {
       "id": "coorg-madikeri-fort",
@@ -1057,7 +1151,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "10:00",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to May; June to September brings lush greenery and heavy monsoon rain."
     },
     {
       "id": "coorg-omkareshwara-temple",
@@ -1077,7 +1173,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:30",
-      "closeTime": "20:00"
+      "closeTime": "20:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to May; June to September brings lush greenery and heavy monsoon rain."
     },
     {
       "id": "coorg-namdroling-monastery-golden-temple-bylakuppe",
@@ -1097,7 +1195,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:00",
-      "closeTime": "18:00"
+      "closeTime": "18:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to May; June to September brings lush greenery and heavy monsoon rain."
     },
     {
       "id": "coorg-rajas-seat",
@@ -1117,7 +1217,9 @@
       "popularity": 91,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to March for clear valley sunsets and misty mornings."
     },
     {
       "id": "coorg-mandalpatti",
@@ -1137,7 +1239,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "18:00"
+      "closeTime": "18:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to May; heavy monsoon rain and mist can restrict jeep access."
     },
     {
       "id": "coorg-abbey-falls",
@@ -1157,7 +1261,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:00",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [],
+      "seasonalNote": "Peak waterfall flow is July to December right after the monsoon."
     },
     {
       "id": "coorg-nisargadhama",
@@ -1177,7 +1283,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:00",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to May; June to September brings lush greenery and heavy monsoon rain."
     },
     {
       "id": "coorg-dubare-elephant-camp",
@@ -1197,7 +1305,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "08:30",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [],
+      "seasonalNote": "Best September to May; river crossing and rafting depend on monsoon water levels."
     },
     {
       "id": "coorg-coffee-estate-tours",
@@ -1217,7 +1327,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:00",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to May; June to September brings lush greenery and heavy monsoon rain."
     },
     {
       "id": "coorg-madikeri-market",
@@ -1237,7 +1349,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "08:00",
-      "closeTime": "21:00"
+      "closeTime": "21:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to May; June to September brings lush greenery and heavy monsoon rain."
     },
     {
       "id": "coorg-talacauvery",
@@ -1257,7 +1371,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "20:30"
+      "closeTime": "20:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to May; June to September brings lush greenery and heavy monsoon rain."
     },
     {
       "id": "coorg-bhagamandala",
@@ -1277,7 +1393,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "20:30"
+      "closeTime": "20:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to May; June to September brings lush greenery and heavy monsoon rain."
     },
     {
       "id": "chikkamagaluru-coffee-museum",
@@ -1297,7 +1415,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "10:00",
-      "closeTime": "19:00"
+      "closeTime": "19:00",
+      "closedDays": [],
+      "seasonalNote": "Best September to May for hill views; monsoon (June–August) brings heavy mist and rain."
     },
     {
       "id": "chikkamagaluru-marle-hoysala-temples",
@@ -1317,7 +1437,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "18:00"
+      "closeTime": "18:00",
+      "closedDays": [],
+      "seasonalNote": "Best September to May for hill views; monsoon (June–August) brings heavy mist and rain."
     },
     {
       "id": "chikkamagaluru-mullayanagiri-summit-shrine",
@@ -1337,7 +1459,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best September to May for hill views; monsoon (June–August) brings heavy mist and rain."
     },
     {
       "id": "chikkamagaluru-baba-budangiri-datta-peetha",
@@ -1357,7 +1481,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best September to May for hill views; monsoon (June–August) brings heavy mist and rain."
     },
     {
       "id": "chikkamagaluru-mullayanagiri-peak",
@@ -1377,7 +1503,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best September to May for clear summit views; carry a jacket in winter and fog."
     },
     {
       "id": "chikkamagaluru-hebbe-falls",
@@ -1397,7 +1525,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "08:00",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; forest jeep access may close during heavy monsoon."
     },
     {
       "id": "chikkamagaluru-hirekolale-lake",
@@ -1417,7 +1547,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best September to May for hill views; monsoon (June–August) brings heavy mist and rain."
     },
     {
       "id": "chikkamagaluru-jhari-falls",
@@ -1437,7 +1569,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "07:00",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [],
+      "seasonalNote": "Best August to January; post-monsoon flow is strongest and surroundings are lush green."
     },
     {
       "id": "chikkamagaluru-bhadra-wildlife-sanctuary",
@@ -1457,7 +1591,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:30",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [],
+      "seasonalNote": "Best November to May when wildlife gathers near waterholes; monsoon safaris may pause."
     },
     {
       "id": "chikkamagaluru-kudremukh-national-park",
@@ -1477,7 +1613,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to February for trekking; June to September brings heavy monsoon leeches and rain."
     },
     {
       "id": "chikkamagaluru-muthodi-forest-camp",
@@ -1497,7 +1635,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:30",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [],
+      "seasonalNote": "Best September to May for hill views; monsoon (June–August) brings heavy mist and rain."
     },
     {
       "id": "chikkamagaluru-coffee-estate-tours",
@@ -1517,7 +1657,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:00",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [],
+      "seasonalNote": "Best September to May for hill views; monsoon (June–August) brings heavy mist and rain."
     },
     {
       "id": "chikkamagaluru-kemmangundi",
@@ -1537,7 +1679,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best September to May for hill views; monsoon (June–August) brings heavy mist and rain."
     },
     {
       "id": "sultan-battery-watchtower",
@@ -1557,7 +1701,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "18:30"
+      "closeTime": "18:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "st-aloysius-chapel",
@@ -1577,7 +1723,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:30",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "kudroli-gokarnath-temple",
@@ -1597,7 +1745,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "20:30"
+      "closeTime": "20:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "kadri-manjunath-temple",
@@ -1617,7 +1767,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "20:30"
+      "closeTime": "20:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "tannirbhavi-beach",
@@ -1637,7 +1789,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for calm sea breezes and golden sunsets; avoid rough monsoon surf."
     },
     {
       "id": "panambur-beach",
@@ -1657,7 +1811,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to May for water sports and beach festivals; rough waves during June–August."
     },
     {
       "id": "someshwara-beach-ullal",
@@ -1677,7 +1833,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for coastal sunsets; rough currents year-round—avoid swimming."
     },
     {
       "id": "ullal-beach-queen-abbakka",
@@ -1697,7 +1855,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal evenings; humid in summer and rainy June–August."
     },
     {
       "id": "pilikula-nisargadhama",
@@ -1717,7 +1877,11 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:30",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [
+        1
+      ],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "bejai-museum-srimanthi-bai-memorial",
@@ -1737,7 +1901,11 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "10:00",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [
+        1
+      ],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "mangaluru-regional-science-centre",
@@ -1757,7 +1925,11 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "10:00",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [
+        1
+      ],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "mangaluru-aloyseum",
@@ -1777,7 +1949,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:30",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "central-market-hampankatta",
@@ -1797,7 +1971,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "07:00",
-      "closeTime": "21:00"
+      "closeTime": "21:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "mangaluru-hampankatta-market",
@@ -1817,7 +1993,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:30",
-      "closeTime": "21:30"
+      "closeTime": "21:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "udupi-hasta-shilpa-heritage-village-manipal",
@@ -1837,7 +2015,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "10:00",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "udupi-st-lawrence-basilica-attur",
@@ -1857,7 +2037,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "20:00"
+      "closeTime": "20:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "udupi-sri-krishna-matha",
@@ -1877,7 +2059,9 @@
       "popularity": 97,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "udupi-kadiyali-mahishamardini-temple",
@@ -1897,7 +2081,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "05:30",
-      "closeTime": "20:30"
+      "closeTime": "20:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "malpe-beach-st-marys",
@@ -1917,7 +2103,9 @@
       "popularity": 94,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to March for beach walks and island ferries; monsoon brings strong waves."
     },
     {
       "id": "kaup-beach-lighthouse",
@@ -1937,7 +2125,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for clear coastal sunsets and lighthouse views."
     },
     {
       "id": "udupi-st-marys-island",
@@ -1957,7 +2147,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:00",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [],
+      "seasonalNote": "Open October to May only; ferry services close completely during monsoon (mid-May to September)."
     },
     {
       "id": "udupi-manipal-end-point",
@@ -1977,7 +2169,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "udupi-water-sports-at-malpe",
@@ -1997,7 +2191,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:00",
-      "closeTime": "18:00"
+      "closeTime": "18:00",
+      "closedDays": [],
+      "seasonalNote": "Operates October to May in calm seas; closed during the southwest monsoon."
     },
     {
       "id": "udupi-yakshagana-performances",
@@ -2017,7 +2213,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "18:00",
-      "closeTime": "22:00"
+      "closeTime": "22:00",
+      "closedDays": [],
+      "seasonalNote": "Main Yakshagana season runs November to May across coastal temple melas."
     },
     {
       "id": "udupi-udupi-car-street",
@@ -2037,7 +2235,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "05:00",
-      "closeTime": "21:30"
+      "closeTime": "21:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "udupi-malpe-fishing-harbour",
@@ -2057,7 +2257,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "05:30",
-      "closeTime": "19:00"
+      "closeTime": "19:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "karkala-gommateshwara",
@@ -2077,7 +2279,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for pleasant coastal weather; expect heavy monsoon rains June to September."
     },
     {
       "id": "hampi-group-of-monuments-at-hampi",
@@ -2097,7 +2301,9 @@
       "popularity": 99,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to February when days are cool; March to May can exceed 38°C at midday."
     },
     {
       "id": "hampi-vijaya-vittala-temple",
@@ -2117,7 +2323,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "08:30",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; visit early morning or late afternoon in warmer months."
     },
     {
       "id": "hampi-lotus-mahal",
@@ -2136,7 +2344,9 @@
       "popularity": 90,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-elephant-stables",
@@ -2155,7 +2365,9 @@
       "popularity": 89,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-queens-bath",
@@ -2174,7 +2386,9 @@
       "popularity": 82,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-archaeological-museum-kamalapura",
@@ -2194,7 +2408,11 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "10:00",
-      "closeTime": "17:00"
+      "closeTime": "17:00",
+      "closedDays": [
+        5
+      ],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-virupaksha-temple",
@@ -2214,7 +2432,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "06:00",
-      "closeTime": "20:00"
+      "closeTime": "20:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-hemakuta-hill-temple-complex",
@@ -2234,7 +2454,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-matanga-hill",
@@ -2254,7 +2476,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-tungabhadra-river",
@@ -2274,7 +2498,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-sanapur-lake",
@@ -2294,7 +2520,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-daroji-sloth-bear-sanctuary",
@@ -2314,7 +2542,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "14:00",
-      "closeTime": "18:00"
+      "closeTime": "18:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to March for comfortable late-afternoon bear sightings."
     },
     {
       "id": "hampi-coracle-rides",
@@ -2334,7 +2564,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "08:00",
-      "closeTime": "17:30"
+      "closeTime": "17:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to March; rides pause when Tungabhadra river levels surge in monsoon."
     },
     {
       "id": "hampi-hampi-utsav",
@@ -2354,7 +2586,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "09:00",
-      "closeTime": "22:00"
+      "closeTime": "22:00",
+      "closedDays": [],
+      "seasonalNote": "Annual festival typically held between November and February; verify dates each year."
     },
     {
       "id": "hampi-hampi-bazaar",
@@ -2374,7 +2608,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "07:00",
-      "closeTime": "21:00"
+      "closeTime": "21:00",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-anegundi",
@@ -2394,7 +2630,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-kamalapura-market",
@@ -2414,7 +2652,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "08:00",
-      "closeTime": "20:30"
+      "closeTime": "20:30",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     },
     {
       "id": "hampi-hippie-island-virupapur-gadde",
@@ -2434,7 +2674,9 @@
       "confidence": 1,
       "needsVerification": false,
       "openTime": "00:00",
-      "closeTime": "23:59"
+      "closeTime": "23:59",
+      "closedDays": [],
+      "seasonalNote": "Best October to February; carry sun protection and water during warmer March–May afternoons."
     }
   ]
 }

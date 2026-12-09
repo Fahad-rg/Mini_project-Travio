@@ -36,14 +36,14 @@ import { useTripStore } from '@/store/tripStore';
 
 const ALL_CURATED_PLACES = Object.values(CURATED_PLACES_BY_CITY_ID).flat();
 
-const FULL_DAYS = [
-  'Sundays',
-  'Mondays',
-  'Tuesdays',
-  'Wednesdays',
-  'Thursdays',
-  'Fridays',
-  'Saturdays',
+const DAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
 ];
 
 export default function PlaceDetailModal() {
@@ -299,38 +299,71 @@ export default function PlaceDetailModal() {
                   {place.avgVisitMins} mins
                 </Text>
               </View>
+            </View>
+          </View>
 
-              {place.closedDays && place.closedDays.length > 0 ? (
-                <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
-                  <Ionicons name="calendar-outline" size={20} color={colors.primary} />
-                  <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Holidays</Text>
-                  <Text style={[styles.infoValue, { color: colors.textPrimary }]}>
-                    {place.closedDays.map((d) => FULL_DAYS[d] || `Day ${d}`).join(', ')}
-                  </Text>
-                </View>
-              ) : null}
+          {/* Holidays & Seasons */}
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+              Shadows.card,
+            ]}
+          >
+            <Text style={[styles.sectionHeader, { color: colors.textPrimary }]}>
+              Holidays &amp; Seasons
+            </Text>
+
+            <View
+              style={[
+                styles.noticeBox,
+                {
+                  backgroundColor:
+                    place.closedDays && place.closedDays.length > 0
+                      ? colors.warningLight
+                      : colors.successLight,
+                },
+              ]}
+            >
+              <Ionicons
+                name={
+                  place.closedDays && place.closedDays.length > 0
+                    ? 'calendar-outline'
+                    : 'checkmark-circle-outline'
+                }
+                size={18}
+                color={
+                  place.closedDays && place.closedDays.length > 0
+                    ? colors.warning
+                    : colors.success
+                }
+              />
+              <Text
+                style={[
+                  styles.noticeText,
+                  {
+                    color:
+                      place.closedDays && place.closedDays.length > 0
+                        ? colors.warning
+                        : colors.success,
+                  },
+                ]}
+              >
+                {place.closedDays && place.closedDays.length > 0
+                  ? `This place is closed on ${place.closedDays
+                      .map((d) => DAY_NAMES[d] ?? `Day ${d}`)
+                      .join(', ')}.`
+                  : 'Open all week — you can visit any day!'}
+              </Text>
             </View>
 
-            {place.closedDays && place.closedDays.length > 0 ? (
-              <View style={[styles.noticeBox, { backgroundColor: colors.warningLight }]}>
-                <Ionicons name="alert-circle-outline" size={18} color={colors.warning} />
-                <Text style={[styles.noticeText, { color: colors.warning }]}>
-                  Closed on{' '}
-                  {place.closedDays
-                    .map((d) => FULL_DAYS[d] ?? `Day ${d}`)
-                    .join(', ')}
-                </Text>
-              </View>
-            ) : null}
-
-            {place.seasonalNote ? (
-              <View style={[styles.noticeBox, { backgroundColor: colors.primarysoft }]}>
-                <Ionicons name="sunny-outline" size={18} color={colors.primary} />
-                <Text style={[styles.noticeText, { color: colors.primary }]}>
-                  {place.seasonalNote}
-                </Text>
-              </View>
-            ) : null}
+            <View style={[styles.noticeBox, { backgroundColor: colors.primarysoft }]}>
+              <Ionicons name="sunny-outline" size={18} color={colors.primary} />
+              <Text style={[styles.noticeText, { color: colors.primary }]}>
+                {place.seasonalNote ||
+                  'Pleasant to visit across most seasons; check local weather.'}
+              </Text>
+            </View>
           </View>
 
           {/* Description */}
