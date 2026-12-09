@@ -193,7 +193,9 @@
       "popularity": 80,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "10:00",
+      "closeTime": "18:00"
     },
     {
       "id": "mysuru-jayalakshmi-vilas-mansion",
@@ -211,7 +213,9 @@
       "popularity": 74,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "10:00",
+      "closeTime": "17:00"
     },
     {
       "id": "railway-museum",
@@ -308,7 +312,9 @@
       "popularity": 76,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "20:30"
     },
     {
       "id": "mysuru-iskcon-mysuru",
@@ -326,7 +332,9 @@
       "popularity": 77,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "04:30",
+      "closeTime": "20:30"
     },
     {
       "id": "karanji-lake",
@@ -505,7 +513,9 @@
       "popularity": 72,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:30",
+      "closeTime": "18:00"
     },
     {
       "id": "mysuru-shuka-vana",
@@ -784,7 +794,9 @@
       "popularity": 91,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "04:15",
+      "closeTime": "20:30"
     },
     {
       "id": "bengaluru-bull-temple",
@@ -802,7 +814,9 @@
       "popularity": 85,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "20:00"
     },
     {
       "id": "bengaluru-lalbagh-botanical-garden",
@@ -839,7 +853,9 @@
       "popularity": 93,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "18:00"
     },
     {
       "id": "bengaluru-bannerghatta-biological-park",
@@ -857,7 +873,9 @@
       "popularity": 89,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:30",
+      "closeTime": "17:00"
     },
     {
       "id": "bengaluru-visvesvaraya-industrial-and-technological-museum",
@@ -977,7 +995,9 @@
       "popularity": 78,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "10:00",
+      "closeTime": "21:00"
     },
     {
       "id": "bengaluru-nandi-hills",
@@ -995,7 +1015,9 @@
       "popularity": 94,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "bengaluru-big-banyan-tree",
@@ -1013,7 +1035,9 @@
       "popularity": 76,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "07:00",
+      "closeTime": "18:00"
     },
     {
       "id": "coorg-madikeri-fort",
@@ -1031,7 +1055,9 @@
       "popularity": 84,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "10:00",
+      "closeTime": "17:30"
     },
     {
       "id": "coorg-omkareshwara-temple",
@@ -1049,7 +1075,9 @@
       "popularity": 83,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:30",
+      "closeTime": "20:00"
     },
     {
       "id": "coorg-namdroling-monastery-golden-temple-bylakuppe",
@@ -1067,7 +1095,9 @@
       "popularity": 95,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:00",
+      "closeTime": "18:00"
     },
     {
       "id": "coorg-rajas-seat",
@@ -1105,7 +1135,9 @@
       "popularity": 92,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "18:00"
     },
     {
       "id": "coorg-abbey-falls",
@@ -1123,7 +1155,9 @@
       "popularity": 90,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:00",
+      "closeTime": "17:00"
     },
     {
       "id": "coorg-nisargadhama",
@@ -1141,7 +1175,9 @@
       "popularity": 82,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:00",
+      "closeTime": "17:00"
     },
     {
       "id": "coorg-dubare-elephant-camp",
@@ -1159,7 +1195,9 @@
       "popularity": 89,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "08:30",
+      "closeTime": "17:30"
     },
     {
       "id": "coorg-coffee-estate-tours",
@@ -1177,7 +1215,9 @@
       "popularity": 85,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:00",
+      "closeTime": "17:00"
     },
     {
       "id": "coorg-madikeri-market",
@@ -1195,7 +1235,9 @@
       "popularity": 79,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "08:00",
+      "closeTime": "21:00"
     },
     {
       "id": "coorg-talacauvery",
@@ -1213,7 +1255,9 @@
       "popularity": 90,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "20:30"
     },
     {
       "id": "coorg-bhagamandala",
@@ -1231,7 +1275,9 @@
       "popularity": 84,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "20:30"
     },
     {
       "id": "chikkamagaluru-coffee-museum",
@@ -1249,7 +1295,9 @@
       "popularity": 80,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "10:00",
+      "closeTime": "19:00"
     },
     {
       "id": "chikkamagaluru-marle-hoysala-temples",
@@ -1267,7 +1315,9 @@
       "popularity": 74,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "18:00"
     },
     {
       "id": "chikkamagaluru-mullayanagiri-summit-shrine",
@@ -1285,7 +1335,9 @@
       "popularity": 93,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "chikkamagaluru-baba-budangiri-datta-peetha",
@@ -1303,7 +1355,9 @@
       "popularity": 89,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "chikkamagaluru-mullayanagiri-peak",
@@ -1321,7 +1375,9 @@
       "popularity": 96,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "chikkamagaluru-hebbe-falls",
@@ -1339,7 +1395,9 @@
       "popularity": 91,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "08:00",
+      "closeTime": "17:00"
     },
     {
       "id": "chikkamagaluru-hirekolale-lake",
@@ -1357,7 +1415,9 @@
       "popularity": 84,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "chikkamagaluru-jhari-falls",
@@ -1375,7 +1435,9 @@
       "popularity": 88,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "07:00",
+      "closeTime": "17:30"
     },
     {
       "id": "chikkamagaluru-bhadra-wildlife-sanctuary",
@@ -1393,7 +1455,9 @@
       "popularity": 85,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:30",
+      "closeTime": "17:30"
     },
     {
       "id": "chikkamagaluru-kudremukh-national-park",
@@ -1411,7 +1475,9 @@
       "popularity": 92,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "17:00"
     },
     {
       "id": "chikkamagaluru-muthodi-forest-camp",
@@ -1429,7 +1495,9 @@
       "popularity": 79,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:30",
+      "closeTime": "17:30"
     },
     {
       "id": "chikkamagaluru-coffee-estate-tours",
@@ -1447,7 +1515,9 @@
       "popularity": 83,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:00",
+      "closeTime": "17:00"
     },
     {
       "id": "chikkamagaluru-kemmangundi",
@@ -1465,7 +1535,9 @@
       "popularity": 87,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "sultan-battery-watchtower",
@@ -1483,7 +1555,9 @@
       "popularity": 84,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "18:30"
     },
     {
       "id": "st-aloysius-chapel",
@@ -1501,7 +1575,9 @@
       "popularity": 90,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:30",
+      "closeTime": "17:30"
     },
     {
       "id": "kudroli-gokarnath-temple",
@@ -1519,7 +1595,9 @@
       "popularity": 93,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "20:30"
     },
     {
       "id": "kadri-manjunath-temple",
@@ -1537,7 +1615,9 @@
       "popularity": 91,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "20:30"
     },
     {
       "id": "tannirbhavi-beach",
@@ -1555,7 +1635,9 @@
       "popularity": 89,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "panambur-beach",
@@ -1573,7 +1655,9 @@
       "popularity": 92,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "someshwara-beach-ullal",
@@ -1591,7 +1675,9 @@
       "popularity": 85,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "ullal-beach-queen-abbakka",
@@ -1609,7 +1695,9 @@
       "popularity": 83,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "pilikula-nisargadhama",
@@ -1627,7 +1715,9 @@
       "popularity": 88,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:30",
+      "closeTime": "17:30"
     },
     {
       "id": "bejai-museum-srimanthi-bai-memorial",
@@ -1645,7 +1735,9 @@
       "popularity": 78,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "10:00",
+      "closeTime": "17:30"
     },
     {
       "id": "mangaluru-regional-science-centre",
@@ -1663,7 +1755,9 @@
       "popularity": 80,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "10:00",
+      "closeTime": "17:30"
     },
     {
       "id": "mangaluru-aloyseum",
@@ -1681,7 +1775,9 @@
       "popularity": 76,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:30",
+      "closeTime": "17:00"
     },
     {
       "id": "central-market-hampankatta",
@@ -1699,7 +1795,9 @@
       "popularity": 79,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "07:00",
+      "closeTime": "21:00"
     },
     {
       "id": "mangaluru-hampankatta-market",
@@ -1717,7 +1815,9 @@
       "popularity": 82,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:30",
+      "closeTime": "21:30"
     },
     {
       "id": "udupi-hasta-shilpa-heritage-village-manipal",
@@ -1735,7 +1835,9 @@
       "popularity": 88,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "10:00",
+      "closeTime": "17:00"
     },
     {
       "id": "udupi-st-lawrence-basilica-attur",
@@ -1753,7 +1855,9 @@
       "popularity": 86,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "20:00"
     },
     {
       "id": "udupi-sri-krishna-matha",
@@ -1791,7 +1895,9 @@
       "popularity": 80,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "05:30",
+      "closeTime": "20:30"
     },
     {
       "id": "malpe-beach-st-marys",
@@ -1829,7 +1935,9 @@
       "popularity": 91,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "udupi-st-marys-island",
@@ -1847,7 +1955,9 @@
       "popularity": 93,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:00",
+      "closeTime": "17:00"
     },
     {
       "id": "udupi-manipal-end-point",
@@ -1865,7 +1975,9 @@
       "popularity": 84,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "udupi-water-sports-at-malpe",
@@ -1883,7 +1995,9 @@
       "popularity": 82,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:00",
+      "closeTime": "18:00"
     },
     {
       "id": "udupi-yakshagana-performances",
@@ -1901,7 +2015,9 @@
       "popularity": 85,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "18:00",
+      "closeTime": "22:00"
     },
     {
       "id": "udupi-udupi-car-street",
@@ -1919,7 +2035,9 @@
       "popularity": 86,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "05:00",
+      "closeTime": "21:30"
     },
     {
       "id": "udupi-malpe-fishing-harbour",
@@ -1937,7 +2055,9 @@
       "popularity": 77,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "05:30",
+      "closeTime": "19:00"
     },
     {
       "id": "karkala-gommateshwara",
@@ -1955,7 +2075,9 @@
       "popularity": 83,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "hampi-group-of-monuments-at-hampi",
@@ -1993,7 +2115,9 @@
       "popularity": 98,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "08:30",
+      "closeTime": "17:30"
     },
     {
       "id": "hampi-lotus-mahal",
@@ -2068,7 +2192,9 @@
       "popularity": 80,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "10:00",
+      "closeTime": "17:00"
     },
     {
       "id": "hampi-virupaksha-temple",
@@ -2086,7 +2212,9 @@
       "popularity": 97,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "06:00",
+      "closeTime": "20:00"
     },
     {
       "id": "hampi-hemakuta-hill-temple-complex",
@@ -2104,7 +2232,9 @@
       "popularity": 91,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "hampi-matanga-hill",
@@ -2122,7 +2252,9 @@
       "popularity": 94,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "hampi-tungabhadra-river",
@@ -2140,7 +2272,9 @@
       "popularity": 86,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "hampi-sanapur-lake",
@@ -2158,7 +2292,9 @@
       "popularity": 88,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "hampi-daroji-sloth-bear-sanctuary",
@@ -2176,7 +2312,9 @@
       "popularity": 81,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "14:00",
+      "closeTime": "18:00"
     },
     {
       "id": "hampi-coracle-rides",
@@ -2194,7 +2332,9 @@
       "popularity": 87,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "08:00",
+      "closeTime": "17:30"
     },
     {
       "id": "hampi-hampi-utsav",
@@ -2212,7 +2352,9 @@
       "popularity": 79,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "09:00",
+      "closeTime": "22:00"
     },
     {
       "id": "hampi-hampi-bazaar",
@@ -2230,7 +2372,9 @@
       "popularity": 85,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "07:00",
+      "closeTime": "21:00"
     },
     {
       "id": "hampi-anegundi",
@@ -2248,7 +2392,9 @@
       "popularity": 84,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     },
     {
       "id": "hampi-kamalapura-market",
@@ -2266,7 +2412,9 @@
       "popularity": 72,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "08:00",
+      "closeTime": "20:30"
     },
     {
       "id": "hampi-hippie-island-virupapur-gadde",
@@ -2284,7 +2432,9 @@
       "popularity": 83,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "openTime": "00:00",
+      "closeTime": "23:59"
     }
   ]
 }

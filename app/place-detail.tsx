@@ -91,12 +91,16 @@ export default function PlaceDetailModal() {
 
   const isAdded = stops.some((s) => s.placeId === place.id);
   const formattedFee = place.entryFee === 0 ? 'Free' : formatINR(place.entryFee);
-  const formattedHours =
-    place.openTime && place.closeTime
-      ? `${formatTime12h(place.openTime)} to ${formatTime12h(place.closeTime)}`
-      : place.openTime
-      ? `${formatTime12h(place.openTime)} to 11:59 PM`
-      : '12:00 AM to 11:59 PM';
+  const is24Hours =
+    place.openTime === '00:00' &&
+    (place.closeTime === '23:59' || place.closeTime === '24:00' || place.closeTime === '00:00');
+  const formattedHours = is24Hours
+    ? 'Open for 24 hrs'
+    : place.openTime && place.closeTime
+    ? `${formatTime12h(place.openTime)} to ${formatTime12h(place.closeTime)}`
+    : place.openTime
+    ? `Opens ${formatTime12h(place.openTime)}`
+    : 'Varies';
   const rawPop = Number.isFinite(place.popularity) ? place.popularity : 0;
   const popularityStars =
     rawPop > 5
