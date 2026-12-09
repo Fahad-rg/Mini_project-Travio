@@ -68,7 +68,7 @@ export default function TabLayout() {
         accessibilityRole="button"
         accessibilityLabel="View trip insights"
       >
-        <Ionicons name="bar-chart-outline" size={18} color={colors.textPrimary} />
+        <Ionicons name="bar-chart-outline" size={16} color={colors.textPrimary} />
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -84,7 +84,7 @@ export default function TabLayout() {
         accessibilityRole="button"
         accessibilityLabel={`View saved trips (${savedCount})`}
       >
-        <Ionicons name="bookmark-outline" size={18} color={colors.textPrimary} />
+        <Ionicons name="bookmark-outline" size={16} color={colors.textPrimary} />
         {savedCount > 0 ? (
           <View style={[styles.savedDot, { backgroundColor: colors.primary }]} />
         ) : null}
@@ -118,7 +118,7 @@ export default function TabLayout() {
           accessibilityRole="button"
           accessibilityLabel="Back to Trip Setup"
         >
-          <Ionicons name="arrow-undo" size={14} color={colors.textPrimary} />
+          <Ionicons name="arrow-undo" size={16} color={colors.textPrimary} />
         </TouchableOpacity>
         {renderCityPill()}
         <Text
@@ -259,19 +259,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 10,
-    height: 36,
+    paddingHorizontal: 9,
+    height: 34,
     borderRadius: Radius.full,
     borderWidth: 1,
   },
   cityHeaderBtnText: {
     fontWeight: '700',
-    maxWidth: 120,
+    maxWidth: 105,
     fontSize: 12,
   },
   headerBtn: {
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     borderRadius: Radius.full,
     borderWidth: 1,
     justifyContent: 'center',
@@ -280,8 +280,8 @@ const styles = StyleSheet.create({
   },
   savedDot: {
     position: 'absolute',
-    top: 7,
-    right: 7,
+    top: 6,
+    right: 6,
     width: 7,
     height: 7,
     borderRadius: 4,
@@ -298,8 +298,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    paddingHorizontal: Spacing.sm,
-    gap: 6,
+    paddingHorizontal: Spacing.md,
+    gap: 8,
   },
   discoverHeaderLeft: {
     flexDirection: 'row',
@@ -316,8 +316,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   undoSetupBtn: {
-    width: 30,
-    height: 30,
+    width: 34,
+    height: 34,
     borderRadius: Radius.full,
     borderWidth: 1,
     justifyContent: 'center',
