@@ -465,10 +465,21 @@ export default function PreferencesScreen() {
     ? 1
     : Math.max(1, Math.min(50, parsedMembersRaw));
 
+  const availableTravelModes = useMemo(
+    () => (members > 1 ? TRAVEL_MODES.filter((m) => m.id !== 'bike') : TRAVEL_MODES),
+    [members]
+  );
+
+  const effectiveTravelMode: TravelMode =
+    members > 1 && travelMode === 'bike' ? 'auto' : travelMode;
+
   const handleMembersChange = (delta: number) => {
     triggerHaptic('selection');
     const next = Math.max(1, Math.min(50, members + delta));
     setMembersStr(String(next));
+    if (next > 1 && travelMode === 'bike') {
+      setTravelMode('auto');
+    }
     if (errors.members) {
       setErrors((e) => ({ ...e, members: undefined }));
     }
@@ -477,6 +488,10 @@ export default function PreferencesScreen() {
   const handleMembersInput = (val: string) => {
     const digitsOnly = val.replace(/[^0-9]/g, '');
     setMembersStr(digitsOnly);
+    const nextParsed = parseInt(digitsOnly, 10);
+    if (!Number.isNaN(nextParsed) && nextParsed > 1 && travelMode === 'bike') {
+      setTravelMode('auto');
+    }
     if (errors.members) {
       setErrors((e) => ({ ...e, members: undefined }));
     }
@@ -489,12 +504,12 @@ export default function PreferencesScreen() {
         places: storePlaces,
         days,
         members,
-        travelMode,
+        travelMode: effectiveTravelMode,
         foodPerDay: Number.isNaN(parsedFoodForTiers)
           ? DEFAULT_FOOD_PER_DAY
           : parsedFoodForTiers,
       }),
-    [storePlaces, days, members, travelMode, parsedFoodForTiers]
+    [storePlaces, days, members, effectiveTravelMode, parsedFoodForTiers]
   );
 
   const handleSelectBudgetTier = (tier: BudgetTier) => {
@@ -554,7 +569,7 @@ export default function PreferencesScreen() {
       days,
       members,
       interests,
-      travelMode,
+      travelMode: effectiveTravelMode,
       dayStart,
       dayEnd,
       foodPerDay: foodNum,
@@ -1195,8 +1210,8 @@ export default function PreferencesScreen() {
                 HOW WILL YOU GET AROUND?
               </Text>
               <View style={styles.travelTilesRow}>
-                {TRAVEL_MODES.map((mode) => {
-                  const isSelected = travelMode === mode.id;
+                {availableTravelModes.map((mode) => {
+                  const isSelected = effectiveTravelMode === mode.id;
                   const costPerKm = COST_PER_KM[mode.id];
                   const speed = SPEED_KMH[mode.id];
                   return (
