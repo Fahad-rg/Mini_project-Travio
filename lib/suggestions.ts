@@ -137,7 +137,7 @@ export function generateSuggestions(
     for (let i = 0; i < daySummary.stops.length; i++) {
       const scheduled = daySummary.stops[i];
       const place = placesMap.get(scheduled.placeId);
-      if (!place) continue;
+      if (!place || !place.closeTime || !place.closeTime.includes(':')) continue;
 
       const arrivalMins = timeStringToMinutes(scheduled.arrival);
       const closeMins = timeStringToMinutes(place.closeTime);

@@ -183,5 +183,27 @@ describe('Pre-Launch Security, Error & Interruption Resilience', () => {
       expect(travelMins(Number.NaN, 'own_vehicle')).toBe(0);
       expect(travelCost(-10, 'auto')).toBe(0);
     });
+
+    it('never emits undefined closing or opening warnings when openTime/closeTime are omitted', () => {
+      const variesPlace: Place = {
+        ...samplePlaces[0],
+        id: 'varies-place',
+        openTime: undefined as unknown as string,
+        closeTime: undefined as unknown as string,
+      };
+      const summary = calculateTrip(
+        [variesPlace],
+        [{ placeId: 'varies-place', day: 1, order: 0 }],
+        basePrefs
+      );
+      expect(
+        summary.warnings.some(
+          (w) =>
+            w.type === 'ARRIVES_AFTER_CLOSING' ||
+            w.type === 'BEFORE_OPENING' ||
+            w.message.includes('undefined')
+        )
+      ).toBe(false);
+    });
   });
 });

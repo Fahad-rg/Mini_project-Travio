@@ -268,19 +268,21 @@ export default function PlaceDetailModal() {
 
               <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
                 <Ionicons name="time-outline" size={20} color={colors.primary} />
-                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Duration</Text>
+                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Avg Time</Text>
                 <Text style={[styles.infoValue, { color: colors.textPrimary }]}>
                   {place.avgVisitMins} mins
                 </Text>
               </View>
 
-              <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
-                <Ionicons name="calendar-outline" size={20} color={colors.primary} />
-                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Hours</Text>
-                <Text style={[styles.infoValue, { color: colors.textPrimary }]}>
-                  {place.openTime}–{place.closeTime}
-                </Text>
-              </View>
+              {place.closedDays && place.closedDays.length > 0 ? (
+                <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
+                  <Ionicons name="calendar-outline" size={20} color={colors.primary} />
+                  <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Holidays</Text>
+                  <Text style={[styles.infoValue, { color: colors.textPrimary }]}>
+                    {place.closedDays.map((d) => FULL_DAYS[d] || `Day ${d}`).join(', ')}
+                  </Text>
+                </View>
+              ) : null}
             </View>
 
             {place.closedDays && place.closedDays.length > 0 ? (

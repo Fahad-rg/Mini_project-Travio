@@ -191,9 +191,11 @@ export function calculateTrip(
       const arrivalMins = currentTimeMins;
       const arrivalTimeStr = minutesToTimeString(arrivalMins);
 
-      // Check operating hours
-      const openTimeMins = timeStringToMinutes(place.openTime);
-      const closeTimeMins = timeStringToMinutes(place.closeTime);
+      // Check operating hours only when explicit HH:mm timings exist
+      const hasOpenTime = Boolean(place.openTime && place.openTime.includes(':'));
+      const hasCloseTime = Boolean(place.closeTime && place.closeTime.includes(':'));
+      const openTimeMins = hasOpenTime ? timeStringToMinutes(place.openTime!) : 0;
+      const closeTimeMins = hasCloseTime ? timeStringToMinutes(place.closeTime!) : 24 * 60;
 
       // Check closedDays warning if startDate is provided
       if (prefs.startDate && place.closedDays && place.closedDays.length > 0) {
@@ -226,7 +228,7 @@ export function calculateTrip(
 
       let effectiveVisitStartMins = arrivalMins;
 
-      if (arrivalMins < openTimeMins) {
+      if (hasOpenTime && arrivalMins < openTimeMins) {
         const waitingMinutes = openTimeMins - arrivalMins;
         warnings.push({
           type: 'BEFORE_OPENING',
@@ -238,7 +240,7 @@ export function calculateTrip(
         effectiveVisitStartMins = openTimeMins;
       }
 
-      if (arrivalMins >= closeTimeMins) {
+      if (hasCloseTime && arrivalMins >= closeTimeMins) {
         warnings.push({
           type: 'ARRIVES_AFTER_CLOSING',
           message: `Arrival at ${place.name} (${arrivalTimeStr}) is after closing time (${place.closeTime}).`,

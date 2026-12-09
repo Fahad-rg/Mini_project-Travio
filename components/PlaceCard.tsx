@@ -260,10 +260,6 @@ export const PlaceCard = React.memo(function PlaceCard({
               <Text style={[styles.factText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
                 {place.avgVisitMins}m
               </Text>
-              <Text style={[styles.factDot, { color: colors.textMuted }]}>·</Text>
-              <Text style={[styles.factText, { color: colors.textMuted, fontFamily: FontFamily.medium }]}>
-                {place.openTime}–{place.closeTime}
-              </Text>
             </View>
 
             <TouchableOpacity
