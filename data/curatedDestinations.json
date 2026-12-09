@@ -155,7 +155,8 @@
       "popularity": 99,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Mysore_Palace_Morning.jpg/960px-Mysore_Palace_Morning.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "jaganmohan-palace",
@@ -175,7 +176,8 @@
       "popularity": 84,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/A_view_of_Jaganmohan_Palace.jpg/960px-A_view_of_Jaganmohan_Palace.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "mysuru-lalitha-mahal-palace",
@@ -193,7 +195,8 @@
       "popularity": 80,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Lalitha_Mahal_Palace_Hotel.jpg/960px-Lalitha_Mahal_Palace_Hotel.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "mysuru-jayalakshmi-vilas-mansion",
@@ -211,7 +214,8 @@
       "popularity": 74,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/JayalakshmiVilasMansion.jpg/960px-JayalakshmiVilasMansion.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "railway-museum",
@@ -231,7 +235,8 @@
       "popularity": 78,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Mysuru_rail_museum_entrance.jpg/960px-Mysuru_rail_museum_entrance.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "chamundi-hill",
@@ -251,7 +256,8 @@
       "popularity": 94,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Chamundeshwari_Temple_Mysore.jpg/960px-Chamundeshwari_Temple_Mysore.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "nandi-statue",
@@ -271,7 +277,8 @@
       "popularity": 82,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Chamundi_Hills_%28Image_3%29%2C_Mysore%2C_Karnataka%2C_India.jpg/960px-Chamundi_Hills_%28Image_3%29%2C_Mysore%2C_Karnataka%2C_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     {
       "id": "st-philomenas-church",
@@ -290,7 +297,8 @@
       "popularity": 88,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/India_-_St._Philomena%27s_Church_02.jpg/960px-India_-_St._Philomena%27s_Church_02.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "mysuru-kote-anjaneya-temple",
@@ -308,7 +316,8 @@
       "popularity": 76,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/95/Kote_Anjaneya.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
     },
     {
       "id": "mysuru-iskcon-mysuru",
@@ -326,7 +335,8 @@
       "popularity": 77,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Hare_Krishna_Temple%2C_Mysore.jpg/960px-Hare_Krishna_Temple%2C_Mysore.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     {
       "id": "karanji-lake",
