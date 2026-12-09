@@ -1,4 +1,5 @@
 import {
+  CITY_CENTERS,
   MAX_COMFORTABLE_DAY_MINS,
   MAX_COMFORTABLE_STOPS_PER_DAY,
 } from '@/constants/config';
@@ -84,8 +85,14 @@ export function arrangeSelectedStops(
     );
 
     while (remaining.length > 0 && order < targetStopsToday) {
+      const anchorPoint =
+        currentPlace ??
+        lastPlaceByDay.get(day - 1) ??
+        CITY_CENTERS[preferences.city] ??
+        null;
+
       const evaluated: CandidateEvaluation[] = remaining.map((cand) => {
-        const distKm = currentPlace ? roadKm(currentPlace, cand) : 0;
+        const distKm = anchorPoint ? roadKm(anchorPoint, cand) : 0;
         const travelM = currentPlace
           ? travelMins(distKm, preferences.travelMode)
           : 0;
@@ -130,7 +137,7 @@ export function arrangeSelectedStops(
         if (immediate.length === 0 && a.startMins !== b.startMins) {
           return a.startMins - b.startMins;
         }
-        if (currentPlace !== null && Math.abs(a.distKm - b.distKm) > 0.05) {
+        if (a.distKm !== b.distKm) {
           return a.distKm - b.distKm;
         }
         if (a.waitMins !== b.waitMins) {

@@ -128,4 +128,23 @@ describe('Smart Time-Window & Nearest-Neighbour Schedule Planner', () => {
     expect(fiveStops.filter((s) => s.day === 2)).toHaveLength(2);
     expect(fiveStops.filter((s) => s.day === 3)).toHaveLength(1);
   });
+
+  it('arranges open stops strictly nearest-first from the city center and each previous stop', () => {
+    const oneDayOpenPrefs: Preferences = {
+      ...basePrefs,
+      days: 1,
+      dayStart: '10:00',
+      dayEnd: '19:00',
+    };
+
+    // Mysore Palace is at the center; Brindavan Gardens is ~19km away
+    const stops = arrangeSelectedStops(
+      ['brindavan-gardens', 'mysore-palace', 'devaraja-market'],
+      mysuruPlaces,
+      oneDayOpenPrefs
+    );
+
+    expect(stops).toHaveLength(3);
+    expect(stops[2].placeId).toBe('brindavan-gardens');
+  });
 });
