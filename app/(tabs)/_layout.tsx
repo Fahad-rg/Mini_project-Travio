@@ -19,37 +19,41 @@ export default function TabLayout() {
 
   const cityName = currentCityStore?.name || preferences.city || 'Mysuru';
 
-  const renderHeaderRightBtns = () => (
-    <View style={styles.headerBtnGroup}>
-      <TouchableOpacity
+  const renderCityPill = () => (
+    <TouchableOpacity
+      style={[
+        styles.cityHeaderBtn,
+        {
+          backgroundColor: colors.primarysoft,
+          borderColor: colors.primaryLight,
+        },
+      ]}
+      onPress={() => {
+        triggerHaptic('selection');
+        router.push('/preferences');
+      }}
+      activeOpacity={0.75}
+      accessibilityRole="button"
+      accessibilityLabel={`Edit trip setup: ${cityName}, ${preferences.days} days`}
+    >
+      <Ionicons name="location" size={13} color={colors.primary} />
+      <Text
         style={[
-          styles.cityHeaderBtn,
-          {
-            backgroundColor: colors.primarysoft,
-            borderColor: colors.primaryLight,
-          },
+          Typography.caption,
+          styles.cityHeaderBtnText,
+          { color: colors.primary, fontFamily: FontFamily.bold },
         ]}
-        onPress={() => {
-          triggerHaptic('selection');
-          router.push('/preferences');
-        }}
-        activeOpacity={0.75}
-        accessibilityRole="button"
-        accessibilityLabel={`Edit trip setup: ${cityName}, ${preferences.days} days`}
+        numberOfLines={1}
       >
-        <Ionicons name="location" size={13} color={colors.primary} />
-        <Text
-          style={[
-            Typography.caption,
-            styles.cityHeaderBtnText,
-            { color: colors.primary, fontFamily: FontFamily.bold },
-          ]}
-          numberOfLines={1}
-        >
-          {cityName} · {preferences.days}d
-        </Text>
-        <Ionicons name="chevron-down" size={12} color={colors.primary} />
-      </TouchableOpacity>
+        {cityName} · {preferences.days}d
+      </Text>
+      <Ionicons name="chevron-down" size={12} color={colors.primary} />
+    </TouchableOpacity>
+  );
+
+  const renderHeaderRightBtns = (includeCityPill = true) => (
+    <View style={styles.headerBtnGroup}>
+      {includeCityPill ? renderCityPill() : null}
 
       <TouchableOpacity
         style={[
@@ -116,7 +120,7 @@ export default function TabLayout() {
           fontSize: 18,
         },
         headerTintColor: colors.primary,
-        headerRight: renderHeaderRightBtns,
+        headerRight: () => renderHeaderRightBtns(true),
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
@@ -139,11 +143,14 @@ export default function TabLayout() {
         name="discover"
         options={{
           title: 'Discover',
-          headerTitle: () => (
-            <View style={styles.discoverHeaderTitle}>
-              <Text style={[styles.discoverTitleText, { color: colors.textPrimary }]}>
-                Discover
-              </Text>
+          headerTitle: 'Discover',
+          headerTitleAlign: 'center',
+          headerTitleContainerStyle: {
+            marginStart: 0,
+            marginEnd: 0,
+          },
+          headerLeft: () => (
+            <View style={styles.discoverHeaderLeft}>
               <TouchableOpacity
                 style={[
                   styles.undoSetupBtn,
@@ -159,8 +166,10 @@ export default function TabLayout() {
               >
                 <Ionicons name="arrow-undo" size={14} color={colors.textPrimary} />
               </TouchableOpacity>
+              {renderCityPill()}
             </View>
           ),
+          headerRight: () => renderHeaderRightBtns(false),
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.tabIconBox, focused && { backgroundColor: colors.primarysoft }]}>
               <Ionicons
@@ -269,19 +278,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  discoverHeaderTitle: {
+  discoverHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
-  discoverTitleText: {
-    fontWeight: '800',
-    fontFamily: FontFamily.extraBold,
-    fontSize: 18,
+    gap: 6,
+    marginLeft: Spacing.sm,
   },
   undoSetupBtn: {
-    width: 28,
-    height: 28,
+    width: 30,
+    height: 30,
     borderRadius: Radius.full,
     borderWidth: 1,
     justifyContent: 'center',
