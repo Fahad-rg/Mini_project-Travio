@@ -358,7 +358,8 @@
       "popularity": 81,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Karanji_lake_pic.jpg/960px-Karanji_lake_pic.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "mysuru-kukkarahalli-lake",
@@ -435,7 +436,8 @@
       "popularity": 92,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Brindavan_Gardens.JPG/960px-Brindavan_Gardens.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "mysore-zoo",
@@ -457,7 +459,8 @@
       "popularity": 93,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Entrance_of_Mysore_Zoo.jpg/960px-Entrance_of_Mysore_Zoo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "grs-fantasy-park",
@@ -477,7 +480,8 @@
       "popularity": 83,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/GRS_Fantasy_Park.jpg/960px-GRS_Fantasy_Park.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     {
       "id": "mysuru-grs-snow-park",
@@ -555,7 +559,8 @@
       "popularity": 78,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Sand_museum_Mysore_sculpture.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
       "id": "regional-museum-natural-history",
@@ -575,7 +580,8 @@
       "popularity": 76,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Main_Building_RMNH_Mysore_Aug24_A7CR_02127.jpg/960px-Main_Building_RMNH_Mysore_Aug24_A7CR_02127.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "melody-world-wax-museum",
@@ -595,7 +601,8 @@
       "popularity": 74,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/5/52/Melody_World_Wax_Museum_-_Mysore.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
     },
     {
       "id": "folklore-museum",
@@ -615,7 +622,8 @@
       "popularity": 73,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Jayalakshmi_Vilas_Mansion.JPG/960px-Jayalakshmi_Vilas_Mansion.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "mysuru-oriental-research-institute",
@@ -637,7 +645,8 @@
       "popularity": 71,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Oriental_Research_Institute%2C_Mysore_03.jpg/960px-Oriental_Research_Institute%2C_Mysore_03.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "devaraja-market",
@@ -657,7 +666,8 @@
       "popularity": 87,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Devaraja_Market%2C_Mysore_%28306989724%29.jpg/960px-Devaraja_Market%2C_Mysore_%28306989724%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "mysuru-ksic-silk-weaving-factory",
@@ -677,7 +687,8 @@
       "popularity": 79,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Mysore_Silk_Saree.jpg/960px-Mysore_Silk_Saree.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "mysuru-cauvery-handicrafts-emporium",
@@ -697,7 +708,8 @@
       "popularity": 75,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/A_handbook_for_travellers_in_India%2C_Burma%2C_and_Ceylon_._%28IA_handbooktravelle00john%29.pdf/page1-500px-A_handbook_for_travellers_in_India%2C_Burma%2C_and_Ceylon_._%28IA_handbooktravelle00john%29.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     {
       "id": "ranganathittu-bird-sanctuary",
@@ -756,7 +768,8 @@
       "popularity": 92,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Bangalore_Mysore_Maharaja_Palace.jpg/960px-Bangalore_Mysore_Maharaja_Palace.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "bengaluru-tipu-sultans-summer-palace",
@@ -776,7 +789,8 @@
       "popularity": 84,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Tippu_Sultan%27s_Summer_palace.jpg/960px-Tippu_Sultan%27s_Summer_palace.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "bengaluru-iskcon-bengaluru",
@@ -794,7 +808,8 @@
       "popularity": 91,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/ISKCON_Bangalore_Temple.jpg/960px-ISKCON_Bangalore_Temple.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "bengaluru-bull-temple",
@@ -812,7 +827,8 @@
       "popularity": 85,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Garudagamba_of_Doddabasavanna_temple.jpg/960px-Garudagamba_of_Doddabasavanna_temple.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     {
       "id": "bengaluru-lalbagh-botanical-garden",
@@ -831,7 +847,8 @@
       "popularity": 95,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Glasshouse_and_fountain_at_lalbagh.jpg/960px-Glasshouse_and_fountain_at_lalbagh.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "bengaluru-cubbon-park",
@@ -849,7 +866,8 @@
       "popularity": 93,
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Cubbon_Park_W.jpg/960px-Cubbon_Park_W.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     },
     {
       "id": "bengaluru-bannerghatta-biological-park",
