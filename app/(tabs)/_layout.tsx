@@ -121,14 +121,13 @@ export default function TabLayout() {
           <Ionicons name="arrow-undo" size={14} color={colors.textPrimary} />
         </TouchableOpacity>
         {renderCityPill()}
+        <Text
+          style={[styles.discoverCenterTitle, { color: colors.textPrimary }]}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
       </View>
-
-      <Text
-        style={[styles.discoverCenterTitle, { color: colors.textPrimary }]}
-        numberOfLines={1}
-      >
-        {title}
-      </Text>
 
       {renderHeaderRightBtns(false)}
     </View>
@@ -305,16 +304,16 @@ const styles = StyleSheet.create({
   discoverHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    flexShrink: 1,
+    gap: 8,
+    flex: 1,
     minWidth: 0,
   },
   discoverCenterTitle: {
     fontWeight: '800',
     fontFamily: FontFamily.extraBold,
     fontSize: 20,
-    marginHorizontal: 4,
-    flexShrink: 0,
+    marginLeft: 2,
+    flexShrink: 1,
   },
   undoSetupBtn: {
     width: 30,
