@@ -13,7 +13,6 @@
     "closeTime": "17:30",
     "popularity": 5,
     "rating": 4.8,
-    "imageUrl": "https://images.unsplash.com/photo-1600100397608-f010f443a6d7?auto=format&fit=crop&w=800&q=80",
     "needsVerification": false
   },
   {
@@ -30,7 +29,6 @@
     "closeTime": "17:30",
     "popularity": 4,
     "rating": 4.3,
-    "imageUrl": "https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -47,7 +45,6 @@
     "closeTime": "21:00",
     "popularity": 5,
     "rating": 4.6,
-    "imageUrl": "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=800&q=80",
     "needsVerification": false
   },
   {
@@ -64,7 +61,6 @@
     "closeTime": "21:00",
     "popularity": 5,
     "rating": 4.7,
-    "imageUrl": "https://images.unsplash.com/photo-1621682372775-533449e550ed?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -81,7 +77,6 @@
     "closeTime": "20:00",
     "popularity": 4,
     "rating": 4.5,
-    "imageUrl": "https://images.unsplash.com/photo-1599818816933-66236b288ff1?auto=format&fit=crop&w=800&q=80",
     "needsVerification": false
   },
   {
@@ -98,7 +93,6 @@
     "closeTime": "21:00",
     "popularity": 4,
     "rating": 4.4,
-    "imageUrl": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80",
     "needsVerification": false
   },
   {
@@ -115,7 +109,6 @@
     "closeTime": "18:00",
     "popularity": 4,
     "rating": 4.5,
-    "imageUrl": "https://images.unsplash.com/photo-1548625361-195fd01a61c5?auto=format&fit=crop&w=800&q=80",
     "needsVerification": false
   },
   {
@@ -132,7 +125,6 @@
     "closeTime": "20:00",
     "popularity": 5,
     "rating": 4.3,
-    "imageUrl": "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -149,7 +141,6 @@
     "closeTime": "17:30",
     "popularity": 5,
     "rating": 4.6,
-    "imageUrl": "https://images.unsplash.com/photo-1534567153574-2b12153a87f0?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -166,7 +157,6 @@
     "closeTime": "17:30",
     "popularity": 4,
     "rating": 4.4,
-    "imageUrl": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -183,7 +173,6 @@
     "closeTime": "18:00",
     "popularity": 3,
     "rating": 4.2,
-    "imageUrl": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -200,7 +189,6 @@
     "closeTime": "17:30",
     "popularity": 4,
     "rating": 4.3,
-    "imageUrl": "https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -217,7 +205,6 @@
     "closeTime": "17:00",
     "popularity": 3,
     "rating": 4.1,
-    "imageUrl": "https://images.unsplash.com/photo-1565008447742-97f6f38c985c?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -234,7 +221,6 @@
     "closeTime": "17:30",
     "popularity": 4,
     "rating": 4.4,
-    "imageUrl": "https://images.unsplash.com/photo-1599818816933-66236b288ff1?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -251,7 +237,6 @@
     "closeTime": "18:00",
     "popularity": 5,
     "rating": 4.5,
-    "imageUrl": "https://images.unsplash.com/photo-1444464666168-49d633b86797?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -268,7 +253,6 @@
     "closeTime": "19:30",
     "popularity": 4,
     "rating": 4.6,
-    "imageUrl": "https://images.unsplash.com/photo-1545232979-8bf68ee9b1af?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -285,7 +269,6 @@
     "closeTime": "17:30",
     "popularity": 4,
     "rating": 4.7,
-    "imageUrl": "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   },
   {
@@ -302,7 +285,6 @@
     "closeTime": "18:00",
     "popularity": 4,
     "rating": 4.3,
-    "imageUrl": "https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=800&q=80",
     "needsVerification": true
   }
 ]

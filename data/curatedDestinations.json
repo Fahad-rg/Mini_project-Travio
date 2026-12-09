@@ -153,7 +153,6 @@
       "closeTime": "17:30",
       "description": "Royal palace with ornate halls, courtyards and architecture.",
       "popularity": 99,
-      "imageUrl": "https://images.unsplash.com/photo-1600100397608-f010f443a6d7?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -174,7 +173,6 @@
       "description": "Art gallery with Mysuru-style paintings and royal-era collections.",
       "tips": "Indicative closing time (5:30 PM*); verify before visiting.",
       "popularity": 84,
-      "imageUrl": "https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -193,7 +191,6 @@
       "description": "Grand heritage building; access may depend on current use/events.",
       "tips": "Timings vary depending on current use and events.",
       "popularity": 80,
-      "imageUrl": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -232,7 +229,6 @@
       "description": "Vintage locomotives, railway artefacts and family-friendly displays.",
       "tips": "Indicative closing time (6:00 PM*).",
       "popularity": 78,
-      "imageUrl": "https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -253,7 +249,6 @@
       "description": "Major hilltop temple with city views; darshan pauses between sessions.",
       "tips": "Open 6:00 AM–2:00 PM, 3:30–6:00 PM, and 7:30–9:00 PM.",
       "popularity": 94,
-      "imageUrl": "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -274,7 +269,6 @@
       "description": "Large monolithic Nandi statue on Chamundi Hill.",
       "tips": "Open daylight to evening.",
       "popularity": 82,
-      "imageUrl": "https://images.unsplash.com/photo-1599818816933-66236b288ff1?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -294,7 +288,6 @@
       "closeTime": "19:00",
       "description": "Gothic-style church known for its twin spires and stained glass.",
       "popularity": 88,
-      "imageUrl": "https://images.unsplash.com/photo-1548625361-195fd01a61c5?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -353,7 +346,6 @@
         2
       ],
       "popularity": 81,
-      "imageUrl": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -431,7 +423,6 @@
       "closeTime": "20:00",
       "description": "Landscaped gardens and evening fountain show; outside central Mysuru.",
       "popularity": 92,
-      "imageUrl": "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -454,7 +445,6 @@
         2
       ],
       "popularity": 93,
-      "imageUrl": "https://images.unsplash.com/photo-1534567153574-2b12153a87f0?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -613,7 +603,6 @@
       "description": "Traditional artefacts, costumes and folk-culture collections.",
       "tips": "Indicative closing time (5:00 PM*).",
       "popularity": 73,
-      "imageUrl": "https://images.unsplash.com/photo-1565008447742-97f6f38c985c?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -656,7 +645,6 @@
       "description": "Traditional market for flowers, produce, spices and local goods.",
       "tips": "Indicative closing time (9:00 PM*).",
       "popularity": 87,
-      "imageUrl": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -717,7 +705,6 @@
       "description": "Birdwatching and boat rides; boat operation depends on conditions.",
       "tips": "Indicative closing time (6:00 PM*).",
       "popularity": 86,
-      "imageUrl": "https://images.unsplash.com/photo-1444464666168-49d633b86797?auto=format&fit=crop&w=800&q=80",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -1512,7 +1499,6 @@
       "description": "Known for its detailed ceiling and wall paintings.",
       "tips": "Visitor access may be restricted during services.",
       "popularity": 90,
-      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/St._Aloysius_Church_Mangalore.jpg/960px-St._Aloysius_Church_Mangalore.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -1531,7 +1517,6 @@
       "description": "Colourful temple complex.",
       "tips": "Temple schedule varies; commonly morning and evening.",
       "popularity": 93,
-      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Gokarnatheshwara_Temple_7042008.jpg/960px-Gokarnatheshwara_Temple_7042008.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -1550,7 +1535,6 @@
       "description": "Historic temple with a peaceful setting.",
       "tips": "Temple rituals determine visiting windows.",
       "popularity": 91,
-      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Kadri_temple_entrance_mangalore.jpg/960px-Kadri_temple_entrance_mangalore.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -1569,7 +1553,6 @@
       "description": "Relaxed beach and sunset views.",
       "tips": "Daylight to evening; facilities may close earlier.",
       "popularity": 89,
-      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Tannirubhavi_beach_02.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -1588,7 +1571,6 @@
       "description": "Popular beach with activities when operating.",
       "tips": "Usually daytime/evening; water sports are seasonal.",
       "popularity": 92,
-      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/23/Panambur_Beach_Mangalore.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -1643,7 +1625,6 @@
       "description": "Combined nature, science and family attractions.",
       "tips": "Different facilities have separate timings/weekly closures.",
       "popularity": 88,
-      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Pilikula_Botanical_Garden_-_Footpath.jpg/960px-Pilikula_Botanical_Garden_-_Footpath.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -1790,7 +1771,6 @@
       "description": "Major pilgrimage centre and temple traditions.",
       "tips": "4:30 AM–9:30 PM daily; darshan pauses during rituals.",
       "popularity": 97,
-      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Udupi_Sri_Krishna_Matha_Temple.jpg/960px-Udupi_Sri_Krishna_Matha_Temple.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -1829,7 +1809,6 @@
       "description": "Lively beach and gateway to island trips.",
       "tips": "Water activities commonly 9:00 AM–6:00 PM.",
       "popularity": 94,
-      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Malpe_Beach_2.jpg/960px-Malpe_Beach_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -1848,7 +1827,6 @@
       "description": "Lighthouse views and coastal sunset.",
       "tips": "Beach access is broad; lighthouse has limited visiting hours.",
       "popularity": 91,
-      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Kapu_Beach_Lighthouse_.jpg/960px-Kapu_Beach_Lighthouse_.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
@@ -1975,7 +1953,6 @@
       "description": "Heritage town with Jain monuments.",
       "tips": "Individual monuments/temples have separate schedules.",
       "popularity": 83,
-      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Gomateshwara_Statue%2C_Karkala.jpg/960px-Gomateshwara_Statue%2C_Karkala.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
       "source": "verified",
       "confidence": 1,
       "needsVerification": false
