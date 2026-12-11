@@ -136,6 +136,8 @@ export interface ScheduledStop {
   placeId: string;
   arrival: string; // "HH:mm"
   departure: string; // "HH:mm"
+  distanceKmFromPrev?: number;
+  travelMinsFromPrev?: number;
 }
 
 export interface DaySummary {

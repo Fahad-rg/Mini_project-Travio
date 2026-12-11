@@ -162,6 +162,9 @@ export function calculateTrip(
         continue;
       }
 
+      let legDistanceFromPrev = 0;
+      let legMinsFromPrev = 0;
+
       // Travel from previous stop within the same day
       if (i > 0) {
         const prevStop = dayStops[i - 1];
@@ -181,6 +184,8 @@ export function calculateTrip(
               ? Math.round(legDistance * routeOverrides.costPerKm)
               : travelCost(legDistance, prefs.travelMode);
 
+          legDistanceFromPrev = Number(legDistance.toFixed(2));
+          legMinsFromPrev = legMins;
           dayKm += legDistance;
           dayTravelMins += legMins;
           dayTravelCost += legCost;
@@ -262,6 +267,12 @@ export function calculateTrip(
         placeId: place.id,
         arrival: arrivalTimeStr,
         departure: departureTimeStr,
+        ...(i > 0
+          ? {
+              distanceKmFromPrev: legDistanceFromPrev,
+              travelMinsFromPrev: legMinsFromPrev,
+            }
+          : {}),
       });
     }
 

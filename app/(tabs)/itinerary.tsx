@@ -306,9 +306,12 @@ export default function ItineraryScreen() {
     if (dayIndex >= 0 && dayIndex < dayStops.length - 1) {
       const nextStop = dayStops[dayIndex + 1];
       const nextPlace = placesMap.get(nextStop.placeId);
+      const nextScheduled = daySummary?.stops[dayIndex + 1];
       if (nextPlace) {
-        nextLegKm = roadKm(place, nextPlace);
-        nextLegMins = travelMins(nextLegKm, preferences.travelMode);
+        nextLegKm = nextScheduled?.distanceKmFromPrev ?? roadKm(place, nextPlace);
+        nextLegMins =
+          nextScheduled?.travelMinsFromPrev ??
+          travelMins(nextLegKm, preferences.travelMode);
       }
     }
 
