@@ -86,6 +86,22 @@ export default function TabLayout() {
           <View style={[styles.savedDot, { backgroundColor: colors.primary }]} />
         ) : null}
       </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[
+          styles.headerBtn,
+          { backgroundColor: colors.primarysoft, borderColor: colors.primaryLight },
+        ]}
+        onPress={() => {
+          triggerHaptic('selection');
+          setUserMenuOpen(true);
+        }}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel="Open user account menu"
+      >
+        <Ionicons name="person-outline" size={17} color={colors.primary} />
+      </TouchableOpacity>
     </View>
   );
 
@@ -102,22 +118,6 @@ export default function TabLayout() {
       ]}
     >
       <View style={styles.discoverHeaderLeft}>
-        <TouchableOpacity
-          style={[
-            styles.userHeaderBtn,
-            { backgroundColor: colors.primarysoft, borderColor: colors.primaryLight },
-          ]}
-          onPress={() => {
-            triggerHaptic('selection');
-            setUserMenuOpen(true);
-          }}
-          activeOpacity={0.75}
-          accessibilityRole="button"
-          accessibilityLabel="Open user account menu"
-        >
-          <Ionicons name="person-outline" size={15} color={colors.primary} />
-        </TouchableOpacity>
-
         <TouchableOpacity
           style={[
             styles.undoSetupBtn,
@@ -344,15 +344,6 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   undoSetupBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexShrink: 0,
-  },
-  userHeaderBtn: {
     width: 30,
     height: 30,
     borderRadius: Radius.full,
