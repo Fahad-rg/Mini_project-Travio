@@ -44,8 +44,19 @@ export default function TabLayout() {
           { color: colors.primary, fontFamily: FontFamily.bold },
         ]}
         numberOfLines={1}
+        ellipsizeMode="tail"
       >
-        {cityName} · {preferences.days}d
+        {cityName}
+      </Text>
+      <Text
+        style={[
+          Typography.caption,
+          styles.cityDaysText,
+          { color: colors.primary, fontFamily: FontFamily.bold },
+        ]}
+        numberOfLines={1}
+      >
+        · {preferences.days}d
       </Text>
       <Ionicons name="chevron-down" size={12} color={colors.primary} />
     </TouchableOpacity>
@@ -254,20 +265,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: Spacing.md,
     gap: 6,
+    flexShrink: 0,
   },
   cityHeaderBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
+    gap: 3,
+    paddingHorizontal: 8,
     height: 36,
     borderRadius: Radius.full,
     borderWidth: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    overflow: 'hidden',
   },
   cityHeaderBtnText: {
     fontWeight: '700',
-    maxWidth: 120,
     fontSize: 12,
+    flexShrink: 1,
+  },
+  cityDaysText: {
+    fontWeight: '700',
+    fontSize: 12,
+    flexShrink: 0,
   },
   headerBtn: {
     width: 36,
@@ -304,16 +324,16 @@ const styles = StyleSheet.create({
   discoverHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     flex: 1,
     minWidth: 0,
   },
   discoverCenterTitle: {
     fontWeight: '800',
     fontFamily: FontFamily.extraBold,
-    fontSize: 20,
+    fontSize: 19,
     marginLeft: 2,
-    flexShrink: 1,
+    flexShrink: 0,
   },
   undoSetupBtn: {
     width: 30,
@@ -322,5 +342,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    flexShrink: 0,
   },
 });
