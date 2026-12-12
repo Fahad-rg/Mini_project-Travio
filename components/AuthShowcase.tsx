@@ -11,7 +11,7 @@ import {
   View,
   useColorScheme,
 } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, Stop } from 'react-native-svg';
 
 import { TravioEmblem } from '@/components/TravioLogo';
 import { FontFamily, Radius, Shadows, Spacing, useThemeColors } from '@/constants/theme';
@@ -26,15 +26,16 @@ interface FeatureTab {
   icon: React.ComponentProps<typeof Ionicons>['name'];
 }
 
-const SLIDE_DURATION_MS = 3800;
-const STAGE_W = 276;
-const STAGE_H = 114;
+const SLIDE_DURATION_MS = 4400;
+const STAGE_W = 288;
+const STAGE_H = 126;
+const BUDGET_BAR_W = 236;
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
-const ROUTE_P0: Point2D = { x: 26, y: 74 };
-const ROUTE_P1: Point2D = { x: 96, y: 18 };
-const ROUTE_P2: Point2D = { x: 178, y: 94 };
-const ROUTE_P3: Point2D = { x: 248, y: 34 };
+const ROUTE_P0: Point2D = { x: 26, y: 86 };
+const ROUTE_P1: Point2D = { x: 98, y: 16 };
+const ROUTE_P2: Point2D = { x: 186, y: 102 };
+const ROUTE_P3: Point2D = { x: 260, y: 34 };
 const ROUTE_D = `M ${ROUTE_P0.x} ${ROUTE_P0.y} C ${ROUTE_P1.x} ${ROUTE_P1.y}, ${ROUTE_P2.x} ${ROUTE_P2.y}, ${ROUTE_P3.x} ${ROUTE_P3.y}`;
 
 const FEATURE_TABS: readonly FeatureTab[] = [
@@ -45,7 +46,7 @@ const FEATURE_TABS: readonly FeatureTab[] = [
 ];
 
 /**
- * Purely visual animated showcase tabs previewing Travio's core features above auth.
+ * Richly animated visual showcase tabs previewing Travio's core workflow above auth.
  */
 export function AuthShowcase() {
   const colors = useThemeColors();
@@ -54,14 +55,18 @@ export function AuthShowcase() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [trackWidth, setTrackWidth] = useState(320);
 
+  // Slide-level transitions & progress
   const [stageOpacity] = useState(() => new Animated.Value(1));
   const [stageScale] = useState(() => new Animated.Value(1));
   const [progressAnim] = useState(() => new Animated.Value(0));
 
-  // Continuous ambient motion drivers (0 -> 1 looping)
+  // Resets to 0 on every slide switch so each scene plays its choreography cleanly from frame 1
+  const [sceneAnim] = useState(() => new Animated.Value(0));
+
+  // Continuous ambient motion loops
   const [bobAnim] = useState(() => new Animated.Value(0));
   const [pulseAnim] = useState(() => new Animated.Value(0));
-  const [sceneLoopAnim] = useState(() => new Animated.Value(0));
+  const [shimmerAnim] = useState(() => new Animated.Value(0));
 
   const flightKeyframes = useMemo(
     () =>
@@ -70,14 +75,29 @@ export function AuthShowcase() {
         ROUTE_P1,
         ROUTE_P2,
         ROUTE_P3,
-        14,
-        { x: -12, y: -12 },
+        16,
+        { x: -13, y: -13 },
         0
       ),
     []
   );
 
-  // Ambient float + pulse + 3.2s continuous scene cycle
+  // Pixel-synced horizontal clip mask for progressive glowing trail reveal behind the glider
+  const trailMaskOutputs = useMemo(() => {
+    const outerX: number[] = [];
+    const innerX: number[] = [];
+    flightKeyframes.xOutput.forEach((planeLeft, idx) => {
+      const tipX =
+        idx === flightKeyframes.xOutput.length - 1
+          ? STAGE_W
+          : Math.max(0, Math.min(STAGE_W, planeLeft + 13));
+      outerX.push(Number((tipX - STAGE_W).toFixed(2)));
+      innerX.push(Number((STAGE_W - tipX).toFixed(2)));
+    });
+    return { outerX, innerX };
+  }, [flightKeyframes]);
+
+  // Continuous ambient hover, ripple & light shimmer loops
   useEffect(() => {
     const bobLoop = Animated.loop(
       Animated.sequence([
@@ -100,7 +120,7 @@ export function AuthShowcase() {
       Animated.sequence([
         Animated.timing(pulseAnim, {
           toValue: 1,
-          duration: 1600,
+          duration: 1700,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
@@ -112,16 +132,16 @@ export function AuthShowcase() {
       ])
     );
 
-    const sceneLoop = Animated.loop(
+    const shimmerLoop = Animated.loop(
       Animated.sequence([
-        Animated.timing(sceneLoopAnim, {
+        Animated.timing(shimmerAnim, {
           toValue: 1,
-          duration: 2800,
-          easing: Easing.inOut(Easing.cubic),
+          duration: 2400,
+          easing: Easing.inOut(Easing.quad),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
-        Animated.delay(400),
-        Animated.timing(sceneLoopAnim, {
+        Animated.delay(600),
+        Animated.timing(shimmerAnim, {
           toValue: 0,
           duration: 0,
           useNativeDriver: USE_NATIVE_DRIVER,
@@ -131,38 +151,45 @@ export function AuthShowcase() {
 
     bobLoop.start();
     pulseLoop.start();
-    sceneLoop.start();
+    shimmerLoop.start();
 
     return () => {
       bobLoop.stop();
       pulseLoop.stop();
-      sceneLoop.stop();
+      shimmerLoop.stop();
     };
-  }, [bobAnim, pulseAnim, sceneLoopAnim]);
+  }, [bobAnim, pulseAnim, shimmerAnim]);
 
-  // Slide entrance + bottom progress indicator + auto-advance
+  // Per-tab synced choreography + progress bar + auto-advance
   useEffect(() => {
     stageOpacity.setValue(0.15);
-    stageScale.setValue(0.96);
+    stageScale.setValue(0.95);
     progressAnim.setValue(0);
+    sceneAnim.setValue(0);
 
     const enterAnim = Animated.parallel([
       Animated.timing(stageOpacity, {
         toValue: 1,
-        duration: 280,
+        duration: 300,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(stageScale, {
         toValue: 1,
-        duration: 300,
-        easing: Easing.out(Easing.cubic),
+        duration: 340,
+        easing: Easing.out(Easing.back(1.25)),
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(progressAnim, {
         toValue: 1,
         duration: SLIDE_DURATION_MS,
         easing: Easing.linear,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
+      Animated.timing(sceneAnim, {
+        toValue: 1,
+        duration: 2600,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
     ]);
@@ -177,7 +204,7 @@ export function AuthShowcase() {
       enterAnim.stop();
       clearTimeout(advanceTimer);
     };
-  }, [activeIndex, progressAnim, stageOpacity, stageScale]);
+  }, [activeIndex, progressAnim, sceneAnim, stageOpacity, stageScale]);
 
   const handleSelectTab = (index: number) => {
     if (index === activeIndex) return;
@@ -185,86 +212,138 @@ export function AuthShowcase() {
     setActiveIndex(index);
   };
 
+  // Ambient interpolations
   const bobUpY = bobAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [4, -4],
   });
-
   const bobDownY = bobAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [-4, 4],
   });
-
   const pulseScale = pulseAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.7, 1.8],
+    outputRange: [0.65, 1.9],
   });
-
   const pulseOpacity = pulseAnim.interpolate({
     inputRange: [0, 0.25, 1],
-    outputRange: [0.55, 0.38, 0],
+    outputRange: [0.6, 0.35, 0],
+  });
+  const secondaryPulseScale = pulseAnim.interpolate({
+    inputRange: [0, 0.3, 1],
+    outputRange: [0.6, 0.8, 1.6],
+  });
+  const secondaryPulseOpacity = pulseAnim.interpolate({
+    inputRange: [0, 0.3, 1],
+    outputRange: [0, 0.45, 0],
+  });
+  const shimmerX = shimmerAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-140, 360],
   });
 
-  const budgetFillX = sceneLoopAnim.interpolate({
-    inputRange: [0, 0.75, 1],
-    outputRange: [-224, -46, -46],
+  // Discover scene choreography
+  const discoverLeftX = sceneAnim.interpolate({
+    inputRange: [0, 0.35, 1],
+    outputRange: [-22, 0, 0],
+  });
+  const discoverRightX = sceneAnim.interpolate({
+    inputRange: [0, 0.45, 1],
+    outputRange: [22, 0, 0],
+  });
+  const checkPopScale = sceneAnim.interpolate({
+    inputRange: [0, 0.35, 0.55, 0.7, 1],
+    outputRange: [0.2, 0.2, 1.18, 1, 1],
+  });
+  const checkPopOpacity = sceneAnim.interpolate({
+    inputRange: [0, 0.35, 0.5, 1],
+    outputRange: [0, 0, 1, 1],
   });
 
-  const chip1Y = sceneLoopAnim.interpolate({
-    inputRange: [0, 0.25, 1],
-    outputRange: [10, 0, 0],
+  // Budget scene choreography (multi-segment sweep + bouncing left chip + staggered pills)
+  const budgetSweepX = sceneAnim.interpolate({
+    inputRange: [0, 0.65, 1],
+    outputRange: [-BUDGET_BAR_W, -42, -42],
   });
-  const chip1Opacity = sceneLoopAnim.interpolate({
-    inputRange: [0, 0.25, 1],
-    outputRange: [0.2, 1, 1],
+  const leftPillScale = sceneAnim.interpolate({
+    inputRange: [0, 0.55, 0.75, 0.9, 1],
+    outputRange: [0.75, 0.85, 1.14, 1, 1],
+  });
+  const chip1Y = sceneAnim.interpolate({
+    inputRange: [0, 0.28, 1],
+    outputRange: [12, 0, 0],
+  });
+  const chip1Opacity = sceneAnim.interpolate({
+    inputRange: [0, 0.28, 1],
+    outputRange: [0, 1, 1],
+  });
+  const chip2Y = sceneAnim.interpolate({
+    inputRange: [0, 0.18, 0.48, 1],
+    outputRange: [12, 12, 0, 0],
+  });
+  const chip2Opacity = sceneAnim.interpolate({
+    inputRange: [0, 0.18, 0.48, 1],
+    outputRange: [0, 0, 1, 1],
+  });
+  const chip3Y = sceneAnim.interpolate({
+    inputRange: [0, 0.36, 0.68, 1],
+    outputRange: [12, 12, 0, 0],
+  });
+  const chip3Opacity = sceneAnim.interpolate({
+    inputRange: [0, 0.36, 0.68, 1],
+    outputRange: [0, 0, 1, 1],
   });
 
-  const chip2Y = sceneLoopAnim.interpolate({
-    inputRange: [0, 0.15, 0.45, 1],
-    outputRange: [10, 10, 0, 0],
-  });
-  const chip2Opacity = sceneLoopAnim.interpolate({
-    inputRange: [0, 0.15, 0.45, 1],
-    outputRange: [0.2, 0.2, 1, 1],
-  });
-
-  const chip3Y = sceneLoopAnim.interpolate({
-    inputRange: [0, 0.3, 0.65, 1],
-    outputRange: [10, 10, 0, 0],
-  });
-  const chip3Opacity = sceneLoopAnim.interpolate({
-    inputRange: [0, 0.3, 0.65, 1],
-    outputRange: [0.2, 0.2, 1, 1],
-  });
-
-  const planeX = sceneLoopAnim.interpolate({
+  // Routes scene choreography (progressive trail mask + flying glider + waypoint pops)
+  const planeX = sceneAnim.interpolate({
     inputRange: flightKeyframes.inputRange,
     outputRange: flightKeyframes.xOutput,
   });
-  const planeY = sceneLoopAnim.interpolate({
+  const planeY = sceneAnim.interpolate({
     inputRange: flightKeyframes.inputRange,
     outputRange: flightKeyframes.yOutput,
   });
-  const planeRotate = sceneLoopAnim.interpolate({
+  const planeRotate = sceneAnim.interpolate({
     inputRange: flightKeyframes.inputRange,
     outputRange: flightKeyframes.angleDegOutput,
   });
+  const trailMaskOuterX = sceneAnim.interpolate({
+    inputRange: flightKeyframes.inputRange,
+    outputRange: trailMaskOutputs.outerX,
+  });
+  const trailMaskInnerX = sceneAnim.interpolate({
+    inputRange: flightKeyframes.inputRange,
+    outputRange: trailMaskOutputs.innerX,
+  });
+  const midWaypointScale = sceneAnim.interpolate({
+    inputRange: [0, 0.38, 0.55, 0.7, 1],
+    outputRange: [0.5, 0.5, 1.2, 1, 1],
+  });
+  const endWaypointScale = sceneAnim.interpolate({
+    inputRange: [0, 0.72, 0.88, 1],
+    outputRange: [0.5, 0.5, 1.2, 1],
+  });
 
-  const bar1Y = sceneLoopAnim.interpolate({
-    inputRange: [0, 0.4, 1],
-    outputRange: [44, 14, 14],
+  // Offline scene choreography (growing day bars + shield pop)
+  const bar1Y = sceneAnim.interpolate({
+    inputRange: [0, 0.35, 1],
+    outputRange: [48, 16, 16],
   });
-  const bar2Y = sceneLoopAnim.interpolate({
-    inputRange: [0, 0.55, 1],
-    outputRange: [44, 6, 6],
+  const bar2Y = sceneAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [48, 6, 6],
   });
-  const bar3Y = sceneLoopAnim.interpolate({
-    inputRange: [0, 0.7, 1],
-    outputRange: [44, 20, 20],
+  const bar3Y = sceneAnim.interpolate({
+    inputRange: [0, 0.65, 1],
+    outputRange: [48, 22, 22],
+  });
+  const shieldScale = sceneAnim.interpolate({
+    inputRange: [0, 0.35, 0.6, 1],
+    outputRange: [0.6, 1.15, 1, 1],
   });
 
   const gradientColors: [string, string] = isDark
-    ? ['#0F2928', '#131B2E']
+    ? ['#0C2524', '#131B2E']
     : ['#ECFDF5', '#F0FDFA'];
 
   const renderAnimatedScene = (key: FeatureKey) => {
@@ -272,36 +351,42 @@ export function AuthShowcase() {
       case 'discover':
         return (
           <View style={styles.sceneCanvas}>
-            {/* Subtle contour arcs */}
+            {/* Topographic guide arcs */}
             <Svg width={STAGE_W} height={STAGE_H} style={StyleSheet.absoluteFill}>
               <Path
-                d="M -10 88 Q 138 36 286 78"
+                d="M -12 96 Q 144 38 300 84"
                 fill="none"
-                stroke={isDark ? 'rgba(45, 212, 191, 0.14)' : 'rgba(13, 122, 114, 0.12)'}
+                stroke={isDark ? 'rgba(45, 212, 191, 0.16)' : 'rgba(13, 122, 114, 0.14)'}
                 strokeWidth="1.5"
                 strokeDasharray="4 4"
               />
               <Path
-                d="M 18 28 Q 145 70 272 22"
+                d="M 14 26 Q 148 72 276 20"
                 fill="none"
-                stroke={isDark ? 'rgba(251, 191, 36, 0.14)' : 'rgba(245, 158, 11, 0.14)'}
+                stroke={isDark ? 'rgba(251, 191, 36, 0.16)' : 'rgba(245, 158, 11, 0.16)'}
                 strokeWidth="1.2"
               />
             </Svg>
 
             <View style={styles.cardsCluster}>
-              {/* Left floating card */}
+              {/* Left Heritage Card */}
               <Animated.View
                 style={[
                   styles.miniPlaceCard,
                   {
                     backgroundColor: colors.surface,
                     borderColor: colors.border,
-                    transform: [{ translateY: bobDownY }, { rotate: '-3deg' }],
+                    transform: [
+                      { translateX: discoverLeftX },
+                      { translateY: bobDownY },
+                      { rotate: '-4deg' },
+                    ],
                   },
                 ]}
               >
-                <Ionicons name="business" size={14} color={colors.primary} />
+                <View style={[styles.miniIconBadge, { backgroundColor: colors.primarySoft }]}>
+                  <Ionicons name="business" size={13} color={colors.primary} />
+                </View>
                 <Text style={[styles.miniCardTitle, { color: colors.textPrimary }]}>
                   Palace
                 </Text>
@@ -312,7 +397,7 @@ export function AuthShowcase() {
                 </View>
               </Animated.View>
 
-              {/* Center featured card with ripple */}
+              {/* Center Featured Card with double sonar ripple & animated Day 1 pop */}
               <View style={styles.centerCardWrap}>
                 <Animated.View
                   style={[
@@ -321,6 +406,16 @@ export function AuthShowcase() {
                       borderColor: colors.primary,
                       opacity: pulseOpacity,
                       transform: [{ scale: pulseScale }],
+                    },
+                  ]}
+                />
+                <Animated.View
+                  style={[
+                    styles.centerRipple,
+                    {
+                      borderColor: colors.accent,
+                      opacity: secondaryPulseOpacity,
+                      transform: [{ scale: secondaryPulseScale }],
                     },
                   ]}
                 />
@@ -340,6 +435,9 @@ export function AuthShowcase() {
                       Hampi
                     </Text>
                   </View>
+                  <Text style={[styles.featuredSub, { color: colors.textSecondary }]}>
+                    190+ Spots
+                  </Text>
                   <View style={styles.featuredMetaRow}>
                     <View style={[styles.starChip, { backgroundColor: colors.accentLight }]}>
                       <Ionicons name="star" size={9} color={colors.accentDark} />
@@ -347,26 +445,41 @@ export function AuthShowcase() {
                         4.8
                       </Text>
                     </View>
-                    <View style={[styles.addedChip, { backgroundColor: colors.primary }]}>
+                    <Animated.View
+                      style={[
+                        styles.addedChip,
+                        {
+                          backgroundColor: colors.primary,
+                          opacity: checkPopOpacity,
+                          transform: [{ scale: checkPopScale }],
+                        },
+                      ]}
+                    >
                       <Ionicons name="checkmark" size={9} color="#FFFFFF" />
                       <Text style={styles.addedChipText}>Day 1</Text>
-                    </View>
+                    </Animated.View>
                   </View>
                 </Animated.View>
               </View>
 
-              {/* Right floating food card */}
+              {/* Right Food Spot Card */}
               <Animated.View
                 style={[
                   styles.miniPlaceCard,
                   {
                     backgroundColor: colors.surface,
                     borderColor: colors.border,
-                    transform: [{ translateY: bobDownY }, { rotate: '3deg' }],
+                    transform: [
+                      { translateX: discoverRightX },
+                      { translateY: bobDownY },
+                      { rotate: '4deg' },
+                    ],
                   },
                 ]}
               >
-                <Ionicons name="restaurant" size={14} color={colors.accentDark} />
+                <View style={[styles.miniIconBadge, { backgroundColor: colors.accentLight }]}>
+                  <Ionicons name="restaurant" size={13} color={colors.accentDark} />
+                </View>
                 <Text style={[styles.miniCardTitle, { color: colors.textPrimary }]}>
                   Food
                 </Text>
@@ -383,12 +496,13 @@ export function AuthShowcase() {
       case 'budget':
         return (
           <View style={styles.sceneCanvas}>
-            <View
+            <Animated.View
               style={[
                 styles.budgetMockCard,
                 {
                   backgroundColor: colors.surface,
                   borderColor: colors.border,
+                  transform: [{ translateY: bobUpY }],
                 },
               ]}
             >
@@ -407,47 +521,45 @@ export function AuthShowcase() {
                     styles.budgetLeftBadge,
                     {
                       backgroundColor: colors.successLight,
-                      transform: [{ translateY: bobUpY }],
+                      transform: [{ scale: leftPillScale }],
                     },
                   ]}
                 >
-                  <Ionicons name="checkmark-circle" size={11} color={colors.success} />
+                  <Ionicons name="checkmark-circle" size={12} color={colors.success} />
                   <Text style={[styles.budgetLeftText, { color: colors.success }]}>
                     ₹550 left
                   </Text>
                 </Animated.View>
               </View>
 
-              <View
-                style={[
-                  styles.budgetTrack,
-                  { backgroundColor: colors.surfaceAlt },
-                ]}
-              >
+              {/* Animated multi-segment stacked meter */}
+              <View style={[styles.budgetTrack, { backgroundColor: colors.surfaceAlt }]}>
                 <Animated.View
                   style={[
-                    styles.budgetTrackFill,
-                    {
-                      backgroundColor: colors.primary,
-                      transform: [{ translateX: budgetFillX }],
-                    },
+                    styles.budgetMultiFill,
+                    { transform: [{ translateX: budgetSweepX }] },
                   ]}
-                />
+                >
+                  <View style={[styles.segEntry, { backgroundColor: colors.primary }]} />
+                  <View style={[styles.segTravel, { backgroundColor: colors.info }]} />
+                  <View style={[styles.segFood, { backgroundColor: colors.accent }]} />
+                </Animated.View>
               </View>
 
+              {/* Staggered expense breakdown pills */}
               <View style={styles.expenseChipsRow}>
                 <Animated.View
                   style={[
                     styles.expenseChip,
                     {
-                      backgroundColor: colors.surfaceAlt,
+                      backgroundColor: colors.primarySoft,
                       opacity: chip1Opacity,
                       transform: [{ translateY: chip1Y }],
                     },
                   ]}
                 >
                   <Ionicons name="ticket-outline" size={11} color={colors.primary} />
-                  <Text style={[styles.expenseChipText, { color: colors.textPrimary }]}>
+                  <Text style={[styles.expenseChipText, { color: colors.primary }]}>
                     ₹350
                   </Text>
                 </Animated.View>
@@ -456,14 +568,14 @@ export function AuthShowcase() {
                   style={[
                     styles.expenseChip,
                     {
-                      backgroundColor: colors.surfaceAlt,
+                      backgroundColor: colors.infoLight,
                       opacity: chip2Opacity,
                       transform: [{ translateY: chip2Y }],
                     },
                   ]}
                 >
                   <Ionicons name="car-outline" size={11} color={colors.info} />
-                  <Text style={[styles.expenseChipText, { color: colors.textPrimary }]}>
+                  <Text style={[styles.expenseChipText, { color: colors.info }]}>
                     ₹650
                   </Text>
                 </Animated.View>
@@ -472,41 +584,97 @@ export function AuthShowcase() {
                   style={[
                     styles.expenseChip,
                     {
-                      backgroundColor: colors.surfaceAlt,
+                      backgroundColor: colors.accentLight,
                       opacity: chip3Opacity,
                       transform: [{ translateY: chip3Y }],
                     },
                   ]}
                 >
                   <Ionicons name="cafe-outline" size={11} color={colors.accentDark} />
-                  <Text style={[styles.expenseChipText, { color: colors.textPrimary }]}>
+                  <Text style={[styles.expenseChipText, { color: colors.accentDark }]}>
                     ₹1,450
                   </Text>
                 </Animated.View>
               </View>
-            </View>
+            </Animated.View>
           </View>
         );
 
       case 'routes':
         return (
           <View style={styles.sceneCanvas}>
+            {/* Muted dashed guide route + pins */}
             <Svg width={STAGE_W} height={STAGE_H} viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}>
               <Path
                 d={ROUTE_D}
                 fill="none"
-                stroke={isDark ? 'rgba(45, 212, 191, 0.35)' : 'rgba(13, 122, 114, 0.28)'}
+                stroke={isDark ? 'rgba(45, 212, 191, 0.25)' : 'rgba(13, 122, 114, 0.2)'}
                 strokeWidth="2.5"
                 strokeDasharray="5 5"
                 strokeLinecap="round"
               />
-              {/* Start & End Pins */}
               <Circle cx={ROUTE_P0.x} cy={ROUTE_P0.y} r="5.5" fill={colors.accent} />
-              <Circle cx={136} cy={56} r="4.5" fill={colors.info} />
-              <Circle cx={ROUTE_P3.x} cy={ROUTE_P3.y} r="6" fill={colors.primary} />
             </Svg>
 
-            {/* Pulse ring at destination */}
+            {/* Progressive glowing solid trail revealed cleanly behind the flying glider */}
+            <Animated.View
+              style={[
+                styles.trailClipOuter,
+                { transform: [{ translateX: trailMaskOuterX }] },
+              ]}
+            >
+              <Animated.View
+                style={[
+                  styles.trailClipInner,
+                  { transform: [{ translateX: trailMaskInnerX }] },
+                ]}
+              >
+                <Svg width={STAGE_W} height={STAGE_H} viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}>
+                  <Defs>
+                    <SvgLinearGradient id="authRouteTrail" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <Stop offset="0%" stopColor={colors.accent} />
+                      <Stop offset="55%" stopColor={colors.primaryHover} />
+                      <Stop offset="100%" stopColor={colors.primary} />
+                    </SvgLinearGradient>
+                  </Defs>
+                  <Path
+                    d={ROUTE_D}
+                    fill="none"
+                    stroke="url(#authRouteTrail)"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </Svg>
+              </Animated.View>
+            </Animated.View>
+
+            {/* Animated popping middle & destination pins */}
+            <Animated.View
+              style={[
+                styles.routeWaypointDot,
+                {
+                  left: 136,
+                  top: 52,
+                  backgroundColor: colors.info,
+                  borderColor: colors.surface,
+                  transform: [{ scale: midWaypointScale }],
+                },
+              ]}
+            />
+            <Animated.View
+              style={[
+                styles.routeWaypointDot,
+                {
+                  left: ROUTE_P3.x - 6,
+                  top: ROUTE_P3.y - 6,
+                  backgroundColor: colors.primary,
+                  borderColor: colors.surface,
+                  transform: [{ scale: endWaypointScale }],
+                },
+              ]}
+            />
+
+            {/* Sonar ripple at destination */}
             <Animated.View
               style={[
                 styles.routeDestPulse,
@@ -520,18 +688,45 @@ export function AuthShowcase() {
               ]}
             />
 
-            {/* Floating time labels */}
-            <View style={[styles.timeTag, { left: 10, top: 82, backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {/* Minimal floating time tags */}
+            <View
+              style={[
+                styles.timeTag,
+                { left: 8, top: 96, backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
               <Text style={[styles.timeTagText, { color: colors.textPrimary }]}>10:00 AM</Text>
             </View>
-            <View style={[styles.timeTag, { left: 112, top: 68, backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Animated.View
+              style={[
+                styles.timeTag,
+                {
+                  left: 112,
+                  top: 72,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  transform: [{ scale: midWaypointScale }],
+                },
+              ]}
+            >
               <Text style={[styles.timeTagText, { color: colors.textPrimary }]}>1:30 PM</Text>
-            </View>
-            <View style={[styles.timeTag, { right: 8, top: 6, backgroundColor: colors.primarySoft, borderColor: colors.primaryLight }]}>
-              <Text style={[styles.timeTagText, { color: colors.primary }]}>Optimized ✓</Text>
-            </View>
+            </Animated.View>
+            <Animated.View
+              style={[
+                styles.timeTag,
+                {
+                  right: 8,
+                  top: 6,
+                  backgroundColor: colors.primarySoft,
+                  borderColor: colors.primaryLight,
+                  transform: [{ scale: endWaypointScale }],
+                },
+              ]}
+            >
+              <Text style={[styles.timeTagText, { color: colors.primary }]}>Nearest Route ✓</Text>
+            </Animated.View>
 
-            {/* Flying origami glider along Bezier curve */}
+            {/* Flying origami glider synced along Bezier curve */}
             <Animated.View
               style={[
                 styles.flyingGlider,
@@ -544,7 +739,7 @@ export function AuthShowcase() {
                 },
               ]}
             >
-              <TravioEmblem size={24} tone="light" />
+              <TravioEmblem size={26} tone="light" />
             </Animated.View>
           </View>
         );
@@ -553,7 +748,7 @@ export function AuthShowcase() {
         return (
           <View style={styles.sceneCanvas}>
             <View style={styles.offlineRow}>
-              {/* Animated bar chart summary */}
+              {/* Animated rising multi-day bars */}
               <View
                 style={[
                   styles.miniChartCard,
@@ -587,11 +782,11 @@ export function AuthShowcase() {
                   </View>
                 </View>
                 <Text style={[styles.chartMiniLabel, { color: colors.textSecondary }]}>
-                  Summary
+                  D1 · D2 · D3
                 </Text>
               </View>
 
-              {/* Center animated pulse shield */}
+              {/* Center animated double-ring pulse shield */}
               <View style={styles.offlineShieldStage}>
                 <Animated.View
                   style={[
@@ -605,19 +800,29 @@ export function AuthShowcase() {
                 />
                 <Animated.View
                   style={[
+                    styles.centerRipple,
+                    {
+                      borderColor: colors.primary,
+                      opacity: secondaryPulseOpacity,
+                      transform: [{ scale: secondaryPulseScale }],
+                    },
+                  ]}
+                />
+                <Animated.View
+                  style={[
                     styles.offlineBadgeCircle,
                     {
                       backgroundColor: colors.surface,
                       borderColor: colors.success,
-                      transform: [{ translateY: bobUpY }],
+                      transform: [{ translateY: bobUpY }, { scale: shieldScale }],
                     },
                   ]}
                 >
-                  <Ionicons name="shield-checkmark" size={24} color={colors.success} />
+                  <Ionicons name="shield-checkmark" size={26} color={colors.success} />
                 </Animated.View>
               </View>
 
-              {/* Right floating status chips */}
+              {/* Right floating status pills */}
               <View style={styles.offlineChipsStack}>
                 <Animated.View
                   style={[
@@ -646,7 +851,7 @@ export function AuthShowcase() {
                 >
                   <Ionicons name="flash" size={11} color={colors.success} />
                   <Text style={[styles.offlineMiniText, { color: colors.success }]}>
-                    Instant Plan
+                    Auto-Saved
                   </Text>
                 </Animated.View>
               </View>
@@ -669,14 +874,28 @@ export function AuthShowcase() {
         Shadows.sm,
       ]}
     >
+      {/* Ambient subtle diagonal light shimmer across backdrop */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.shimmerBeam,
+          {
+            backgroundColor: isDark
+              ? 'rgba(45, 212, 191, 0.05)'
+              : 'rgba(255, 255, 255, 0.42)',
+            transform: [{ translateX: shimmerX }, { rotate: '18deg' }],
+          },
+        ]}
+      />
+
       {/* Top interactive animation tabs */}
       <View
         style={[
           styles.tabRow,
           {
             backgroundColor: isDark
-              ? 'rgba(15, 23, 42, 0.55)'
-              : 'rgba(255, 255, 255, 0.72)',
+              ? 'rgba(15, 23, 42, 0.58)'
+              : 'rgba(255, 255, 255, 0.78)',
             borderColor: isDark
               ? 'rgba(45, 212, 191, 0.16)'
               : 'rgba(13, 122, 114, 0.12)',
@@ -696,6 +915,7 @@ export function AuthShowcase() {
                   ? {
                       backgroundColor: colors.surface,
                       borderColor: colors.primaryLight,
+                      ...Shadows.sm,
                     }
                   : null,
               ]}
@@ -725,7 +945,7 @@ export function AuthShowcase() {
         })}
       </View>
 
-      {/* Pure visual animated scene stage */}
+      {/* Visual animated scene stage */}
       <Animated.View
         style={[
           styles.stageWrapper,
@@ -783,6 +1003,14 @@ const styles = StyleSheet.create({
     padding: Spacing.sm + 4,
     marginBottom: Spacing.md,
     overflow: 'hidden',
+    position: 'relative',
+  },
+  shimmerBeam: {
+    position: 'absolute',
+    top: -40,
+    left: 0,
+    width: 68,
+    height: 260,
   },
   tabRow: {
     flexDirection: 'row',
@@ -826,7 +1054,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   miniPlaceCard: {
-    width: 72,
+    width: 74,
     paddingVertical: 8,
     paddingHorizontal: 6,
     borderRadius: Radius.md,
@@ -838,6 +1066,13 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 6,
     elevation: 2,
+  },
+  miniIconBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   miniCardTitle: {
     fontFamily: FontFamily.bold,
@@ -859,23 +1094,23 @@ const styles = StyleSheet.create({
   },
   centerRipple: {
     position: 'absolute',
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
     borderWidth: 1.5,
   },
   featuredPlaceCard: {
-    width: 96,
+    width: 100,
     paddingVertical: 10,
     paddingHorizontal: 8,
     borderRadius: Radius.lg,
     borderWidth: 1.5,
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
     shadowColor: '#0D7A72',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
     elevation: 4,
   },
   featuredTopRow: {
@@ -885,12 +1120,17 @@ const styles = StyleSheet.create({
   },
   featuredTitle: {
     fontFamily: FontFamily.extraBold,
-    fontSize: 12.5,
+    fontSize: 13,
+  },
+  featuredSub: {
+    fontFamily: FontFamily.medium,
+    fontSize: 9.5,
   },
   featuredMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    marginTop: 2,
   },
   starChip: {
     flexDirection: 'row',
@@ -918,11 +1158,11 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   budgetMockCard: {
-    width: 248,
-    padding: 10,
+    width: 260,
+    padding: 12,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    gap: 8,
+    gap: 9,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
@@ -940,7 +1180,7 @@ const styles = StyleSheet.create({
   },
   budgetAmountBold: {
     fontFamily: FontFamily.extraBold,
-    fontSize: 16,
+    fontSize: 16.5,
   },
   budgetCapText: {
     fontFamily: FontFamily.medium,
@@ -951,7 +1191,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 3.5,
     borderRadius: Radius.full,
   },
   budgetLeftText: {
@@ -959,15 +1199,29 @@ const styles = StyleSheet.create({
     fontSize: 10,
   },
   budgetTrack: {
-    width: 224,
-    height: 8,
-    borderRadius: 4,
+    width: BUDGET_BAR_W,
+    height: 9,
+    borderRadius: 5,
     overflow: 'hidden',
   },
-  budgetTrackFill: {
-    width: 224,
-    height: 8,
-    borderRadius: 4,
+  budgetMultiFill: {
+    width: BUDGET_BAR_W,
+    height: 9,
+    flexDirection: 'row',
+    borderRadius: 5,
+    overflow: 'hidden',
+  },
+  segEntry: {
+    flex: 2,
+    height: '100%',
+  },
+  segTravel: {
+    flex: 3,
+    height: '100%',
+  },
+  segFood: {
+    flex: 5,
+    height: '100%',
   },
   expenseChipsRow: {
     flexDirection: 'row',
@@ -987,6 +1241,25 @@ const styles = StyleSheet.create({
   expenseChipText: {
     fontFamily: FontFamily.bold,
     fontSize: 10.5,
+  },
+  trailClipOuter: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: STAGE_W,
+    height: STAGE_H,
+    overflow: 'hidden',
+  },
+  trailClipInner: {
+    width: STAGE_W,
+    height: STAGE_H,
+  },
+  routeWaypointDot: {
+    position: 'absolute',
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
   },
   routeDestPulse: {
     position: 'absolute',
@@ -1010,8 +1283,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    width: 24,
-    height: 24,
+    width: 26,
+    height: 26,
   },
   offlineRow: {
     width: STAGE_W,
@@ -1021,7 +1294,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   miniChartCard: {
-    width: 78,
+    width: 82,
     paddingVertical: 8,
     paddingHorizontal: 8,
     borderRadius: Radius.md,
@@ -1034,40 +1307,40 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
     gap: 6,
-    height: 44,
+    height: 48,
   },
   barColumnWrap: {
-    width: 12,
-    height: 44,
+    width: 13,
+    height: 48,
     borderRadius: 4,
     overflow: 'hidden',
   },
   barColumnFill: {
-    width: 12,
-    height: 44,
+    width: 13,
+    height: 48,
     borderRadius: 4,
   },
   chartMiniLabel: {
     fontFamily: FontFamily.bold,
-    fontSize: 9.5,
+    fontSize: 9,
   },
   offlineShieldStage: {
-    width: 66,
-    height: 66,
+    width: 72,
+    height: 72,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
   offlineBadgeCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#059669',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.18,
     shadowRadius: 8,
     elevation: 3,
   },
@@ -1079,7 +1352,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: Radius.full,
     borderWidth: 1,
