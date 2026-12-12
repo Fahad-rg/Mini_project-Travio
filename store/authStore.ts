@@ -33,6 +33,7 @@ export interface AuthState {
   isGuest: boolean;
   setUser: (user: AuthUser | null) => void;
   continueAsGuest: () => void;
+  updateDisplayName: (fullName: string) => void;
   signOut: () => void;
 }
 
@@ -51,6 +52,28 @@ export const useAuthStore = create<AuthState>()(
             provider: 'guest',
           },
           isGuest: true,
+        }),
+      updateDisplayName: (fullName) =>
+        set((state) => {
+          const cleanName = fullName.trim();
+          if (!cleanName) return state;
+          if (!state.user) {
+            return {
+              user: {
+                id: 'guest-local',
+                email: 'guest@travio.app',
+                fullName: cleanName,
+                provider: 'guest',
+              },
+              isGuest: true,
+            };
+          }
+          return {
+            user: {
+              ...state.user,
+              fullName: cleanName,
+            },
+          };
         }),
       signOut: () => set({ user: null, isGuest: false }),
     }),

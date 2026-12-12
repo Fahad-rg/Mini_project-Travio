@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { UserMenuDrawer } from '@/components/UserMenuDrawer';
 import { FontFamily, Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
 import { triggerHaptic } from '@/lib/haptics';
 import { useTripStore } from '@/store/tripStore';
@@ -16,6 +17,7 @@ export default function TabLayout() {
   const currentCityStore = useTripStore((state) => state.currentCity);
   const preferences = useTripStore((state) => state.preferences);
   const savedCount = useTripStore((state) => state.savedTrips.length);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const cityName = currentCityStore?.name || preferences.city || 'Mysuru';
 
@@ -73,22 +75,6 @@ export default function TabLayout() {
         ]}
         onPress={() => {
           triggerHaptic('selection');
-          router.push('/analytics');
-        }}
-        activeOpacity={0.75}
-        accessibilityRole="button"
-        accessibilityLabel="View trip insights"
-      >
-        <Ionicons name="bar-chart-outline" size={18} color={colors.textPrimary} />
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[
-          styles.headerBtn,
-          { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-        ]}
-        onPress={() => {
-          triggerHaptic('selection');
           router.push('/saved');
         }}
         activeOpacity={0.75}
@@ -118,6 +104,22 @@ export default function TabLayout() {
       <View style={styles.discoverHeaderLeft}>
         <TouchableOpacity
           style={[
+            styles.userHeaderBtn,
+            { backgroundColor: colors.primarysoft, borderColor: colors.primaryLight },
+          ]}
+          onPress={() => {
+            triggerHaptic('selection');
+            setUserMenuOpen(true);
+          }}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Open user account menu"
+        >
+          <Ionicons name="person-outline" size={15} color={colors.primary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
             styles.undoSetupBtn,
             { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
           ]}
@@ -145,7 +147,8 @@ export default function TabLayout() {
   );
 
   return (
-    <Tabs
+    <>
+      <Tabs
       screenOptions={{
         lazy: true,
         headerStyle: {
@@ -255,7 +258,12 @@ export default function TabLayout() {
           ),
         }}
       />
-    </Tabs>
+      </Tabs>
+      <UserMenuDrawer
+        visible={userMenuOpen}
+        onClose={() => setUserMenuOpen(false)}
+      />
+    </>
   );
 }
 
@@ -336,6 +344,15 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   undoSetupBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexShrink: 0,
+  },
+  userHeaderBtn: {
     width: 30,
     height: 30,
     borderRadius: Radius.full,

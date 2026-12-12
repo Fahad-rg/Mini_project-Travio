@@ -168,3 +168,135 @@ export async function resetSupabasePassword(
 
   return { ok: true };
 }
+
+/**
+ * Updates the signed-in user's display name.
+ * Works offline/locally for Guest sessions or while Supabase auth is locked,
+ * and syncs to Supabase user metadata when enabled.
+ */
+export async function updateProfileName(
+  fullName: string,
+  currentUser: AuthUser | null,
+  client: SupabaseClient | null = supabaseClientInstance
+): Promise<AuthResult> {
+  const cleanName = fullName.trim();
+  if (cleanName.length < 2) {
+    return {
+      ok: false,
+      error: 'Please enter at least 2 characters for your name.',
+    };
+  }
+
+  if (
+    !currentUser ||
+    currentUser.provider === 'guest' ||
+    !SUPABASE_AUTH_ENABLED
+  ) {
+    return {
+      ok: true,
+      user: {
+        id: currentUser?.id ?? 'guest-local',
+        email: currentUser?.email ?? 'guest@travio.app',
+        fullName: cleanName,
+        provider: currentUser?.provider ?? 'guest',
+      },
+    };
+  }
+
+  if (!client) {
+    return { ok: false, error: 'Supabase client is not configured.' };
+  }
+
+  const { data, error } = await client.auth.updateUser({
+    data: { full_name: cleanName },
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: error.message ?? 'Unable to update your name right now.',
+    };
+  }
+
+  return {
+    ok: true,
+    user: {
+      id: data.user?.id ?? currentUser.id,
+      email: data.user?.email ?? currentUser.email,
+      fullName: cleanName,
+      provider: 'supabase',
+    },
+  };
+}
+
+/**
+ * Updates the current user's password via Supabase Auth.
+ * Short-circuits cleanly without network/credit usage while SUPABASE_AUTH_ENABLED is false.
+ */
+export async function updatePassword(
+  newPassword: string,
+  confirmPassword: string,
+  currentUser: AuthUser | null,
+  client: SupabaseClient | null = supabaseClientInstance
+): Promise<AuthResult> {
+  if (!SUPABASE_AUTH_ENABLED) {
+    return {
+      ok: false,
+      locked: true,
+      error:
+        'Password updates require Supabase Cloud Login to be unlocked.',
+    };
+  }
+
+  if (!currentUser || currentUser.provider === 'guest') {
+    return {
+      ok: false,
+      error:
+        'Guest sessions do not use a password. Sign in with an account to set a password.',
+    };
+  }
+
+  if (!newPassword || newPassword.length < 6) {
+    return {
+      ok: false,
+      error: 'New password must be at least 6 characters.',
+    };
+  }
+
+  if (newPassword !== confirmPassword) {
+    return {
+      ok: false,
+      error: 'Passwords do not match.',
+    };
+  }
+
+  if (!client) {
+    return { ok: false, error: 'Supabase client is not configured.' };
+  }
+
+  const { error } = await client.auth.updateUser({ password: newPassword });
+  if (error) {
+    return {
+      ok: false,
+      error: error.message ?? 'Unable to update password right now.',
+    };
+  }
+
+  return { ok: true, user: currentUser };
+}
+
+/**
+ * Signs out the active Supabase session if unlocked; no-ops safely when locked or guest.
+ */
+export async function signOutSupabase(
+  client: SupabaseClient | null = supabaseClientInstance
+): Promise<void> {
+  if (!SUPABASE_AUTH_ENABLED || !client) {
+    return;
+  }
+  try {
+    await client.auth.signOut();
+  } catch {
+    // Fail silently so local sign-out always succeeds
+  }
+}

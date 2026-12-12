@@ -8,7 +8,10 @@ import { SUPABASE_AUTH_ENABLED } from '@/constants/config';
 import {
   resetSupabasePassword,
   signInWithSupabase,
+  signOutSupabase,
   signUpWithSupabase,
+  updatePassword,
+  updateProfileName,
 } from '@/lib/auth';
 import { useAuthStore } from '@/store/authStore';
 
@@ -60,5 +63,40 @@ describe('Locked Supabase authentication (lib/auth.ts & store/authStore.ts)', ()
     const afterSignOut = useAuthStore.getState();
     expect(afterSignOut.isGuest).toBe(false);
     expect(afterSignOut.user).toBeNull();
+  });
+
+  test('updateProfileName updates name locally without calling Supabase while locked/guest', async () => {
+    const updateUserMock = jest.fn();
+    const mockClient = { auth: { updateUser: updateUserMock } } as unknown as SupabaseClient;
+
+    useAuthStore.getState().continueAsGuest();
+    const guestUser = useAuthStore.getState().user;
+
+    const badRes = await updateProfileName('A', guestUser, mockClient);
+    expect(badRes.ok).toBe(false);
+
+    const res = await updateProfileName('Adnan', guestUser, mockClient);
+    expect(res.ok).toBe(true);
+    expect(res.user?.fullName).toBe('Adnan');
+    expect(updateUserMock).not.toHaveBeenCalled();
+
+    useAuthStore.getState().updateDisplayName('Adnan');
+    expect(useAuthStore.getState().user?.fullName).toBe('Adnan');
+  });
+
+  test('updatePassword stays locked without calling Supabase and signOutSupabase is safe offline', async () => {
+    const updateUserMock = jest.fn();
+    const signOutMock = jest.fn();
+    const mockClient = {
+      auth: { updateUser: updateUserMock, signOut: signOutMock },
+    } as unknown as SupabaseClient;
+
+    const passRes = await updatePassword('secret123', 'secret123', null, mockClient);
+    expect(passRes.ok).toBe(false);
+    expect(passRes.locked).toBe(true);
+    expect(updateUserMock).not.toHaveBeenCalled();
+
+    await signOutSupabase(mockClient);
+    expect(signOutMock).not.toHaveBeenCalled();
   });
 });
