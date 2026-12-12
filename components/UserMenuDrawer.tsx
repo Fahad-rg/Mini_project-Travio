@@ -24,7 +24,6 @@ import {
   Radius,
   Shadows,
   Spacing,
-  Typography,
   useThemeColors,
 } from '@/constants/theme';
 import { signOutSupabase, updatePassword, updateProfileName } from '@/lib/auth';
@@ -227,52 +226,36 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.sheetScrollContent}
           >
-            {/* Profile Header */}
+            {/* Compact Profile Identity Header */}
             <View style={styles.profileHeader}>
-              <View style={[styles.avatarCircle, { backgroundColor: colors.primarysoft }]}>
-                <Text style={[styles.avatarInitial, { color: colors.primary }]}>
-                  {initial}
-                </Text>
+              <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
+                <Text style={styles.avatarInitial}>{initial}</Text>
               </View>
 
               <View style={styles.profileInfo}>
-                <View style={styles.nameBadgeRow}>
-                  <Text
-                    style={[Typography.title3, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}
-                    numberOfLines={1}
-                  >
-                    {displayName}
-                  </Text>
-                  <View
-                    style={[
-                      styles.rolePill,
-                      { backgroundColor: isGuest ? colors.surfaceAlt : colors.successLight },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.rolePillText,
-                        { color: isGuest ? colors.textSecondary : colors.success },
-                      ]}
-                    >
-                      {isGuest || !user ? 'Guest' : 'Account'}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={[Typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {emailLabel}
+                <Text
+                  style={[styles.displayNameText, { color: colors.textPrimary }]}
+                  numberOfLines={1}
+                >
+                  {displayName}
+                </Text>
+                <Text style={[styles.subIdentityText, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {emailLabel} · {isGuest || !user ? 'Guest' : 'Account'}
                 </Text>
               </View>
 
               <TouchableOpacity
-                style={[styles.closeBtn, { backgroundColor: colors.surfaceAlt }]}
+                style={styles.closeBtn}
                 onPress={dismissWithAnimation}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"
                 accessibilityLabel="Close profile menu"
               >
-                <Ionicons name="close" size={18} color={colors.textPrimary} />
+                <Ionicons name="close" size={16} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
+
+            <View style={[styles.hairline, { backgroundColor: colors.borderLight }]} />
 
             {feedback ? (
               <View
@@ -296,7 +279,7 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
                       ? 'lock-closed'
                       : 'alert-circle'
                   }
-                  size={16}
+                  size={15}
                   color={
                     feedback.type === 'success'
                       ? colors.success
@@ -307,16 +290,14 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
                 />
                 <Text
                   style={[
-                    Typography.caption,
+                    styles.feedbackText,
                     {
-                      flex: 1,
                       color:
                         feedback.type === 'success'
                           ? colors.success
                           : feedback.type === 'info'
                           ? colors.warning
                           : colors.danger,
-                      fontFamily: FontFamily.semiBold,
                     },
                   ]}
                 >
@@ -325,50 +306,32 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
               </View>
             ) : null}
 
-            {/* Action 1: Change Name */}
+            {/* Menu Row 1: Change Name */}
             <TouchableOpacity
-              style={[
-                styles.menuRow,
-                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-              ]}
+              style={styles.menuRow}
               onPress={() => {
                 triggerHaptic('selection');
                 setFeedback(null);
                 setNameInput(user?.fullName ?? 'Guest Traveler');
                 setActiveSection((prev) => (prev === 'name' ? 'none' : 'name'));
               }}
-              activeOpacity={0.75}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel="Change name"
             >
-              <View style={[styles.menuIconWrap, { backgroundColor: colors.primarysoft }]}>
-                <Ionicons name="person-outline" size={16} color={colors.primary} />
-              </View>
-              <View style={styles.menuRowText}>
-                <Text style={[Typography.bodyMedium, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
-                  Change Name
-                </Text>
-                <Text style={[Typography.tiny, { color: colors.textSecondary }]}>
-                  Update your traveler display name
-                </Text>
-              </View>
+              <Ionicons name="person-outline" size={17} color={colors.textPrimary} />
+              <Text style={[styles.menuLabel, { color: colors.textPrimary }]}>
+                Change Name
+              </Text>
               <Ionicons
                 name={activeSection === 'name' ? 'chevron-up' : 'chevron-down'}
-                size={16}
+                size={15}
                 color={colors.textMuted}
               />
             </TouchableOpacity>
 
             {activeSection === 'name' ? (
-              <View
-                style={[
-                  styles.formCard,
-                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                ]}
-              >
-                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                  Full Name
-                </Text>
+              <View style={[styles.inlineEditor, { backgroundColor: colors.surfaceAlt }]}>
                 <TextInput
                   style={[
                     styles.textInput,
@@ -380,73 +343,59 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
                   ]}
                   value={nameInput}
                   onChangeText={setNameInput}
-                  placeholder="Enter your name"
+                  placeholder="Enter display name"
                   placeholderTextColor={colors.textMuted}
                   autoCapitalize="words"
                 />
                 <Button
                   title={submitting ? 'Saving...' : 'Save Name'}
                   variant="primary"
+                  size="sm"
                   onPress={handleSaveName}
                   disabled={submitting}
                 />
               </View>
             ) : null}
 
-            {/* Action 2: Change Password */}
+            <View style={[styles.hairline, { backgroundColor: colors.borderLight }]} />
+
+            {/* Menu Row 2: Change Password */}
             <TouchableOpacity
-              style={[
-                styles.menuRow,
-                { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-              ]}
+              style={styles.menuRow}
               onPress={() => {
                 triggerHaptic('selection');
                 setFeedback(null);
                 setActiveSection((prev) => (prev === 'password' ? 'none' : 'password'));
               }}
-              activeOpacity={0.75}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel="Change password"
             >
-              <View style={[styles.menuIconWrap, { backgroundColor: colors.infoLight }]}>
-                <Ionicons name="key-outline" size={16} color={colors.info} />
-              </View>
-              <View style={styles.menuRowText}>
-                <Text style={[Typography.bodyMedium, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
-                  Change Password
-                </Text>
-                <Text style={[Typography.tiny, { color: colors.textSecondary }]}>
-                  {SUPABASE_AUTH_ENABLED
-                    ? 'Set a new account password'
-                    : 'Locked until Supabase Auth is enabled'}
-                </Text>
-              </View>
+              <Ionicons name="key-outline" size={17} color={colors.textPrimary} />
+              <Text style={[styles.menuLabel, { color: colors.textPrimary }]}>
+                Change Password
+              </Text>
+              {!SUPABASE_AUTH_ENABLED ? (
+                <View style={[styles.lockTag, { backgroundColor: colors.surfaceAlt }]}>
+                  <Ionicons name="lock-closed" size={10} color={colors.textMuted} />
+                  <Text style={[styles.lockTagText, { color: colors.textMuted }]}>Locked</Text>
+                </View>
+              ) : null}
               <Ionicons
                 name={activeSection === 'password' ? 'chevron-up' : 'chevron-down'}
-                size={16}
+                size={15}
                 color={colors.textMuted}
               />
             </TouchableOpacity>
 
             {activeSection === 'password' ? (
-              <View
-                style={[
-                  styles.formCard,
-                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                ]}
-              >
+              <View style={[styles.inlineEditor, { backgroundColor: colors.surfaceAlt }]}>
                 {!SUPABASE_AUTH_ENABLED ? (
-                  <View style={[styles.lockedNote, { backgroundColor: colors.warningLight }]}>
-                    <Ionicons name="lock-closed-outline" size={14} color={colors.warning} />
-                    <Text style={[Typography.tiny, { color: colors.warning, flex: 1 }]}>
-                      Supabase Cloud Auth is currently paused to save credits. Password updates unlock automatically when enabled.
-                    </Text>
-                  </View>
+                  <Text style={[styles.lockedHintText, { color: colors.textSecondary }]}>
+                    Password updates unlock once Supabase Auth is enabled.
+                  </Text>
                 ) : null}
 
-                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                  New Password
-                </Text>
                 <View
                   style={[
                     styles.passwordWrap,
@@ -457,7 +406,7 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
                     style={[styles.passwordInput, { color: colors.textPrimary }]}
                     value={newPassword}
                     onChangeText={setNewPassword}
-                    placeholder="Minimum 6 characters"
+                    placeholder="New password (6+ chars)"
                     placeholderTextColor={colors.textMuted}
                     secureTextEntry={!showPasswords}
                     autoCapitalize="none"
@@ -468,15 +417,12 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
                   >
                     <Ionicons
                       name={showPasswords ? 'eye-off-outline' : 'eye-outline'}
-                      size={17}
+                      size={16}
                       color={colors.textMuted}
                     />
                   </TouchableOpacity>
                 </View>
 
-                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-                  Confirm Password
-                </Text>
                 <TextInput
                   style={[
                     styles.textInput,
@@ -488,7 +434,7 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
                   ]}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
-                  placeholder="Re-enter new password"
+                  placeholder="Confirm new password"
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showPasswords}
                   autoCapitalize="none"
@@ -497,25 +443,25 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
                 <Button
                   title={submitting ? 'Updating...' : 'Update Password'}
                   variant={SUPABASE_AUTH_ENABLED ? 'primary' : 'outline'}
+                  size="sm"
                   onPress={handleSavePassword}
                   disabled={submitting}
                 />
               </View>
             ) : null}
 
-            {/* Action 3: Logout */}
+            <View style={[styles.hairline, { backgroundColor: colors.borderLight }]} />
+
+            {/* Menu Row 3: Log Out */}
             <TouchableOpacity
-              style={[
-                styles.logoutBtn,
-                { backgroundColor: colors.dangerLight, borderColor: colors.danger + '33' },
-              ]}
+              style={styles.logoutRow}
               onPress={handleLogout}
-              activeOpacity={0.8}
+              activeOpacity={0.6}
               accessibilityRole="button"
               accessibilityLabel="Log out"
             >
-              <Ionicons name="log-out-outline" size={18} color={colors.danger} />
-              <Text style={[styles.logoutText, { color: colors.danger }]}>Log Out</Text>
+              <Ionicons name="log-out-outline" size={17} color={colors.danger} />
+              <Text style={[styles.logoutLabel, { color: colors.danger }]}>Log Out</Text>
             </TouchableOpacity>
           </ScrollView>
         </Animated.View>
@@ -540,19 +486,17 @@ const styles = StyleSheet.create({
   dropdownCard: {
     position: 'absolute',
     right: Spacing.sm,
-    width: 300,
-    maxWidth: '92%',
-    borderRadius: Radius.card,
+    width: 268,
+    maxWidth: '88%',
+    borderRadius: 16,
     borderWidth: 1,
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.md,
+    paddingVertical: 4,
     maxHeight: '78%',
   },
   arrowCaret: {
     position: 'absolute',
     top: -6,
-    right: 12,
+    right: 13,
     width: 11,
     height: 11,
     borderTopWidth: 1,
@@ -560,129 +504,132 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
   },
   sheetScrollContent: {
-    gap: Spacing.sm,
-    paddingBottom: Spacing.xs,
+    paddingBottom: 2,
   },
   profileHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
-    paddingBottom: Spacing.xs,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   avatarCircle: {
-    width: 44,
-    height: 44,
+    width: 38,
+    height: 38,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarInitial: {
-    fontSize: 18,
+    fontSize: 15,
     fontFamily: FontFamily.extraBold,
+    color: '#FFFFFF',
   },
   profileInfo: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 1,
   },
-  nameBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  rolePill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: Radius.full,
-  },
-  rolePillText: {
-    fontSize: 10,
+  displayNameText: {
+    fontSize: 14,
     fontFamily: FontFamily.bold,
   },
+  subIdentityText: {
+    fontSize: 11.5,
+    fontFamily: FontFamily.regular,
+  },
   closeBtn: {
-    width: 34,
-    height: 34,
+    width: 26,
+    height: 26,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  hairline: {
+    height: StyleSheet.hairlineWidth,
+    width: '100%',
   },
   feedbackBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: Spacing.sm + 2,
-    borderRadius: Radius.md,
+    gap: 7,
+    marginHorizontal: 12,
+    marginTop: 8,
+    marginBottom: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: Radius.sm,
+  },
+  feedbackText: {
+    flex: 1,
+    fontSize: 12,
+    fontFamily: FontFamily.semiBold,
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.sm + 2,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
-  menuIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  menuRowText: {
+  menuLabel: {
     flex: 1,
-    gap: 1,
-  },
-  formCard: {
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    gap: Spacing.xs + 2,
-  },
-  inputLabel: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontFamily: FontFamily.semiBold,
   },
+  lockTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: Radius.full,
+  },
+  lockTagText: {
+    fontSize: 10,
+    fontFamily: FontFamily.semiBold,
+  },
+  inlineEditor: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 8,
+  },
   textInput: {
-    height: 42,
-    borderRadius: Radius.md,
+    height: 38,
+    borderRadius: Radius.sm + 2,
     borderWidth: 1,
-    paddingHorizontal: Spacing.md,
-    fontSize: 14,
+    paddingHorizontal: 10,
+    fontSize: 13,
     fontFamily: FontFamily.medium,
   },
   passwordWrap: {
-    height: 42,
-    borderRadius: Radius.md,
+    height: 38,
+    borderRadius: Radius.sm + 2,
     borderWidth: 1,
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
   passwordInput: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: FontFamily.medium,
   },
-  lockedNote: {
+  lockedHintText: {
+    fontSize: 11,
+    fontFamily: FontFamily.regular,
+    lineHeight: 15,
+  },
+  logoutRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    padding: Spacing.sm,
-    borderRadius: Radius.sm,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
-  logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    height: 44,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    marginTop: Spacing.xs,
-  },
-  logoutText: {
-    fontSize: 14,
+  logoutLabel: {
+    fontSize: 13.5,
     fontFamily: FontFamily.bold,
   },
 });
