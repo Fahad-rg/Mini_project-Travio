@@ -242,7 +242,7 @@ export default function AuthScreen() {
                         { color: colors.textPrimary, fontFamily: FontFamily.bold },
                       ]}
                     >
-                      Supabase Cloud Login Locked
+                      Cloud Sync Coming Soon
                     </Text>
                     <Text
                       style={[
@@ -250,7 +250,7 @@ export default function AuthScreen() {
                         { color: colors.textSecondary, marginTop: 2, lineHeight: 16 },
                       ]}
                     >
-                      Paused to conserve Supabase credits until enabled. Continue as Guest below for full trip planning.
+                      Email accounts are paused in offline mode. Continue as Guest below to start planning.
                     </Text>
                   </View>
                 </View>
@@ -470,8 +470,8 @@ export default function AuthScreen() {
                 >
                   {isLocked
                     ? mode === 'signin'
-                      ? 'Sign In (Locked)'
-                      : 'Create Account (Locked)'
+                      ? 'Sign In (Paused)'
+                      : 'Create Account (Paused)'
                     : submitting
                     ? 'Please wait...'
                     : mode === 'signin'
@@ -525,7 +525,7 @@ export default function AuthScreen() {
                 color={colors.textMuted}
               />
               <Text style={[styles.footerText, { color: colors.textMuted }]}>
-                Offline-ready · No account required to plan &amp; export trips
+                Saved on this device. No sign-up required.
               </Text>
             </View>
           </ResponsiveContainer>

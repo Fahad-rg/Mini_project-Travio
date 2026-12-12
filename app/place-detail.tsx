@@ -221,14 +221,7 @@ export default function PlaceDetailModal() {
                       icon={<Ionicons name="sparkles" size={11} color={colors.warning} />}
                     />
                   </TouchableOpacity>
-                ) : (
-                  <Badge
-                    label="Verified"
-                    variant="success"
-                    size="sm"
-                    icon={<Ionicons name="checkmark-circle" size={11} color={colors.success} />}
-                  />
-                )}
+                ) : null}
               </View>
             </View>
           </View>
@@ -375,7 +368,7 @@ export default function PlaceDetailModal() {
                   ? `This place is closed on ${place.closedDays
                       .map((d) => DAY_NAMES[d] ?? `Day ${d}`)
                       .join(', ')}.`
-                  : 'Open all week — you can visit any day!'}
+                  : 'Open all week (visit any day)'}
               </Text>
             </View>
 

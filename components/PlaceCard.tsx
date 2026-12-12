@@ -205,14 +205,7 @@ export const PlaceCard = React.memo(function PlaceCard({
                   icon={<Ionicons name="sparkles" size={10} color={colors.warning} />}
                 />
               </TouchableOpacity>
-            ) : (
-              <View style={[styles.verifiedChip, { backgroundColor: colors.successLight }]}>
-                <Ionicons name="checkmark-circle" size={12} color={colors.success} />
-                <Text style={[styles.verifiedText, { color: colors.success, fontFamily: FontFamily.bold }]}>
-                  Verified
-                </Text>
-              </View>
-            )}
+            ) : null}
           </View>
 
           <Text
@@ -430,17 +423,6 @@ const styles = StyleSheet.create({
   },
   name: {
     flex: 1,
-  },
-  verifiedChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: Radius.full,
-  },
-  verifiedText: {
-    fontSize: 10,
   },
   description: {
     lineHeight: 19,

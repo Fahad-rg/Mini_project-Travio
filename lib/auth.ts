@@ -18,7 +18,7 @@ export interface AuthResult {
 }
 
 const LOCKED_MESSAGE =
-  'Supabase login is currently locked to save credits. Tap "Continue as Guest" to plan your trip right away.';
+  'Cloud sign-in is paused in offline mode. Tap "Continue as Guest" to plan right away.';
 
 function validateEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -244,7 +244,7 @@ export async function updatePassword(
       ok: false,
       locked: true,
       error:
-        'Password updates require Supabase Cloud Login to be unlocked.',
+        'Password changes become available once cloud accounts are enabled.',
     };
   }
 

@@ -378,7 +378,7 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
               {!SUPABASE_AUTH_ENABLED ? (
                 <View style={[styles.lockTag, { backgroundColor: colors.surfaceAlt }]}>
                   <Ionicons name="lock-closed" size={10} color={colors.textMuted} />
-                  <Text style={[styles.lockTagText, { color: colors.textMuted }]}>Locked</Text>
+                  <Text style={[styles.lockTagText, { color: colors.textMuted }]}>Paused</Text>
                 </View>
               ) : null}
               <Ionicons
@@ -392,7 +392,7 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
               <View style={[styles.inlineEditor, { backgroundColor: colors.surfaceAlt }]}>
                 {!SUPABASE_AUTH_ENABLED ? (
                   <Text style={[styles.lockedHintText, { color: colors.textSecondary }]}>
-                    Password updates unlock once Supabase Auth is enabled.
+                    Password changes unlock when cloud sync is active.
                   </Text>
                 ) : null}
 

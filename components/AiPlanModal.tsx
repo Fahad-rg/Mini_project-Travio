@@ -149,8 +149,8 @@ export function AiPlanModal({
           {/* Header */}
           <View style={[styles.headerRow, { borderBottomColor: colors.border }]}>
             <View style={styles.headerTitleGroup}>
-              <View style={[styles.sparkleIcon, { backgroundColor: colors.accentLight }]}>
-                <Ionicons name="sparkles" size={18} color={colors.accentDark} />
+              <View style={[styles.sparkleIcon, { backgroundColor: colors.primarySoft }]}>
+                <Ionicons name="compass-outline" size={18} color={colors.primary} />
               </View>
               <View>
                 <Text
@@ -159,7 +159,7 @@ export function AiPlanModal({
                     { color: colors.textPrimary, fontFamily: FontFamily.bold },
                   ]}
                 >
-                  AI Trip Draft
+                  Smart Trip Draft
                 </Text>
                 <Text style={[Typography.caption, { color: colors.textSecondary }]}>
                   {city} · {preferences.days} {preferences.days === 1 ? 'Day' : 'Days'}
@@ -248,7 +248,7 @@ export function AiPlanModal({
                       accessibilityRole="button"
                       accessibilityLabel={ex}
                     >
-                      <Ionicons name="sparkles-outline" size={12} color={colors.primary} />
+                      <Ionicons name="compass-outline" size={12} color={colors.primary} />
                       <Text
                         style={[
                           styles.exampleChipText,

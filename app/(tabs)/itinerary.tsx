@@ -640,11 +640,11 @@ export default function ItineraryScreen() {
                       setAiPlanModalVisible(true);
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel="Open AI Itinerary Planner"
+                    accessibilityLabel="Open Smart Trip Builder"
                   >
-                    <Ionicons name="sparkles" size={14} color={colors.accentDark} />
+                    <Ionicons name="compass-outline" size={14} color={colors.primary} />
                     <Text style={[styles.actionPillText, { color: colors.textPrimary }]}>
-                      AI Plan
+                      Smart Plan
                     </Text>
                   </TouchableOpacity>
 
