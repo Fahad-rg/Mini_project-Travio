@@ -679,5 +679,6 @@ if (supabaseUrl && supabaseAnonKey && supabaseUrl.startsWith('http')) {
   }
 }
 
+export const supabaseClientInstance = defaultSupabaseClient;
 export const placesRepository = createPlacesRepository(defaultSupabaseClient);
 export default placesRepository;

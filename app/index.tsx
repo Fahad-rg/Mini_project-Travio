@@ -1,13 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import { Href, useRouter } from 'expo-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  Platform,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
   useColorScheme,
 } from 'react-native';
@@ -24,7 +22,6 @@ import Svg, {
 import { TravioEmblem } from '@/components/TravioLogo';
 import { FontFamily, Radius, Spacing, Typography, useThemeColors } from '@/constants/theme';
 import { buildCubicBezierKeyframes, Point2D } from '@/lib/bezier';
-import { triggerHaptic } from '@/lib/haptics';
 
 const STAGE_W = 280;
 const STAGE_H = 180;
@@ -39,8 +36,11 @@ const ROUTE_D = `M ${ROUTE_P0.x} ${ROUTE_P0.y} C ${ROUTE_P1.x} ${ROUTE_P1.y}, ${
 
 const LOADING_MESSAGES = [
   'Preparing destinations & routes...',
-  'Ready to plan your trip',
+  'Loading curated Karnataka guides...',
+  'Opening sign in...',
 ] as const;
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export default function Index() {
   const router = useRouter();
@@ -48,8 +48,7 @@ export default function Index() {
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
 
-  const [readyToStart, setReadyToStart] = useState(false);
-  const [navigating, setNavigating] = useState(false);
+  const navigatedRef = useRef(false);
   const [statusStep, setStatusStep] = useState(0);
 
   // Sample exact points along the route so the plane glides and banks smoothly
@@ -118,262 +117,233 @@ export default function Index() {
   const [loaderOpacity] = useState(() => new Animated.Value(0));
   const [loaderFillX] = useState(() => new Animated.Value(-LOADER_W));
 
-  // Start Planning button
-  const [ctaOpacity] = useState(() => new Animated.Value(0));
-  const [ctaTranslateY] = useState(() => new Animated.Value(16));
-
   useEffect(() => {
+    const navigateToAuth = () => {
+      if (navigatedRef.current) return;
+      navigatedRef.current = true;
+      router.replace('/auth' as Href);
+    };
+
     const floatLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(pinFloatY, {
-          toValue: -3,
-          duration: 1800,
+          toValue: -4,
+          duration: 1400,
           easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(pinFloatY, {
           toValue: 0,
-          duration: 1800,
+          duration: 1400,
           easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ])
     );
 
-    const statusTimer = setTimeout(() => setStatusStep(1), 400);
+    const statusTimer1 = setTimeout(() => setStatusStep(1), 1700);
+    const statusTimer2 = setTimeout(() => setStatusStep(2), 3400);
+    const fallbackNavTimer = setTimeout(navigateToAuth, 5200);
 
-    // Ultra-snappy ~0.6s editorial travel launch choreography
+    // Total 5-second (5000 ms) smooth launch choreography
     const choreography = Animated.sequence([
-      // 1. Topographic map canvas & dotted planned route open smoothly
+      // 1. Topographic map backdrop & origin marker open cleanly (~750 ms)
       Animated.parallel([
         Animated.timing(mapOpacity, {
           toValue: 1,
-          duration: 140,
+          duration: 600,
           easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(mapScale, {
           toValue: 1,
-          duration: 150,
+          duration: 650,
           easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.sequence([
-          Animated.delay(30),
+          Animated.delay(200),
           Animated.parallel([
             Animated.timing(routeGuideOpacity, {
               toValue: 1,
-              duration: 110,
-              useNativeDriver: true,
+              duration: 450,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.spring(originPop, {
               toValue: 1,
               friction: 6,
-              tension: 120,
-              useNativeDriver: true,
+              tension: 100,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.timing(originRipple, {
               toValue: 1,
-              duration: 180,
+              duration: 650,
               easing: Easing.out(Easing.cubic),
-              useNativeDriver: true,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
           ]),
         ]),
       ]),
 
-      // 2. Airplane traces scenic route; central Travio pin drops cleanly mid-flight
+      // 2. Airplane glides scenic route (~2.0s), emblem drops, typography + loader bar fill smoothly (~3.9s total)
       Animated.parallel([
         Animated.sequence([
           Animated.timing(planeOpacity, {
             toValue: 1,
-            duration: 60,
-            useNativeDriver: true,
+            duration: 200,
+            useNativeDriver: USE_NATIVE_DRIVER,
           }),
-          Animated.delay(180),
+          Animated.delay(1600),
           Animated.timing(planeOpacity, {
             toValue: 0,
-            duration: 60,
-            useNativeDriver: true,
+            duration: 250,
+            useNativeDriver: USE_NATIVE_DRIVER,
           }),
         ]),
         Animated.timing(flightProgress, {
           toValue: 1,
-          duration: 280,
+          duration: 2050,
           easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
-        // Drop main Travio pin cleanly above center route as flight passes midpoint
+        // Drop main Travio origami emblem above center route
         Animated.sequence([
-          Animated.delay(90),
+          Animated.delay(600),
           Animated.parallel([
             Animated.timing(pinOpacity, {
               toValue: 1,
-              duration: 100,
-              useNativeDriver: true,
+              duration: 400,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.spring(pinDropY, {
               toValue: 0,
-              friction: 6.5,
-              tension: 110,
-              useNativeDriver: true,
+              friction: 6,
+              tension: 80,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.spring(pinScale, {
               toValue: 1,
-              friction: 6.5,
-              tension: 110,
-              useNativeDriver: true,
+              friction: 6,
+              tension: 80,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.timing(pinShadowOpacity, {
               toValue: 1,
-              duration: 100,
-              useNativeDriver: true,
+              duration: 400,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.spring(pinShadowScale, {
               toValue: 1,
               friction: 7,
-              tension: 100,
-              useNativeDriver: true,
+              tension: 80,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
           ]),
         ]),
-        // Pop destination beacon + subtle map arrival ripple at end of flight
+        // Destination beacon + arrival ripple at end of flight
         Animated.sequence([
-          Animated.delay(220),
+          Animated.delay(1800),
           Animated.parallel([
             Animated.spring(destPop, {
               toValue: 1,
               friction: 6,
-              tension: 120,
-              useNativeDriver: true,
+              tension: 95,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.timing(destRipple, {
               toValue: 1,
-              duration: 160,
+              duration: 600,
               easing: Easing.out(Easing.cubic),
-              useNativeDriver: true,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
           ]),
         ]),
         // Editorial brand typography glides cleanly into place
         Animated.sequence([
-          Animated.delay(100),
+          Animated.delay(1200),
           Animated.parallel([
             Animated.timing(titleOpacity, {
               toValue: 1,
-              duration: 140,
+              duration: 500,
               easing: Easing.out(Easing.cubic),
-              useNativeDriver: true,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.timing(titleTranslateY, {
               toValue: 0,
-              duration: 140,
+              duration: 500,
               easing: Easing.out(Easing.cubic),
-              useNativeDriver: true,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.sequence([
-              Animated.delay(30),
+              Animated.delay(220),
               Animated.parallel([
                 Animated.timing(taglineOpacity, {
                   toValue: 1,
-                  duration: 120,
+                  duration: 450,
                   easing: Easing.out(Easing.cubic),
-                  useNativeDriver: true,
+                  useNativeDriver: USE_NATIVE_DRIVER,
                 }),
                 Animated.timing(taglineTranslateY, {
                   toValue: 0,
-                  duration: 120,
+                  duration: 450,
                   easing: Easing.out(Easing.cubic),
-                  useNativeDriver: true,
+                  useNativeDriver: USE_NATIVE_DRIVER,
                 }),
               ]),
             ]),
           ]),
         ]),
-      ]),
-
-      // 3. Quick travel preparation progress track (~140ms)
-      Animated.parallel([
-        Animated.timing(loaderOpacity, {
-          toValue: 1,
-          duration: 60,
-          useNativeDriver: true,
-        }),
-        Animated.timing(loaderFillX, {
-          toValue: 0,
-          duration: 140,
-          easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ]),
-
-      // 4. Cross-fade loader cleanly into primary Start button
-      Animated.parallel([
-        Animated.timing(loaderOpacity, {
-          toValue: 0,
-          duration: 60,
-          useNativeDriver: true,
-        }),
+        // Progress track fades in after tagline and fills smoothly until 4.75s
         Animated.sequence([
-          Animated.delay(20),
+          Animated.delay(1650),
           Animated.parallel([
-            Animated.timing(ctaOpacity, {
+            Animated.timing(loaderOpacity, {
               toValue: 1,
-              duration: 100,
-              easing: Easing.out(Easing.cubic),
-              useNativeDriver: true,
+              duration: 300,
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
-            Animated.timing(ctaTranslateY, {
+            Animated.timing(loaderFillX, {
               toValue: 0,
-              duration: 100,
-              easing: Easing.out(Easing.cubic),
-              useNativeDriver: true,
+              duration: 2250,
+              easing: Easing.inOut(Easing.cubic),
+              useNativeDriver: USE_NATIVE_DRIVER,
             }),
           ]),
         ]),
       ]),
-    ]);
 
-    const safetyTimer = setTimeout(() => {
-      mapOpacity.setValue(1);
-      mapScale.setValue(1);
-      routeGuideOpacity.setValue(1);
-      flightProgress.setValue(1);
-      planeOpacity.setValue(0);
-      originPop.setValue(1);
-      destPop.setValue(1);
-      pinOpacity.setValue(1);
-      pinDropY.setValue(0);
-      pinScale.setValue(1);
-      pinShadowOpacity.setValue(1);
-      pinShadowScale.setValue(1);
-      titleOpacity.setValue(1);
-      titleTranslateY.setValue(0);
-      taglineOpacity.setValue(1);
-      taglineTranslateY.setValue(0);
-      loaderOpacity.setValue(0);
-      ctaOpacity.setValue(1);
-      ctaTranslateY.setValue(0);
-      setStatusStep(1);
-      setReadyToStart(true);
-      floatLoop.start();
-    }, 750);
+      // 3. Brief settle + smooth fade-out (~400 ms) -> total ~5.0s
+      Animated.delay(150),
+      Animated.timing(screenOpacity, {
+        toValue: 0,
+        duration: 250,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
+    ]);
 
     choreography.start(({ finished }) => {
       if (finished) {
-        clearTimeout(safetyTimer);
-        setReadyToStart(true);
-        floatLoop.start();
+        clearTimeout(fallbackNavTimer);
+        navigateToAuth();
       }
     });
 
+    const floatTimer = setTimeout(() => {
+      floatLoop.start();
+    }, 1500);
+
     return () => {
-      clearTimeout(safetyTimer);
-      clearTimeout(statusTimer);
+      clearTimeout(statusTimer1);
+      clearTimeout(statusTimer2);
+      clearTimeout(fallbackNavTimer);
+      clearTimeout(floatTimer);
       choreography.stop();
       floatLoop.stop();
     };
   }, [
+    router,
+    screenOpacity,
     mapOpacity,
     mapScale,
     routeGuideOpacity,
@@ -395,24 +365,7 @@ export default function Index() {
     taglineTranslateY,
     loaderOpacity,
     loaderFillX,
-    ctaOpacity,
-    ctaTranslateY,
   ]);
-
-  const handleStartPress = () => {
-    if (!readyToStart || navigating) return;
-    setNavigating(true);
-    triggerHaptic('medium');
-
-    Animated.timing(screenOpacity, {
-      toValue: 0,
-      duration: 180,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start(() => {
-      router.replace('/preferences');
-    });
-  };
 
   // Interpolations
   const maskOuterX = flightProgress.interpolate({
@@ -726,7 +679,7 @@ export default function Index() {
           </View>
         </Animated.View>
 
-        {/* Footer Slot: Calm Loading Progress -> Tailored Primary Start Button */}
+        {/* Footer Slot: 5-Second Animated Loading Progress (auto-navigates to Auth) */}
         <View style={styles.footerSlot}>
           <Animated.View
             pointerEvents="none"
@@ -750,48 +703,6 @@ export default function Index() {
             </View>
             <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
               {LOADING_MESSAGES[statusStep]}
-            </Text>
-          </Animated.View>
-
-          <Animated.View
-            pointerEvents={readyToStart ? 'auto' : 'none'}
-            style={[
-              styles.ctaWrapper,
-              {
-                opacity: ctaOpacity,
-                transform: [{ translateY: ctaTranslateY }],
-              },
-            ]}
-          >
-            <TouchableOpacity
-              onPress={handleStartPress}
-              activeOpacity={0.88}
-              disabled={!readyToStart || navigating}
-              accessibilityRole="button"
-              accessibilityLabel="Start Planning"
-              style={[
-                styles.startButtonShadow,
-                { shadowColor: colors.primary },
-              ]}
-            >
-              <LinearGradient
-                colors={isDark ? ['#2DD4BF', '#0D9488'] : ['#0F968C', '#0A5C56']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.startButtonGradient}
-              >
-                <Text style={styles.startButtonText}>Start Planning</Text>
-                <View style={styles.startButtonArrowCircle}>
-                  <Ionicons
-                    name="arrow-forward"
-                    size={18}
-                    color={isDark ? '#064E3B' : '#0A5C56'}
-                  />
-                </View>
-              </LinearGradient>
-            </TouchableOpacity>
-            <Text style={[styles.ctaCaption, { color: colors.textMuted }]}>
-              Set your destination, budget & pace
             </Text>
           </Animated.View>
         </View>
@@ -955,50 +866,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   loadingText: {
-    ...Typography.caption,
-    fontFamily: FontFamily.medium,
-  },
-  ctaWrapper: {
-    width: '100%',
-    alignItems: 'center',
-    gap: Spacing.sm + 2,
-  },
-  startButtonShadow: {
-    borderRadius: Radius.full,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.28,
-    shadowRadius: 16,
-    elevation: 6,
-  },
-  startButtonGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 14,
-    height: 58,
-    minWidth: 226,
-    paddingLeft: 26,
-    paddingRight: 8,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
-  },
-  startButtonText: {
-    fontFamily: FontFamily.bold,
-    fontWeight: '700',
-    fontSize: 17,
-    letterSpacing: 0.2,
-    color: '#FFFFFF',
-  },
-  startButtonArrowCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaCaption: {
     ...Typography.caption,
     fontFamily: FontFamily.medium,
   },

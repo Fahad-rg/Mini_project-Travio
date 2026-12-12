@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, {
-  Circle,
   Defs,
   G,
   LinearGradient as SvgLinearGradient,
@@ -17,8 +16,7 @@ interface TravioEmblemProps {
 }
 
 /**
- * Unboxed bespoke Travio emblem: three-facet folded origami travel glider
- * soaring across a warm golden horizon sun.
+ * Unboxed bespoke Travio emblem: three-facet folded origami travel glider.
  */
 export function TravioEmblem({ size = 48, tone = 'light' }: TravioEmblemProps) {
   const upperWingStart = tone === 'dark' ? '#5EEAD4' : '#14B8A6';
@@ -30,11 +28,6 @@ export function TravioEmblem({ size = 48, tone = 'light' }: TravioEmblemProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64">
       <Defs>
-        <SvgLinearGradient id="travioSunDisc" x1="0%" y1="0%" x2="100%" y2="100%">
-          <Stop offset="0%" stopColor="#FDE68A" />
-          <Stop offset="65%" stopColor="#FBBF24" />
-          <Stop offset="100%" stopColor="#D97706" />
-        </SvgLinearGradient>
         <SvgLinearGradient id="travioUpperWing" x1="0%" y1="40%" x2="100%" y2="0%">
           <Stop offset="0%" stopColor={upperWingStart} />
           <Stop offset="100%" stopColor={upperWingEnd} />
@@ -44,9 +37,6 @@ export function TravioEmblem({ size = 48, tone = 'light' }: TravioEmblemProps) {
           <Stop offset="100%" stopColor={lowerWingEnd} />
         </SvgLinearGradient>
       </Defs>
-
-      {/* Warm horizon sun softly tucked behind the soaring glider wing */}
-      <Circle cx="23" cy="18" r="8.5" fill="url(#travioSunDisc)" />
 
       {/* Three-facet folded origami paper glider */}
       <G>

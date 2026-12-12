@@ -66,3 +66,10 @@ export const CITY_CENTERS: Record<string, { lat: number; lng: number }> = {
   Hampi: { lat: 15.335, lng: 76.46 },
   Hosapete: { lat: 15.335, lng: 76.46 },
 };
+
+/**
+ * Controls whether Supabase cloud authentication calls are active.
+ * Kept locked (false) by default so auth traffic does not consume Supabase credits
+ * until explicitly enabled.
+ */
+export const SUPABASE_AUTH_ENABLED = false;
