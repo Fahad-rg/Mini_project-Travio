@@ -59,40 +59,53 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
     message: string;
   } | null>(null);
 
-  const [slideAnim] = useState(() => new Animated.Value(-380));
+  const [slideAnim] = useState(() => new Animated.Value(-16));
+  const [scaleAnim] = useState(() => new Animated.Value(0.94));
   const [backdropAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!visible) return;
-    slideAnim.setValue(-380);
+    slideAnim.setValue(-16);
+    scaleAnim.setValue(0.94);
     backdropAnim.setValue(0);
     Animated.parallel([
       Animated.spring(slideAnim, {
         toValue: 0,
-        friction: 9,
-        tension: 72,
+        friction: 8,
+        tension: 120,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 8,
+        tension: 120,
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(backdropAnim, {
         toValue: 1,
-        duration: 210,
+        duration: 160,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
     ]).start();
-  }, [visible, slideAnim, backdropAnim]);
+  }, [visible, slideAnim, scaleAnim, backdropAnim]);
 
   const dismissWithAnimation = () => {
     Animated.parallel([
       Animated.timing(slideAnim, {
-        toValue: -420,
-        duration: 180,
+        toValue: -14,
+        duration: 140,
         easing: Easing.in(Easing.cubic),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
+      Animated.timing(scaleAnim, {
+        toValue: 0.94,
+        duration: 140,
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(backdropAnim, {
         toValue: 0,
-        duration: 180,
+        duration: 140,
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
     ]).start(() => {
@@ -188,16 +201,27 @@ export function UserMenuDrawer({ visible, onClose }: UserMenuDrawerProps) {
 
         <Animated.View
           style={[
-            styles.sheet,
+            styles.dropdownCard,
             {
+              top: insets.top + 54,
               backgroundColor: colors.surface,
-              borderBottomColor: colors.border,
-              paddingTop: Math.max(insets.top, 12) + Spacing.sm,
-              transform: [{ translateY: slideAnim }],
+              borderColor: colors.border,
+              opacity: backdropAnim,
+              transform: [{ translateY: slideAnim }, { scale: scaleAnim }],
               ...Shadows.lg,
             },
           ]}
         >
+          <View
+            style={[
+              styles.arrowCaret,
+              {
+                backgroundColor: colors.surface,
+                borderTopColor: colors.border,
+                borderLeftColor: colors.border,
+              },
+            ]}
+          />
           <ScrollView
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -511,18 +535,29 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(15, 23, 42, 0.22)',
   },
-  sheet: {
-    width: '100%',
-    maxWidth: 520,
-    alignSelf: 'center',
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    borderBottomWidth: 1,
+  dropdownCard: {
+    position: 'absolute',
+    right: Spacing.sm,
+    width: 300,
+    maxWidth: '92%',
+    borderRadius: Radius.card,
+    borderWidth: 1,
     paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.md,
     paddingBottom: Spacing.md,
-    maxHeight: '82%',
+    maxHeight: '78%',
+  },
+  arrowCaret: {
+    position: 'absolute',
+    top: -6,
+    right: 12,
+    width: 11,
+    height: 11,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    transform: [{ rotate: '45deg' }],
   },
   sheetScrollContent: {
     gap: Spacing.sm,
