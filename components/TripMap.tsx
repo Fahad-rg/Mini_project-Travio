@@ -4,7 +4,7 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 
 import { CITY_CENTERS } from '@/constants/config';
 import { getDayColor, useThemeColors } from '@/constants/theme';
-import { formatINR } from '@/lib/format';
+import { formatPlacePrimaryFact } from '@/lib/format';
 import { Place, Stop } from '@/types';
 
 export interface TripMapRef {
@@ -83,7 +83,7 @@ function buildLeafletHtml(
         name: place.name,
         lat: place.lat,
         lng: place.lng,
-        feeLabel: place.entryFee > 0 ? formatINR(place.entryFee) : 'Free',
+        feeLabel: formatPlacePrimaryFact(place),
         durationMins: s.customVisitMins ?? place.avgVisitMins,
         color: getDayColor(s.day),
       };

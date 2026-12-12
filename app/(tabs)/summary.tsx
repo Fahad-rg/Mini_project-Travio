@@ -29,7 +29,7 @@ import {
   useThemeColors,
 } from '@/constants/theme';
 import { getCostBreakdownDonut } from '@/lib/analytics';
-import { formatINR, formatTime12h } from '@/lib/format';
+import { formatINR, formatPlacePrimaryFact, formatTime12h } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
 import { formatDurationMins, getBudgetStatus } from '@/lib/tripCalc';
@@ -99,7 +99,7 @@ export default function SummaryScreen() {
         dayPlan.stops.forEach((s, idx) => {
           const place = placesMap.get(s.placeId);
           const name = place ? place.name : s.placeId;
-          const fee = place ? (place.entryFee === 0 ? 'Free' : formatINR(place.entryFee)) : '';
+          const fee = place ? formatPlacePrimaryFact(place) : '';
           message += `  ${idx + 1}. ${formatTime12h(s.arrival)} - ${formatTime12h(s.departure)}: ${name} (${fee})\n`;
         });
       }
@@ -458,12 +458,18 @@ export default function SummaryScreen() {
                                   {formatTime12h(schedStop.arrival)} – {formatTime12h(schedStop.departure)}
                                 </Text>
                                 <Badge
-                                  label={
-                                    place?.entryFee === 0
-                                      ? 'Free'
-                                      : formatINR(place?.entryFee ?? 0)
+                                  label={place ? formatPlacePrimaryFact(place) : 'Free'}
+                                  variant={
+                                    place?.category === 'food'
+                                      ? place.dietaryType === 'veg'
+                                        ? 'success'
+                                        : place.dietaryType === 'nonveg'
+                                        ? 'danger'
+                                        : 'neutral'
+                                      : place?.entryFee === 0
+                                      ? 'success'
+                                      : 'neutral'
                                   }
-                                  variant={place?.entryFee === 0 ? 'success' : 'neutral'}
                                   size="sm"
                                 />
                               </View>
@@ -472,7 +478,7 @@ export default function SummaryScreen() {
                               </Text>
                               {place ? (
                                 <Text style={[styles.timelinePlaceCat, { color: colors.textMuted }]}>
-                                  {place.category} · {place.avgVisitMins}m visit
+                                  {place.category} · Avg spending time: {place.avgVisitMins}m
                                 </Text>
                               ) : null}
                             </View>

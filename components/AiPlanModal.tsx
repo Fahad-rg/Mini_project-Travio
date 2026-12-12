@@ -23,7 +23,7 @@ import {
   useThemeColors,
 } from '@/constants/theme';
 import { placesRepository } from '@/lib/data/placesRepository';
-import { formatINR } from '@/lib/format';
+import { formatINR, formatPlacePrimaryFact } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { calculateTrip, formatDurationMins } from '@/lib/tripCalc';
 import { AiPlanResult, Place, Preferences, Stop } from '@/types';
@@ -419,8 +419,7 @@ export function AiPlanModal({
 
                         {place ? (
                           <Text style={[styles.metaText, { color: colors.textMuted }]}>
-                            {place.entryFee > 0 ? formatINR(place.entryFee) : 'Free'} ·{' '}
-                            {place.avgVisitMins}m · {place.openTime}–{place.closeTime}
+                            {formatPlacePrimaryFact(place)} · Avg spending time: {place.avgVisitMins}m · {place.openTime}–{place.closeTime}
                           </Text>
                         ) : null}
                       </View>

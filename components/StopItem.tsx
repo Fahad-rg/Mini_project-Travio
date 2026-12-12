@@ -21,7 +21,7 @@ import {
   getDayColor,
   useThemeColors,
 } from '@/constants/theme';
-import { formatINR, formatTime12h } from '@/lib/format';
+import { formatPlacePrimaryFact, formatTime12h } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { Place, Stop } from '@/types';
 
@@ -67,7 +67,17 @@ export const StopItem = React.memo(function StopItem({
 
   const currentDuration = stop.customVisitMins ?? place.avgVisitMins;
   const isCustomized = stop.customVisitMins !== undefined;
-  const formattedFee = place.entryFee === 0 ? 'Free' : formatINR(place.entryFee);
+  const primaryFact = formatPlacePrimaryFact(place);
+  const primaryBadgeVariant =
+    place.category === 'food'
+      ? place.dietaryType === 'veg'
+        ? 'success'
+        : place.dietaryType === 'nonveg'
+        ? 'danger'
+        : 'neutral'
+      : place.entryFee === 0
+      ? 'success'
+      : 'neutral';
   const dayColor = getDayColor(stop.day);
   const categoryLabel = CATEGORY_META[place.category]?.label ?? place.category;
 
@@ -168,8 +178,8 @@ export const StopItem = React.memo(function StopItem({
           <View style={[styles.bottomRow, { borderTopColor: colors.borderLight }]}>
             <View style={styles.metaGroup}>
               <Badge
-                label={formattedFee}
-                variant={place.entryFee === 0 ? 'success' : 'neutral'}
+                label={primaryFact}
+                variant={primaryBadgeVariant}
                 size="sm"
               />
               <Badge label={categoryLabel} variant="outline" size="sm" />
@@ -187,7 +197,7 @@ export const StopItem = React.memo(function StopItem({
                   setShowEditDurationModal(true);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`Visit duration ${currentDuration} minutes. Tap to edit.`}
+                accessibilityLabel={`Avg spending time ${currentDuration} minutes. Tap to edit.`}
               >
                 <Text
                   style={[
@@ -198,7 +208,7 @@ export const StopItem = React.memo(function StopItem({
                     },
                   ]}
                 >
-                  {currentDuration}m
+                  Avg Spending Time: {currentDuration}m
                 </Text>
                 <Ionicons
                   name="pencil"
@@ -274,10 +284,10 @@ export const StopItem = React.memo(function StopItem({
             ]}
           >
             <Text style={[Typography.title2, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
-              Visit Duration
+              Avg Spending Time
             </Text>
             <Text style={[Typography.body, { color: colors.textSecondary, textAlign: 'center' }]}>
-              Recommended time for {place.name} is {place.avgVisitMins} mins. Adjust for your pace:
+              Recommended avg spending time for {place.name} is {place.avgVisitMins} mins. Adjust for your pace:
             </Text>
 
             <View

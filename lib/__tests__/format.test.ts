@@ -1,4 +1,9 @@
-import { formatINR, formatTime12h } from '@/lib/format';
+import {
+  formatDietaryLabel,
+  formatINR,
+  formatPlacePrimaryFact,
+  formatTime12h,
+} from '@/lib/format';
 
 describe('formatINR utility (lib/format.ts)', () => {
   test('formats small amounts correctly', () => {
@@ -66,5 +71,27 @@ describe('formatTime12h utility (lib/format.ts)', () => {
     expect(formatTime12h('')).toBe('');
     expect(formatTime12h('invalid')).toBe('invalid');
     expect(formatTime12h('25:00')).toBe('25:00');
+  });
+});
+
+describe('formatDietaryLabel & formatPlacePrimaryFact (lib/format.ts)', () => {
+  test('formats dietary labels for food menus', () => {
+    expect(formatDietaryLabel('veg')).toBe('Veg');
+    expect(formatDietaryLabel('nonveg')).toBe('Non-Veg');
+    expect(formatDietaryLabel('veg_nonveg')).toBe('Veg & Non-Veg');
+  });
+
+  test('replaces entry fees with Menu dietary label only for food places', () => {
+    expect(
+      formatPlacePrimaryFact({ category: 'food', entryFee: 0, dietaryType: 'veg' })
+    ).toBe('Menu: Veg');
+    expect(
+      formatPlacePrimaryFact({ category: 'food', entryFee: 0, dietaryType: 'nonveg' })
+    ).toBe('Menu: Non-Veg');
+    expect(
+      formatPlacePrimaryFact({ category: 'food', entryFee: 0, dietaryType: 'veg_nonveg' })
+    ).toBe('Menu: Veg & Non-Veg');
+    expect(formatPlacePrimaryFact({ category: 'historical', entryFee: 0 })).toBe('Free');
+    expect(formatPlacePrimaryFact({ category: 'museum', entryFee: 100 })).toBe('₹100');
   });
 });

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { FontFamily, Radius } from '@/constants/theme';
+import { formatDietaryLabel } from '@/lib/format';
 import { DietaryType } from '@/types';
 
 interface DietaryBadgeProps {
@@ -21,8 +22,7 @@ function DietaryMark({ variant }: { variant: 'veg' | 'nonveg' }) {
  * Compact Indian FSSAI-style dietary pill shown directly below the Food category tag.
  */
 export function DietaryBadge({ type }: DietaryBadgeProps) {
-  const label =
-    type === 'veg' ? 'Veg' : type === 'nonveg' ? 'Non-Veg' : 'Veg & Non-Veg';
+  const label = formatDietaryLabel(type);
 
   return (
     <View

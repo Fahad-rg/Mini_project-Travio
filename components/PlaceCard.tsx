@@ -26,7 +26,7 @@ import {
   useThemeColors,
 } from '@/constants/theme';
 import { PLACE_IMAGES } from '@/lib/data/placeImages';
-import { formatINR } from '@/lib/format';
+import { formatPlacePrimaryFact } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { Place } from '@/types';
 
@@ -76,8 +76,17 @@ export const PlaceCard = React.memo(function PlaceCard({
   const [showAiModal, setShowAiModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
 
-  const formattedFee = place.entryFee === 0 ? 'Free' : formatINR(place.entryFee);
-  const isFree = place.entryFee === 0;
+  const isFood = place.category === 'food';
+  const primaryFact = formatPlacePrimaryFact(place);
+  const badgeColors = isFood
+    ? place.dietaryType === 'veg'
+      ? { bg: colors.successLight, text: colors.success }
+      : place.dietaryType === 'nonveg'
+      ? { bg: colors.dangerLight, text: colors.danger }
+      : { bg: colors.surfaceAlt, text: colors.textPrimary }
+    : place.entryFee === 0
+    ? { bg: colors.successLight, text: colors.success }
+    : { bg: colors.surfaceAlt, text: colors.textPrimary };
 
   const closedDaysText =
     place.closedDays && place.closedDays.length > 0
@@ -112,7 +121,7 @@ export const PlaceCard = React.memo(function PlaceCard({
         ]}
         onPress={() => onPress(place.id)}
         accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
-        accessibilityLabel={`${place.name}, ${place.category}, ${formattedFee}. Tap for details.`}
+        accessibilityLabel={`${place.name}, ${place.category}, ${primaryFact}. Tap for details.`}
       >
         {/* Photo Header */}
         <View style={styles.imageContainer}>
@@ -250,25 +259,25 @@ export const PlaceCard = React.memo(function PlaceCard({
               <View
                 style={[
                   styles.feeBadge,
-                  { backgroundColor: isFree ? colors.successLight : colors.surfaceAlt },
+                  { backgroundColor: badgeColors.bg },
                 ]}
               >
                 <Text
                   style={[
                     styles.feeText,
                     {
-                      color: isFree ? colors.success : colors.textPrimary,
+                      color: badgeColors.text,
                       fontFamily: FontFamily.bold,
                     },
                   ]}
                 >
-                  {formattedFee}
+                  {primaryFact}
                 </Text>
               </View>
 
               <Text style={[styles.factDot, { color: colors.textMuted }]}>·</Text>
               <Text style={[styles.factText, { color: colors.textSecondary, fontFamily: FontFamily.medium }]}>
-                {place.avgVisitMins}m
+                Avg Spending Time: {place.avgVisitMins}m
               </Text>
             </View>
 

@@ -1,7 +1,33 @@
 /**
- * Travio Indian Rupee (INR) Formatting Utility
+ * Travio Formatting Utilities
  * All destinations and expenses in Travio are in India (INR).
  */
+import { Category, DietaryType } from '@/types';
+
+/**
+ * Maps dietary type codes to user-facing Indian menu labels.
+ */
+export function formatDietaryLabel(type?: DietaryType): string {
+  if (type === 'veg') return 'Veg';
+  if (type === 'nonveg') return 'Non-Veg';
+  return 'Veg & Non-Veg';
+}
+
+/**
+ * Returns the primary badge/essential text for a place:
+ * - For food spots: dietary menu label ("Menu: Veg", "Menu: Non-Veg", "Menu: Veg & Non-Veg")
+ * - For all other places: formatted entry fee ("Free" or "₹...")
+ */
+export function formatPlacePrimaryFact(place: {
+  category: Category;
+  entryFee: number;
+  dietaryType?: DietaryType;
+}): string {
+  if (place.category === 'food') {
+    return `Menu: ${formatDietaryLabel(place.dietaryType)}`;
+  }
+  return place.entryFee === 0 ? 'Free' : formatINR(place.entryFee);
+}
 
 /**
  * Formats a numeric amount in INR using standard Indian digit grouping (e.g. ₹1,25,000).

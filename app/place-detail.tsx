@@ -30,7 +30,7 @@ import {
 } from '@/constants/theme';
 import { CURATED_PLACES_BY_CITY_ID } from '@/lib/data/curatedDestinations';
 import { PLACE_IMAGES } from '@/lib/data/placeImages';
-import { formatINR, formatTime12h } from '@/lib/format';
+import { formatDietaryLabel, formatINR, formatTime12h } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces } from '@/lib/hooks';
 import { useTripStore } from '@/store/tripStore';
@@ -92,6 +92,7 @@ export default function PlaceDetailModal() {
   }
 
   const isAdded = stops.some((s) => s.placeId === place.id);
+  const isFood = place.category === 'food';
   const formattedFee = place.entryFee === 0 ? 'Free' : formatINR(place.entryFee);
   const is24Hours =
     place.openTime === '00:00' &&
@@ -278,12 +279,18 @@ export default function PlaceDetailModal() {
 
             <View style={styles.infoGrid}>
               <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
-                <Ionicons name="cash-outline" size={20} color={colors.primary} />
-                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Entry</Text>
-                <Text style={[styles.infoValue, { color: colors.textPrimary }]}>
-                  {formattedFee}
+                <Ionicons
+                  name={isFood ? 'restaurant-outline' : 'cash-outline'}
+                  size={20}
+                  color={colors.primary}
+                />
+                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
+                  {isFood ? 'Menu' : 'Entry'}
                 </Text>
-                {place.foreignerFee !== undefined && place.foreignerFee !== null ? (
+                <Text style={[styles.infoValue, { color: colors.textPrimary }]}>
+                  {isFood ? formatDietaryLabel(place.dietaryType) : formattedFee}
+                </Text>
+                {!isFood && place.foreignerFee !== undefined && place.foreignerFee !== null ? (
                   <Text
                     style={[
                       Typography.tiny,
@@ -307,7 +314,9 @@ export default function PlaceDetailModal() {
 
               <View style={[styles.infoBox, { backgroundColor: colors.surfaceAlt }]}>
                 <Ionicons name="time-outline" size={20} color={colors.primary} />
-                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Avg Time</Text>
+                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
+                  Avg Spending Time
+                </Text>
                 <Text style={[styles.infoValue, { color: colors.textPrimary }]}>
                   {place.avgVisitMins} mins
                 </Text>
