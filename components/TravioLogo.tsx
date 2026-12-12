@@ -19,11 +19,13 @@ interface TravioEmblemProps {
  * Unboxed bespoke Travio emblem: three-facet folded origami travel glider.
  */
 export function TravioEmblem({ size = 48, tone = 'light' }: TravioEmblemProps) {
-  const upperWingStart = tone === 'dark' ? '#5EEAD4' : '#14B8A6';
-  const upperWingEnd = tone === 'dark' ? '#14B8A6' : '#0D9488';
-  const lowerWingStart = tone === 'dark' ? '#2DD4BF' : '#0F968C';
-  const lowerWingEnd = tone === 'dark' ? '#0D9488' : '#0A5C56';
-  const keelShadow = tone === 'dark' ? '#084C47' : '#06403C';
+  const upperWingStart = tone === 'dark' ? '#FFFFFF' : '#14B8A6';
+  const upperWingEnd = tone === 'dark' ? '#CCFBF1' : '#0D9488';
+  const lowerWingStart = tone === 'dark' ? '#99F6E4' : '#0F968C';
+  const lowerWingEnd = tone === 'dark' ? '#5EEAD4' : '#0A5C56';
+  const keelShadow = tone === 'dark' ? '#0D9488' : '#06403C';
+  const outerBorderColor = tone === 'dark' ? '#042F2E' : '#FFFFFF';
+  const innerStrokeColor = tone === 'dark' ? '#0F766E' : '#FFFFFF';
 
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64">
@@ -38,22 +40,42 @@ export function TravioEmblem({ size = 48, tone = 'light' }: TravioEmblemProps) {
         </SvgLinearGradient>
       </Defs>
 
+      {/* Outer crisp silhouette border separating logo cleanly from background */}
+      <G>
+        <Path
+          d="M 7 26 L 56 12 L 43 54 L 33 40 L 25 50 L 26 34 Z"
+          fill={outerBorderColor}
+          stroke={outerBorderColor}
+          strokeWidth="3.6"
+          strokeLinejoin="round"
+        />
+      </G>
+
       {/* Three-facet folded origami paper glider */}
       <G>
         {/* Top illuminated wing */}
         <Path
           d="M 7 26 L 56 12 L 26 34 Z"
           fill="url(#travioUpperWing)"
+          stroke={innerStrokeColor}
+          strokeWidth="0.6"
+          strokeLinejoin="round"
         />
         {/* Deep central keel shadow fold */}
         <Path
           d="M 26 34 L 56 12 L 33 40 L 25 50 Z"
           fill={keelShadow}
+          stroke={innerStrokeColor}
+          strokeWidth="0.5"
+          strokeLinejoin="round"
         />
         {/* Lower shaded wing */}
         <Path
           d="M 33 40 L 56 12 L 43 54 Z"
           fill="url(#travioLowerWing)"
+          stroke={innerStrokeColor}
+          strokeWidth="0.6"
+          strokeLinejoin="round"
         />
         {/* Crisp top leading-edge highlight */}
         <Path
@@ -62,7 +84,7 @@ export function TravioEmblem({ size = 48, tone = 'light' }: TravioEmblemProps) {
           stroke="#FFFFFF"
           strokeWidth="1.2"
           strokeLinecap="round"
-          opacity={0.48}
+          opacity={0.55}
         />
       </G>
     </Svg>

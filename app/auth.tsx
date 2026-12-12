@@ -142,7 +142,9 @@ export default function AuthScreen() {
                 end={{ x: 1, y: 1 }}
                 style={styles.logoBadge}
               >
-                <TravioEmblem size={42} tone="dark" />
+                <View style={styles.logoBadgeInner}>
+                  <TravioEmblem size={42} tone="dark" />
+                </View>
               </LinearGradient>
 
               <Text style={[styles.brandWordmark, { color: colors.textPrimary }]}>
@@ -568,17 +570,29 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   logoBadge: {
-    width: 72,
-    height: 72,
+    width: 74,
+    height: 74,
     borderRadius: Radius.xl,
+    padding: 4,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.sm + 2,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 118, 110, 0.35)',
     shadowColor: '#0F766E',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.22,
     shadowRadius: 14,
     elevation: 6,
+  },
+  logoBadgeInner: {
+    width: '100%',
+    height: '100%',
+    borderRadius: Radius.lg,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   brandWordmark: {
     fontFamily: FontFamily.extraBold,
