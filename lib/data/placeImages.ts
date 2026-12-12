@@ -1,7 +1,7 @@
 import { ImageSource } from 'expo-image';
 
 /**
- * Bundled local photos for all 115 curated Karnataka tourist places.
+ * Bundled local photos for curated Karnataka tourist places and food spots.
  */
 export const PLACE_IMAGES: Record<string, ImageSource> = {
   'mysore-palace': require('@/assets/places/mysore-palace.jpeg'),
@@ -119,4 +119,34 @@ export const PLACE_IMAGES: Record<string, ImageSource> = {
   'hampi-anegundi': require('@/assets/places/hampi-anegundi.jpeg'),
   'hampi-kamalapura-market': require('@/assets/places/hampi-kamalapura-market.jpeg'),
   'hampi-hippie-island-virupapur-gadde': require('@/assets/places/hampi-hippie-island-virupapur-gadde.jpeg'),
+  'mysuru-original-vinayaka-mylari': require('@/assets/places/mysuru-original-vinayaka-mylari.jpeg'),
+  'mysuru-hotel-rrr': require('@/assets/places/mysuru-hotel-rrr.jpeg'),
+  'mysuru-mahesh-prasad': require('@/assets/places/mysuru-mahesh-prasad.jpeg'),
+  'bengaluru-mtr': require('@/assets/places/bengaluru-mtr.jpeg'),
+  'bengaluru-vidyarthi-bhavan': require('@/assets/places/bengaluru-vidyarthi-bhavan.jpeg'),
+  'bengaluru-ctr': require('@/assets/places/bengaluru-ctr.jpeg'),
+  'bengaluru-brahmins-coffee-bar': require('@/assets/places/bengaluru-brahmins-coffee-bar.jpeg'),
+  'bengaluru-veena-stores': require('@/assets/places/bengaluru-veena-stores.jpeg'),
+  'bengaluru-koshys': require('@/assets/places/bengaluru-koshys.jpeg'),
+  'bengaluru-indian-coffee-house': require('@/assets/places/bengaluru-indian-coffee-house.jpeg'),
+  'bengaluru-nagarjuna': require('@/assets/places/bengaluru-nagarjuna.jpeg'),
+  'coorg-coorg-cuisine': require('@/assets/places/coorg-coorg-cuisine.jpeg'),
+  'coorg-thaliya': require('@/assets/places/coorg-thaliya.jpeg'),
+  'coorg-raintree': require('@/assets/places/coorg-raintree.jpeg'),
+  'chikkamagaluru-town-canteen': require('@/assets/places/chikkamagaluru-town-canteen.jpeg'),
+  'chikkamagaluru-grand-maharaja': require('@/assets/places/chikkamagaluru-grand-maharaja.jpeg'),
+  'mangaluru-giri-manjas': require('@/assets/places/mangaluru-giri-manjas.jpeg'),
+  'mangaluru-hotel-narayana': require('@/assets/places/mangaluru-hotel-narayana.jpeg'),
+  'mangaluru-machali': require('@/assets/places/mangaluru-machali.jpeg'),
+  'mangaluru-gajalee': require('@/assets/places/mangaluru-gajalee.jpeg'),
+  'mangaluru-hotel-maharaja': require('@/assets/places/mangaluru-hotel-maharaja.jpeg'),
+  'mangaluru-ideal-cafe-pabbas': require('@/assets/places/mangaluru-ideal-cafe-pabbas.jpeg'),
+  'udupi-mitra-samaj': require('@/assets/places/udupi-mitra-samaj.jpeg'),
+  'udupi-woodlands-restaurant': require('@/assets/places/udupi-woodlands-restaurant.jpeg'),
+  'udupi-sri-krishna-matha-bhojana-shala': require('@/assets/places/udupi-sri-krishna-matha-bhojana-shala.jpeg'),
+  'udupi-thimmappa-fish-hotel': require('@/assets/places/udupi-thimmappa-fish-hotel.jpeg'),
+  'udupi-dollops': require('@/assets/places/udupi-dollops.jpeg'),
+  'hampi-gopi-guesthouse-restaurant': require('@/assets/places/hampi-gopi-guesthouse-restaurant.jpeg'),
+  'hampi-laughing-buddha': require('@/assets/places/hampi-laughing-buddha.jpeg'),
+  'hampi-evergreen-cafe': require('@/assets/places/hampi-evergreen-cafe.jpeg'),
 };
