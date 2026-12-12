@@ -98,6 +98,12 @@ export function mapDbPlace(row: Record<string, unknown>, cityName?: string): Pla
     popularity: Number(row.popularity ?? 3),
     rating: Number(row.rating ?? 4.0),
     imageUrl: row.image_url ? String(row.image_url) : undefined,
+    dietaryType:
+      row.dietary_type === 'veg' ||
+      row.dietary_type === 'veg_nonveg' ||
+      row.dietary_type === 'nonveg'
+        ? row.dietary_type
+        : undefined,
     source: (row.source as Place['source']) ?? 'verified',
     confidence:
       row.confidence !== null && row.confidence !== undefined

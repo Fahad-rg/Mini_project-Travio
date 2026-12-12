@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AiInfoModal } from '@/components/AiInfoModal';
+import { DietaryBadge } from '@/components/DietaryBadge';
 import { ReportModal } from '@/components/ReportModal';
 import { Badge } from '@/components/ui/Badge';
 import { ResponsiveContainer } from '@/components/ui/ResponsiveContainer';
@@ -192,11 +193,16 @@ export default function PlaceDetailModal() {
             />
 
             <View style={styles.badgeRow}>
-              <View style={styles.categoryPill}>
-                <Ionicons name={categoryIcon} size={12} color="#FFFFFF" />
-                <Text style={styles.categoryPillText}>
-                  {catMeta?.label ?? place.category}
-                </Text>
+              <View style={styles.leftPills}>
+                <View style={styles.categoryPill}>
+                  <Ionicons name={categoryIcon} size={12} color="#FFFFFF" />
+                  <Text style={styles.categoryPillText}>
+                    {catMeta?.label ?? place.category}
+                  </Text>
+                </View>
+                {place.category === 'food' && place.dietaryType ? (
+                  <DietaryBadge type={place.dietaryType} />
+                ) : null}
               </View>
 
               <View style={styles.rightPills}>
@@ -568,8 +574,12 @@ const styles = StyleSheet.create({
     right: Spacing.md,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     gap: Spacing.xs,
+  },
+  leftPills: {
+    gap: 5,
+    alignItems: 'flex-start',
   },
   categoryPill: {
     flexDirection: 'row',

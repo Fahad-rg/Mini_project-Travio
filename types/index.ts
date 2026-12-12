@@ -7,6 +7,8 @@ export type Category =
   | 'adventure'
   | 'museum';
 
+export type DietaryType = 'veg' | 'veg_nonveg' | 'nonveg';
+
 export type TravelMode = 'own_vehicle' | 'bike' | 'auto' | 'cab';
 
 export interface GeoPoint {
@@ -51,6 +53,7 @@ export interface Place {
   popularity: number; // 1-5 scale
   rating: number; // 1-5 scale
   imageUrl?: string;
+  dietaryType?: DietaryType;
   source?: 'verified' | 'ai';
   confidence?: number; // 0.0 - 1.0
   needsVerification?: boolean;

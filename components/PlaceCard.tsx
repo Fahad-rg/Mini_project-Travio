@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { AiInfoModal } from '@/components/AiInfoModal';
+import { DietaryBadge } from '@/components/DietaryBadge';
 import { ReportModal } from '@/components/ReportModal';
 import { Badge } from '@/components/ui/Badge';
 import {
@@ -150,6 +151,9 @@ export const PlaceCard = React.memo(function PlaceCard({
               <Ionicons name={categoryIcon} size={11} color="#FFFFFF" />
               <Text style={styles.categoryGlassText}>{catMeta?.label ?? place.category}</Text>
             </View>
+            {place.category === 'food' && place.dietaryType ? (
+              <DietaryBadge type={place.dietaryType} />
+            ) : null}
           </View>
 
           {/* Top-Right Rating */}
@@ -367,6 +371,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: Spacing.sm + 2,
     left: Spacing.sm + 2,
+    gap: 5,
+    alignItems: 'flex-start',
   },
   categoryGlassPill: {
     flexDirection: 'row',

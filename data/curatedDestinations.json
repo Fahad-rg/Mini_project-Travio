@@ -2700,7 +2700,8 @@
       "tips": "Area: Nazarbad | Style: Vegetarian tiffin | Try: Mylari dosa; idli; filter coffee",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "mysuru-gayatri-tiffin-room",
@@ -2722,7 +2723,8 @@
       "tips": "Area: Chamundipuram | Style: Vegetarian breakfast | Try: Open butter dosa; vada; poori-saagu",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "mysuru-hotel-rrr",
@@ -2744,7 +2746,8 @@
       "tips": "Area: Gandhi Square | Style: Andhra-style meals | Try: Mutton biryani; Andhra meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "mysuru-mahesh-prasad",
@@ -2766,7 +2769,8 @@
       "tips": "Area: Ballal Circle | Style: Vegetarian | Try: South Indian thali; bisibelebath",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "mysuru-mysore-tiffanys",
@@ -2788,7 +2792,8 @@
       "tips": "Area: Zoo Road / Ittige Gudu | Style: Vegetarian | Try: Dosa; bisi bele bath; meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "mysuru-hotel-mylari",
@@ -2812,7 +2817,8 @@
       "tips": "Area: Nazarbad | Style: Vegetarian tiffin | Try: Butter masala dosa",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "mysuru-tegu-mess",
@@ -2836,7 +2842,8 @@
       "tips": "Area: Mysuru city | Style: Local non-vegetarian | Try: Mutton and chicken meals; check daily menu",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "nonveg"
     },
     {
       "id": "mysuru-maratha-mess",
@@ -2858,7 +2865,8 @@
       "tips": "Area: Mysuru city | Style: Non-vegetarian meals | Try: Mutton dishes; local meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "nonveg"
     },
     {
       "id": "mysuru-poojaris-fish-land",
@@ -2880,7 +2888,8 @@
       "tips": "Area: Hunsur Road / Vijayanagar side | Style: Coastal seafood | Try: Fish thali; anjal fry; neer dosa",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "mysuru-oyster-bay",
@@ -2902,7 +2911,8 @@
       "tips": "Area: Vijayanagar | Style: Multi-cuisine / coastal | Try: Seafood; North Indian mains",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "mysuru-the-old-house",
@@ -2924,7 +2934,8 @@
       "tips": "Area: Krishnamurthypuram | Style: Italian / café | Try: Wood-fired pizza; pasta",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "mysuru-sapa-sourdough-bakery",
@@ -2948,7 +2959,8 @@
       "tips": "Area: Gokulam | Style: Bakery / café | Try: Sourdough; pastries; coffee",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "bengaluru-mtr",
@@ -2972,7 +2984,8 @@
       "tips": "Area: Lalbagh Road | Style: Vegetarian tiffin | Try: Rava idli; masala dosa",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "bengaluru-vidyarthi-bhavan",
@@ -2996,7 +3009,8 @@
       "tips": "Area: Gandhi Bazaar, Basavanagudi | Style: Vegetarian tiffin | Try: Benne masala dosa",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "bengaluru-ctr",
@@ -3018,7 +3032,8 @@
       "tips": "Area: Malleshwaram | Style: Vegetarian tiffin | Try: Benne dosa; coffee",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "bengaluru-brahmins-coffee-bar",
@@ -3042,7 +3057,8 @@
       "tips": "Area: Basavanagudi | Style: Vegetarian breakfast | Try: Idli-vada; chutney; coffee",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "bengaluru-veena-stores",
@@ -3064,7 +3080,8 @@
       "tips": "Area: Malleshwaram | Style: Vegetarian tiffin | Try: Idli; vada; khara bath",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "bengaluru-airlines-hotel",
@@ -3086,7 +3103,8 @@
       "tips": "Area: Lavelle Road | Style: South Indian / outdoor dining | Try: Masala dosa; breakfast; coffee",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "bengaluru-koshys",
@@ -3108,7 +3126,8 @@
       "tips": "Area: St. Mark's Road | Style: Heritage café | Try: Breakfast; stew; sandwiches",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "bengaluru-indian-coffee-house",
@@ -3130,7 +3149,8 @@
       "tips": "Area: Church Street | Style: Coffee house | Try: Cutlets; dosa; coffee",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "bengaluru-shivaji-military-hotel",
@@ -3154,7 +3174,8 @@
       "tips": "Area: Jayanagar | Style: Military-style non-veg | Try: Donne mutton biryani; chicken",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "nonveg"
     },
     {
       "id": "bengaluru-nagarjuna",
@@ -3176,7 +3197,8 @@
       "tips": "Area: Residency Road / multiple branches | Style: Andhra cuisine | Try: Andhra meals; chilli chicken",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "bengaluru-mangalore-pearl",
@@ -3200,7 +3222,8 @@
       "tips": "Area: Ulsoor | Style: Coastal Mangalorean | Try: Seafood; kori rotti; ghee roast",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "bengaluru-hole-in-the-wall",
@@ -3224,7 +3247,8 @@
       "tips": "Area: Koramangala | Style: Café / breakfast | Try: Pancakes; eggs; breakfast plates",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "coorg-coorg-cuisine",
@@ -3246,7 +3270,8 @@
       "tips": "Area: Main Bus Stand Road, Madikeri | Style: Kodava cuisine | Try: Pandi curry; kadambuttu; noolputtu",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "coorg-thaliya",
@@ -3268,7 +3293,8 @@
       "tips": "Area: Madikeri town | Style: Kodava / Indian | Try: Pandi curry; rice accompaniments",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "coorg-tiger-tiger",
@@ -3290,7 +3316,8 @@
       "tips": "Area: Raja's Seat Road / Stuart Hill | Style: Kodava / multi-cuisine | Try: Coorg-style pork; local meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "coorg-heritage-table",
@@ -3312,7 +3339,8 @@
       "tips": "Area: Mercara Gold Estate, Katakeri | Style: Estate dining | Try: Set meal; estate-grown produce",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "coorg-ainmane-cafe",
@@ -3334,7 +3362,8 @@
       "tips": "Area: College Road, Madikeri | Style: Coffee / café | Try: Coorg coffee; chocolates; snacks",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "coorg-raintree",
@@ -3356,7 +3385,8 @@
       "tips": "Area: Pension Lane, Madikeri | Style: Multi-cuisine | Try: Indian and local-inspired dishes",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "coorg-classic-restaurant",
@@ -3378,7 +3408,8 @@
       "tips": "Area: Madikeri town | Style: Indian / multi-cuisine | Try: Biryani; Indian meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "coorg-tibet-kitchen",
@@ -3400,7 +3431,8 @@
       "tips": "Area: Bylakuppe / Kushalnagar area | Style: Tibetan | Try: Momos; thukpa",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "coorg-shabi-hotel",
@@ -3422,7 +3454,8 @@
       "tips": "Area: Hunsur–Coorg road corridor | Style: Local breakfast | Try: Wood-fire jeera dosa",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "coorg-bellis",
@@ -3444,7 +3477,8 @@
       "tips": "Area: Kushalnagar side | Style: Kodava / local | Try: Pandi curry; local rice dishes",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "chikkamagaluru-town-canteen",
@@ -3466,7 +3500,8 @@
       "tips": "Area: Ratnagiri Road | Style: South Indian tiffin | Try: Dosa; idli; local breakfast",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "chikkamagaluru-kailash-parbat",
@@ -3488,7 +3523,8 @@
       "tips": "Area: Ratnagiri Road, Vijayapura | Style: Pure vegetarian | Try: Chaat; North Indian mains",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "chikkamagaluru-coffee-barn-cafe",
@@ -3510,7 +3546,8 @@
       "tips": "Area: Halliberri Estate / Kambihalli | Style: Coffee estate café | Try: Estate coffee; café food",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "chikkamagaluru-the-estate-cafe",
@@ -3532,7 +3569,8 @@
       "tips": "Area: Chinnenahalli estate area | Style: Café | Try: Coffee; light meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "chikkamagaluru-odyssey-serai",
@@ -3554,7 +3592,8 @@
       "tips": "Area: Mugthihalli / KM Road | Style: Hotel restaurant | Try: Indian cuisine; resort dining",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "chikkamagaluru-food-palace",
@@ -3576,7 +3615,8 @@
       "tips": "Area: RG Road | Style: Indian / family restaurant | Try: Indian meals; family dining",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "chikkamagaluru-hotel-malnad-special",
@@ -3598,7 +3638,8 @@
       "tips": "Area: Chikkamagaluru town | Style: Malnad / family dining | Try: Malnad-style meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "chikkamagaluru-grand-maharaja",
@@ -3620,7 +3661,8 @@
       "tips": "Area: IG Road / NMC Circle | Style: Multi-cuisine | Try: North Indian and Indian mains",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "chikkamagaluru-crunch-craft-cafe",
@@ -3642,7 +3684,8 @@
       "tips": "Area: Chikkamagaluru town | Style: Café | Try: Coffee; café snacks",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "chikkamagaluru-hotel-matsya",
@@ -3664,7 +3707,8 @@
       "tips": "Area: Chikkamagaluru town | Style: Seafood / restaurant | Try: Fish dishes; ask for catch of the day",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "mangaluru-giri-manjas",
@@ -3688,7 +3732,8 @@
       "tips": "Area: Car Street / Bunder | Style: Coastal seafood | Try: Fish tawa fry; fish meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "nonveg"
     },
     {
       "id": "mangaluru-hotel-narayana",
@@ -3712,7 +3757,8 @@
       "tips": "Area: Bunder | Style: Coastal seafood | Try: Fish thali; fresh fish fry",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "nonveg"
     },
     {
       "id": "mangaluru-machali",
@@ -3734,7 +3780,8 @@
       "tips": "Area: Kodailbail | Style: Coastal seafood | Try: Anjal fry; fish thali; crab",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "mangaluru-gajalee",
@@ -3756,7 +3803,8 @@
       "tips": "Area: Kadri Hills | Style: Seafood | Try: Tawa-fried fish; prawns",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "mangaluru-shetty-lunch-home",
@@ -3778,7 +3826,8 @@
       "tips": "Area: Kodailbail / Balmatta | Style: Coastal / non-veg | Try: Chicken ghee roast; seafood",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "mangaluru-village-restaurant",
@@ -3800,7 +3849,8 @@
       "tips": "Area: Mangaluru city | Style: Coastal cuisine | Try: Chicken ghee roast; fish curry",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "mangaluru-hotel-maharaja",
@@ -3822,7 +3872,8 @@
       "tips": "Area: Mangaluru city | Style: Coastal / non-veg | Try: Chicken ghee roast",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "mangaluru-sri-krishna-vilas",
@@ -3844,7 +3895,8 @@
       "tips": "Area: Hampankatta | Style: Vegetarian tiffin | Try: Mangalore buns; dosa",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "mangaluru-janatha-deluxe",
@@ -3866,7 +3918,8 @@
       "tips": "Area: Mangaluru city | Style: Vegetarian | Try: South Indian meals; tiffin",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "mangaluru-taj-mahal-cafe",
@@ -3888,7 +3941,8 @@
       "tips": "Area: Hampankatta / Kodailbail | Style: Vegetarian café | Try: Coffee; dosa; buns",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "mangaluru-ideal-cafe-pabbas",
@@ -3910,7 +3964,8 @@
       "tips": "Area: Lalbagh | Style: Ice cream / café | Try: Gadbad ice cream; sundaes",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "mangaluru-royal-treat",
@@ -3932,7 +3987,8 @@
       "tips": "Area: Bendoorwell | Style: Biryani / non-veg | Try: Mutton biryani; paya soup",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "udupi-mitra-samaj",
@@ -3954,7 +4010,8 @@
       "tips": "Area: Car Street, Udupi | Style: Vegetarian tiffin | Try: Masala dosa; goli baje",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "udupi-woodlands-restaurant",
@@ -3976,7 +4033,8 @@
       "tips": "Area: Near Sri Krishna Matha | Style: Vegetarian meals | Try: Udupi meals; dosa",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "udupi-hotel-diana",
@@ -3998,7 +4056,8 @@
       "tips": "Area: Diana Circle, Udupi | Style: Indian / Udupi | Try: Gadbad ice cream; meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "udupi-sri-krishna-matha-bhojana-shala",
@@ -4020,7 +4079,8 @@
       "tips": "Area: Car Street, Udupi | Style: Temple prasada | Try: Traditional vegetarian annadana; check serving times",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "udupi-thimmappa-fish-hotel",
@@ -4042,7 +4102,8 @@
       "tips": "Area: Udupi–Malpe Road | Style: Seafood | Try: Fish meals; tawa-fried fish",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "nonveg"
     },
     {
       "id": "udupi-malpe-lunch-home",
@@ -4064,7 +4125,8 @@
       "tips": "Area: Malpe | Style: Seafood | Try: Fish curry; seafood meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "udupi-aquateria-coastal-curries",
@@ -4086,7 +4148,8 @@
       "tips": "Area: Malpe Beach Road | Style: Coastal seafood | Try: Fish and coastal curries",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "udupi-kaup-beach-cafe",
@@ -4108,7 +4171,8 @@
       "tips": "Area: Kaup Beach | Style: Beach café | Try: Snacks; seafood when available",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "udupi-froth-on-top",
@@ -4130,7 +4194,8 @@
       "tips": "Area: End Point Road, Manipal | Style: Multi-cuisine / café | Try: Kheema rice; ghee roast; café fare",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "udupi-dollops",
@@ -4152,7 +4217,8 @@
       "tips": "Area: Tiger Circle, Manipal | Style: Multi-cuisine | Try: Group meals; Indian and continental",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "hampi-funky-monkey",
@@ -4174,7 +4240,8 @@
       "tips": "Area: Hampi Bazaar / River Road area | Style: Café | Try: Vegetarian meals; café dishes",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "hampi-gopi-guesthouse-restaurant",
@@ -4196,7 +4263,8 @@
       "tips": "Area: Hampi Bazaar | Style: Guesthouse restaurant | Try: Thali; simple Indian meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "hampi-prince-restaurant",
@@ -4218,7 +4286,8 @@
       "tips": "Area: Janata Plot, Hampi | Style: Indian / vegetarian | Try: Thali; dosa; simple meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "hampi-tamarind-tree",
@@ -4240,7 +4309,8 @@
       "tips": "Area: Vittala Temple complex area | Style: Canteen | Try: Simple vegetarian meal; check current service",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "hampi-sai-family-restaurant",
@@ -4262,7 +4332,8 @@
       "tips": "Area: Kamalapura | Style: Vegetarian / Indian | Try: South Indian meals; thali",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "hampi-mayura-bhuvaneshwari",
@@ -4284,7 +4355,8 @@
       "tips": "Area: Kamalapura | Style: Hotel restaurant | Try: Indian meals; convenient near museum/royal centre",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "hampi-malligi-temptations",
@@ -4306,7 +4378,8 @@
       "tips": "Area: Hosapete | Style: Hotel restaurant | Try: Multi-cuisine; family dining",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "hampi-blue-mist-cafe",
@@ -4328,7 +4401,8 @@
       "tips": "Area: Hosapete | Style: Café | Try: Coffee; snacks; light meals",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg"
     },
     {
       "id": "hampi-laughing-buddha",
@@ -4350,7 +4424,8 @@
       "tips": "Area: Virupapur Gaddi / across river | Style: Café / restaurant | Try: Café food; check current river crossing and operation",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     },
     {
       "id": "hampi-evergreen-cafe",
@@ -4372,7 +4447,8 @@
       "tips": "Area: Hampi / Virupapur Gaddi area | Style: Café | Try: Simple café meals; verify current location and access",
       "source": "verified",
       "confidence": 1,
-      "needsVerification": false
+      "needsVerification": false,
+      "dietary_type": "veg_nonveg"
     }
   ]
 }
