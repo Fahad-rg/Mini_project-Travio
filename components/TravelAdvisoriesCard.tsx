@@ -14,10 +14,12 @@ import { triggerHaptic } from '@/lib/haptics';
 
 interface TravelAdvisoriesCardProps {
   advisories: TripAdvisory[];
+  onPressRearrange?: (advisory: TripAdvisory) => void;
 }
 
 export const TravelAdvisoriesCard = React.memo(function TravelAdvisoriesCard({
   advisories,
+  onPressRearrange,
 }: TravelAdvisoriesCardProps) {
   const colors = useThemeColors();
   const [showEmergency, setShowEmergency] = useState(false);
@@ -116,6 +118,29 @@ export const TravelAdvisoriesCard = React.memo(function TravelAdvisoriesCard({
                   <Text style={[styles.advDesc, { color: colors.textSecondary }]}>
                     {adv.description}
                   </Text>
+                  {adv.actionLabel && onPressRearrange ? (
+                    <TouchableOpacity
+                      style={[
+                        styles.rearrangeBtn,
+                        {
+                          backgroundColor: colors.surface,
+                          borderColor: accent + '55',
+                        },
+                      ]}
+                      onPress={() => {
+                        triggerHaptic('selection');
+                        onPressRearrange(adv);
+                      }}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${adv.actionLabel} for ${adv.title}`}
+                    >
+                      <Ionicons name="swap-horizontal-outline" size={12} color={colors.primary} />
+                      <Text style={[styles.rearrangeBtnText, { color: colors.primary }]}>
+                        {adv.actionLabel}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
               </View>
             );
@@ -211,6 +236,21 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: FontFamily.regular,
     lineHeight: 15,
+  },
+  rearrangeBtn: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  rearrangeBtnText: {
+    fontSize: 11,
+    fontFamily: FontFamily.bold,
   },
   helplineRow: {
     flexDirection: 'row',

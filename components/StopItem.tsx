@@ -36,10 +36,10 @@ interface StopItemProps {
   totalDays: number;
   drag: () => void;
   isActive: boolean;
-  onPressPlace?: () => void;
-  onRemove: () => void;
-  onEditCustomMins: (customMins: number | undefined) => void;
-  onMoveToDay: (toDay: number) => void;
+  onPressPlace?: (placeId: string) => void;
+  onRemove: (placeId: string, day: number) => void;
+  onEditCustomMins: (placeId: string, day: number, customMins: number | undefined) => void;
+  onMoveToDay: (placeId: string, fromDay: number, toDay: number) => void;
 }
 
 export const StopItem = React.memo(function StopItem({
@@ -74,15 +74,15 @@ export const StopItem = React.memo(function StopItem({
   const handleSaveDuration = () => {
     const parsed = parseInt(customInputStr.trim(), 10);
     if (!isNaN(parsed) && parsed > 0) {
-      onEditCustomMins(parsed);
+      onEditCustomMins(place.id, stop.day, parsed);
     } else {
-      onEditCustomMins(undefined);
+      onEditCustomMins(place.id, stop.day, undefined);
     }
     setShowEditDurationModal(false);
   };
 
   const handleResetDuration = () => {
-    onEditCustomMins(undefined);
+    onEditCustomMins(place.id, stop.day, undefined);
     setCustomInputStr(String(place.avgVisitMins));
     setShowEditDurationModal(false);
   };
@@ -124,7 +124,7 @@ export const StopItem = React.memo(function StopItem({
           <View style={styles.topRow}>
             <TouchableOpacity
               style={styles.titleBlock}
-              onPress={onPressPlace}
+              onPress={onPressPlace ? () => onPressPlace(place.id) : undefined}
               disabled={!onPressPlace}
               activeOpacity={0.75}
               accessibilityRole={onPressPlace ? 'button' : undefined}
@@ -151,13 +151,14 @@ export const StopItem = React.memo(function StopItem({
 
             <TouchableOpacity
               style={[styles.dragHandle, { backgroundColor: colors.surfaceAlt }]}
-              onLongPress={() => {
-                triggerHaptic('medium');
+              onPressIn={() => {
+                triggerHaptic('selection');
                 drag();
               }}
-              delayLongPress={60}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              activeOpacity={0.65}
               accessibilityRole="button"
-              accessibilityLabel={`Hold and drag to reorder stop ${orderNumber}`}
+              accessibilityLabel={`Drag to reorder stop ${orderNumber}`}
             >
               <Ionicons name="reorder-three" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
@@ -223,7 +224,7 @@ export const StopItem = React.memo(function StopItem({
                 style={[styles.miniIconBtn, { backgroundColor: colors.dangerLight }]}
                 onPress={() => {
                   triggerHaptic('light');
-                  onRemove();
+                  onRemove(place.id, stop.day);
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={`Remove ${place.name} from itinerary`}
@@ -380,7 +381,7 @@ export const StopItem = React.memo(function StopItem({
                     ]}
                     onPress={() => {
                       if (!isCurrent) {
-                        onMoveToDay(d);
+                        onMoveToDay(place.id, stop.day, d);
                       }
                       setShowMoveDayModal(false);
                     }}

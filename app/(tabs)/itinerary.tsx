@@ -39,9 +39,17 @@ import {
   buildTripAdvisories,
   fetchIndianPublicHolidays,
   PublicHoliday,
+  TripAdvisory,
 } from '@/lib/advisories';
 import { roadKm, travelMins } from '@/lib/distance';
-import { formatINR } from '@/lib/format';
+import {
+  applyMoveStopToDaySlot,
+  buildItineraryRows,
+  buildRearrangePlan,
+  ItineraryRow,
+  resolveStopsAfterDrag,
+} from '@/lib/dragDrop';
+import { formatINR, formatTime12h } from '@/lib/format';
 import { triggerHaptic } from '@/lib/haptics';
 import { useCurrentPlaces, useTripSummary } from '@/lib/hooks';
 import { nearestNeighbourOrder } from '@/lib/optimize';
@@ -56,6 +64,13 @@ import {
   Stop,
   TripSuggestion,
 } from '@/types';
+
+const DRAG_SPRING_CONFIG = {
+  damping: 24,
+  mass: 0.3,
+  stiffness: 250,
+  overshootClamping: true,
+};
 
 export default function ItineraryScreen() {
   const router = useRouter();
@@ -83,6 +98,7 @@ export default function ItineraryScreen() {
   const [optimizeTargetDay, setOptimizeTargetDay] = useState(1);
   const [optimizationResult, setOptimizationResult] =
     useState<OptimizationResult | null>(null);
+  const [activeAdvisory, setActiveAdvisory] = useState<TripAdvisory | null>(null);
   const [aiPlanModalVisible, setAiPlanModalVisible] = useState(false);
   const [weatherByDay, setWeatherByDay] = useState<Record<number, DayWeather>>({});
   const [holidays, setHolidays] = useState<PublicHoliday[] | undefined>(undefined);
@@ -150,9 +166,21 @@ export default function ItineraryScreen() {
         preferences,
         weatherByDay,
         holidays,
+        warnings: summary.warnings,
       }),
-    [allOrderedStops, placesMap, preferences, weatherByDay, holidays]
+    [allOrderedStops, placesMap, preferences, weatherByDay, holidays, summary.warnings]
   );
+
+  const rearrangePlan = useMemo(() => {
+    if (!activeAdvisory || activeAdvisory.day === undefined) return null;
+    return buildRearrangePlan({
+      stops: allOrderedStops,
+      sourceDay: activeAdvisory.day,
+      targetPlaceId: activeAdvisory.placeId,
+      placesMap,
+      preferences,
+    });
+  }, [activeAdvisory, allOrderedStops, placesMap, preferences]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -226,13 +254,55 @@ export default function ItineraryScreen() {
     setDismissedSuggestionIds((prev) => [...prev, id]);
   }, []);
 
-  const handleOpenOptimization = (dayToOptimize: number) => {
-    const dayStops = allOrderedStops.filter((s) => s.day === dayToOptimize);
-    if (dayStops.length <= 1) return;
-    setOptimizeTargetDay(dayToOptimize);
-    const result = nearestNeighbourOrder(dayStops, allPlaces);
-    setOptimizationResult(result);
-  };
+  const handleOpenOptimization = useCallback(
+    (dayToOptimize: number) => {
+      const dayStops = allOrderedStops.filter((s) => s.day === dayToOptimize);
+      if (dayStops.length <= 1) return;
+      setOptimizeTargetDay(dayToOptimize);
+      const result = nearestNeighbourOrder(dayStops, allPlaces);
+      setOptimizationResult(result);
+    },
+    [allOrderedStops, allPlaces]
+  );
+
+  const handleOpenRearrange = useCallback((advisory: TripAdvisory) => {
+    triggerHaptic('selection');
+    setActiveAdvisory(advisory);
+  }, []);
+
+  const handleApplySameDayRearrange = useCallback(() => {
+    if (!rearrangePlan) return;
+    triggerHaptic('success');
+    reorderStops(rearrangePlan.sourceDay, rearrangePlan.reorderedSameDayStops);
+    setActiveAdvisory(null);
+  }, [rearrangePlan, reorderStops]);
+
+  const handleApplyMoveRearrange = useCallback(
+    (targetDay: number, resultingDayStops: Stop[]) => {
+      if (!rearrangePlan?.targetPlace) return;
+      triggerHaptic('success');
+      const nextStops = applyMoveStopToDaySlot(
+        stops,
+        rearrangePlan.targetPlace.id,
+        rearrangePlan.sourceDay,
+        targetDay,
+        resultingDayStops
+      );
+      setStops(nextStops);
+      setActiveAdvisory(null);
+    },
+    [rearrangePlan, setStops, stops]
+  );
+
+  const handlePressPlace = useCallback(
+    (placeId: string) => {
+      router.push({
+        pathname: '/place-detail',
+        params: { placeId },
+      });
+    },
+    [router]
+  );
 
   const handleApplyOptimization = () => {
     if (!optimizationResult) return;
@@ -281,49 +351,23 @@ export default function ItineraryScreen() {
     return map;
   }, [perDaySummary]);
 
-  const renderStopItem = ({
-    item,
-    drag,
-    isActive,
-    getIndex,
-  }: RenderItemParams<Stop>) => {
-    const place = placesMap.get(item.placeId);
-    if (!place) return null;
+  const { rows: itineraryRows } = useMemo(
+    () => buildItineraryRows(allOrderedStops, totalDays),
+    [allOrderedStops, totalDays]
+  );
 
-    const globalIndex = getIndex() ?? 0;
-    const dayStops = dayStopsByDay.get(item.day) ?? [];
-    const dayIndex = dayStops.findIndex((s) => s.placeId === item.placeId);
-    const daySummary = daySummaryByDay.get(item.day);
-    const scheduled = daySummary?.stops[dayIndex];
-    const arrivalStr = scheduled?.arrival ?? '09:00';
-    const departureStr = scheduled?.departure ?? '10:00';
-    const isFirstOfDay =
-      showDaySectionHeaders &&
-      (globalIndex === 0 || allOrderedStops[globalIndex - 1]?.day !== item.day);
+  const renderItineraryRow = useCallback(
+    ({ item, drag, isActive }: RenderItemParams<ItineraryRow>) => {
+      if (item.kind === 'day_header') {
+        const dayStops = dayStopsByDay.get(item.day) ?? [];
+        const daySummary = daySummaryByDay.get(item.day);
+        const dayColor = getDayColor(item.day);
+        const dayTimeStr = daySummary
+          ? formatDurationMins(daySummary.visitMins + daySummary.travelMins)
+          : '0m';
 
-    let nextLegKm: number | undefined;
-    let nextLegMins: number | undefined;
-    if (dayIndex >= 0 && dayIndex < dayStops.length - 1) {
-      const nextStop = dayStops[dayIndex + 1];
-      const nextPlace = placesMap.get(nextStop.placeId);
-      const nextScheduled = daySummary?.stops[dayIndex + 1];
-      if (nextPlace) {
-        nextLegKm = nextScheduled?.distanceKmFromPrev ?? roadKm(place, nextPlace);
-        nextLegMins =
-          nextScheduled?.travelMinsFromPrev ??
-          travelMins(nextLegKm, preferences.travelMode);
-      }
-    }
-
-    const dayColor = getDayColor(item.day);
-    const dayTimeStr = daySummary
-      ? formatDurationMins(daySummary.visitMins + daySummary.travelMins)
-      : '0m';
-
-    return (
-      <ScaleDecorator>
-        <View style={styles.constrainedItem}>
-          {isFirstOfDay ? (
+        return (
+          <View style={styles.constrainedItem}>
             <View
               style={[
                 styles.sectionDayBar,
@@ -359,35 +403,95 @@ export default function ItineraryScreen() {
                 ) : null}
               </View>
             </View>
-          ) : null}
 
-          <StopItem
-            stop={item}
-            place={place}
-            orderNumber={dayIndex + 1}
-            scheduledArrival={arrivalStr}
-            scheduledDeparture={departureStr}
-            nextLegKm={nextLegKm}
-            nextLegMins={nextLegMins}
-            totalDays={totalDays}
-            drag={drag}
-            isActive={isActive}
-            onPressPlace={() =>
-              router.push({
-                pathname: '/place-detail',
-                params: { placeId: place.id },
-              })
-            }
-            onRemove={() => removeStop(place.id, item.day)}
-            onEditCustomMins={(customMins) =>
-              setCustomVisitMins(place.id, item.day, customMins)
-            }
-            onMoveToDay={(toDay) => moveStopToDay(place.id, item.day, toDay)}
-          />
-        </View>
-      </ScaleDecorator>
-    );
-  };
+            {dayStops.length === 0 ? (
+              <View
+                style={[
+                  styles.emptyDayDropZone,
+                  {
+                    borderColor: dayColor + '55',
+                    backgroundColor: colors.surfaceAlt,
+                  },
+                ]}
+              >
+                <Ionicons name="move-outline" size={14} color={dayColor} />
+                <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                  Drag any place below this header to add it to Day {item.day}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        );
+      }
+
+      const stop = item.stop;
+      const place = placesMap.get(stop.placeId);
+      if (!place) return null;
+
+      const dayStops = dayStopsByDay.get(stop.day) ?? [];
+      const dayIndex = dayStops.findIndex((s) => s.placeId === stop.placeId);
+      const daySummary = daySummaryByDay.get(stop.day);
+      const scheduled = daySummary?.stops[dayIndex];
+      const arrivalStr = scheduled?.arrival ?? '09:00';
+      const departureStr = scheduled?.departure ?? '10:00';
+
+      let nextLegKm: number | undefined;
+      let nextLegMins: number | undefined;
+      if (dayIndex >= 0 && dayIndex < dayStops.length - 1) {
+        const nextStop = dayStops[dayIndex + 1];
+        const nextPlace = placesMap.get(nextStop.placeId);
+        const nextScheduled = daySummary?.stops[dayIndex + 1];
+        if (nextPlace) {
+          nextLegKm = nextScheduled?.distanceKmFromPrev ?? roadKm(place, nextPlace);
+          nextLegMins =
+            nextScheduled?.travelMinsFromPrev ??
+            travelMins(nextLegKm, preferences.travelMode);
+        }
+      }
+
+      return (
+        <ScaleDecorator activeScale={1.02}>
+          <View style={styles.constrainedItem}>
+            <StopItem
+              stop={stop}
+              place={place}
+              orderNumber={dayIndex + 1}
+              scheduledArrival={arrivalStr}
+              scheduledDeparture={departureStr}
+              nextLegKm={nextLegKm}
+              nextLegMins={nextLegMins}
+              totalDays={totalDays}
+              drag={drag}
+              isActive={isActive}
+              onPressPlace={handlePressPlace}
+              onRemove={removeStop}
+              onEditCustomMins={setCustomVisitMins}
+              onMoveToDay={moveStopToDay}
+            />
+          </View>
+        </ScaleDecorator>
+      );
+    },
+    [
+      colors.borderLight,
+      colors.primary,
+      colors.primaryLight,
+      colors.primarysoft,
+      colors.surfaceAlt,
+      colors.textSecondary,
+      dayStopsByDay,
+      daySummaryByDay,
+      handleOpenOptimization,
+      handlePressPlace,
+      moveStopToDay,
+      placesMap,
+      preferences.travelMode,
+      removeStop,
+      setCustomVisitMins,
+      totalDays,
+      weatherByDay,
+    ]
+  );
 
   return (
     <SafeAreaView
@@ -461,20 +565,22 @@ export default function ItineraryScreen() {
         </ScrollView>
       ) : (
         <DraggableFlatList
-          data={allOrderedStops}
-          keyExtractor={(item) => `${item.day}-${item.placeId}`}
+          data={itineraryRows}
+          keyExtractor={(item) => item.key}
           containerStyle={styles.listContainer}
           style={styles.listContainer}
-          nestedScrollEnabled
-          onDragEnd={({ data }) => {
+          activationDistance={6}
+          autoscrollSpeed={220}
+          autoscrollThreshold={64}
+          dragItemOverflow
+          animationConfig={DRAG_SPRING_CONFIG}
+          removeClippedSubviews={false}
+          onDragEnd={({ data, from, to }) => {
             triggerHaptic('medium');
-            if (distinctStopDays.length <= 1) {
-              reorderStops(primaryDay, data);
-            } else {
-              setStops(data.map((s, idx) => ({ ...s, order: idx })));
-            }
+            const nextStops = resolveStopsAfterDrag(data, from, to);
+            setStops(nextStops);
           }}
-          renderItem={renderStopItem}
+          renderItem={renderItineraryRow}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -497,7 +603,10 @@ export default function ItineraryScreen() {
                 />
               ) : null}
 
-              <TravelAdvisoriesCard advisories={advisories} />
+              <TravelAdvisoriesCard
+                advisories={advisories}
+                onPressRearrange={handleOpenRearrange}
+              />
 
               {/* Clean Unified Itinerary Header + Actions */}
               <View style={styles.dayHeaderCard}>
@@ -508,7 +617,7 @@ export default function ItineraryScreen() {
                     </Text>
                     <Text style={[styles.daySubheading, { color: colors.textSecondary }]}>
                       {allOrderedStops.length} {allOrderedStops.length === 1 ? 'stop' : 'stops'} ·{' '}
-                      {summary.totalKm} km · Hold ≡ to reorder
+                      {summary.totalKm} km · Drag ≡ to reorder
                     </Text>
                   </View>
 
@@ -724,6 +833,157 @@ export default function ItineraryScreen() {
         preferences={preferences}
         allPlaces={allPlaces}
       />
+
+      {/* Live Advisory Rearrange Modal */}
+      <Modal
+        visible={Boolean(activeAdvisory && rearrangePlan)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActiveAdvisory(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                ...Shadows.lg,
+              },
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <View style={[styles.sparkleIcon, { backgroundColor: colors.warningLight }]}>
+                <Ionicons name="swap-horizontal" size={20} color={colors.warning} />
+              </View>
+              <View style={styles.modalHeaderText}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+                  Rearrange Stop
+                </Text>
+                <Text
+                  style={[styles.modalSubtitle, { color: colors.textSecondary }]}
+                  numberOfLines={2}
+                >
+                  {activeAdvisory?.title}
+                </Text>
+              </View>
+            </View>
+
+            {activeAdvisory ? (
+              <View
+                style={[
+                  styles.advisorySummaryBox,
+                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                  {activeAdvisory.description}
+                </Text>
+              </View>
+            ) : null}
+
+            {rearrangePlan ? (
+              <ScrollView style={styles.rearrangeScroll} contentContainerStyle={styles.rearrangeStack}>
+                {rearrangePlan.sameDayImproves ? (
+                  <View
+                    style={[
+                      styles.rearrangeOptionCard,
+                      {
+                        backgroundColor: colors.primarysoft,
+                        borderColor: colors.primary,
+                      },
+                    ]}
+                  >
+                    <View style={styles.rearrangeOptionHeader}>
+                      <Text style={[Typography.bodyBold, { color: colors.primary, fontFamily: FontFamily.bold }]}>
+                        Reorder Day {rearrangePlan.sourceDay} by Opening Hours
+                      </Text>
+                      <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                        Fixes timing order inside Day {rearrangePlan.sourceDay} without changing other days.
+                        Finish by {formatTime12h(
+                          `${String(Math.floor(rearrangePlan.reorderedSameDayScore.finishMins / 60) % 24).padStart(2, '0')}:${String(rearrangePlan.reorderedSameDayScore.finishMins % 60).padStart(2, '0')}`
+                        )}.
+                      </Text>
+                    </View>
+                    <Button
+                      title={`Apply Day ${rearrangePlan.sourceDay} Order`}
+                      variant="primary"
+                      icon="checkmark"
+                      onPress={handleApplySameDayRearrange}
+                    />
+                  </View>
+                ) : null}
+
+                {rearrangePlan.targetPlace && rearrangePlan.moveOptions.length > 0 ? (
+                  <View style={styles.moveSection}>
+                    <Text style={[styles.previewTitle, { color: colors.textSecondary }]}>
+                      Move {rearrangePlan.targetPlace.name} to another day (other days stay untouched)
+                    </Text>
+                    {rearrangePlan.moveOptions.map((opt) => {
+                      const statusLabel = !opt.isOpenOnDay
+                        ? `Closed (${opt.weekdayName})`
+                        : opt.fitsTiming
+                        ? `${opt.weekdayName} · Open & fits schedule`
+                        : `${opt.weekdayName} · Open`;
+                      const isRecommended = opt.isOpenOnDay && opt.fitsTiming;
+                      return (
+                        <TouchableOpacity
+                          key={opt.targetDay}
+                          style={[
+                            styles.moveOptionBtn,
+                            {
+                              backgroundColor: isRecommended
+                                ? colors.successLight
+                                : colors.surfaceAlt,
+                              borderColor: isRecommended ? colors.success : colors.border,
+                            },
+                          ]}
+                          onPress={() =>
+                            handleApplyMoveRearrange(opt.targetDay, opt.resultingDayStops)
+                          }
+                          activeOpacity={0.75}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Move ${rearrangePlan.targetPlace?.name ?? 'stop'} to Day ${opt.targetDay}`}
+                        >
+                          <View
+                            style={[
+                              styles.previewBadge,
+                              { backgroundColor: getDayColor(opt.targetDay) },
+                            ]}
+                          >
+                            <Text style={styles.previewBadgeText}>{opt.targetDay}</Text>
+                          </View>
+                          <View style={styles.moveOptionText}>
+                            <Text style={[Typography.bodyMedium, { color: colors.textPrimary, fontFamily: FontFamily.bold }]}>
+                              Move to Day {opt.targetDay}
+                            </Text>
+                            <Text style={[Typography.caption, { color: isRecommended ? colors.success : colors.textSecondary }]}>
+                              {statusLabel}
+                            </Text>
+                          </View>
+                          <Ionicons name="arrow-forward" size={16} color={colors.primary} />
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                ) : null}
+
+                {!rearrangePlan.sameDayImproves && rearrangePlan.moveOptions.length === 0 ? (
+                  <Text style={[styles.optimalNotice, { color: colors.textSecondary }]}>
+                    You can edit a stop&apos;s visit duration or remove a stop on Day {rearrangePlan.sourceDay} to create extra time.
+                  </Text>
+                ) : null}
+              </ScrollView>
+            ) : null}
+
+            <Button
+              title="Keep As Is"
+              variant="outline"
+              onPress={() => setActiveAdvisory(null)}
+            />
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -987,5 +1247,52 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.sm,
     paddingTop: Spacing.xs,
+  },
+  emptyDayDropZone: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    marginBottom: Spacing.sm,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  advisorySummaryBox: {
+    padding: Spacing.sm + 2,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+  },
+  rearrangeScroll: {
+    maxHeight: 260,
+  },
+  rearrangeStack: {
+    gap: Spacing.sm,
+  },
+  rearrangeOptionCard: {
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    gap: Spacing.sm,
+  },
+  rearrangeOptionHeader: {
+    gap: 3,
+  },
+  moveSection: {
+    gap: Spacing.xs + 2,
+  },
+  moveOptionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    padding: Spacing.sm + 2,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+  },
+  moveOptionText: {
+    flex: 1,
+    gap: 1,
   },
 });

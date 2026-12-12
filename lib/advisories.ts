@@ -1,4 +1,4 @@
-import { DayWeather, Place, Preferences, Stop } from '@/types';
+import { DayWeather, Place, Preferences, Stop, Warning } from '@/types';
 
 export interface PublicHoliday {
   date: string; // YYYY-MM-DD
@@ -8,12 +8,25 @@ export interface PublicHoliday {
 
 export type AdvisorySeverity = 'emergency' | 'warning' | 'info';
 
+export type AdvisoryIssueType =
+  | 'holiday'
+  | 'weather'
+  | 'closed'
+  | 'after_closing'
+  | 'before_opening'
+  | 'day_exceeded';
+
 export interface TripAdvisory {
   id: string;
   severity: AdvisorySeverity;
   day?: number;
+  placeId?: string;
+  issueType?: AdvisoryIssueType;
   title: string;
   description: string;
+  actionType?: 'rearrange';
+  actionLabel?: string;
+  suggestedDay?: number;
 }
 
 export interface EmergencyHelpline {
@@ -131,10 +144,12 @@ export function buildTripAdvisories(params: {
   preferences: Preferences;
   weatherByDay?: Record<number, DayWeather>;
   holidays?: PublicHoliday[];
+  warnings?: Warning[];
 }): TripAdvisory[] {
-  const { stops, placesMap, preferences, weatherByDay, holidays } = params;
+  const { stops, placesMap, preferences, weatherByDay, holidays, warnings } = params;
   const advisories: TripAdvisory[] = [];
-  const totalDays = Math.max(1, preferences.days || 1);
+  const maxStopDay = stops.reduce((max, s) => Math.max(max, s.day), 1);
+  const totalDays = Math.max(1, preferences.days || 1, maxStopDay);
 
   const holidayByDate = new Map<string, PublicHoliday>();
   for (const h of holidays ?? getFallbackHolidaysForYear(new Date().getFullYear())) {
@@ -153,6 +168,7 @@ export function buildTripAdvisories(params: {
         id: `adv_holiday_${day}_${ymd}`,
         severity: 'warning',
         day,
+        issueType: 'holiday',
         title: `Public Holiday on Day ${day}: ${holiday.localName}`,
         description:
           'Expect higher crowds at popular attractions; government museums and banks may have restricted hours.',
@@ -169,6 +185,7 @@ export function buildTripAdvisories(params: {
           id: `adv_weather_${day}`,
           severity: isStorm ? 'emergency' : 'warning',
           day,
+          issueType: 'weather',
           title: isStorm
             ? `Severe Weather Alert on Day ${day}: ${weather.weatherCondition}`
             : `Heavy Rain Advisory on Day ${day} (${weather.precipitationProbability}%)`,
@@ -184,12 +201,87 @@ export function buildTripAdvisories(params: {
     for (const stop of dayStops) {
       const place = placesMap.get(stop.placeId);
       if (place?.closedDays && place.closedDays.includes(dayOfWeek)) {
+        let suggestedDay: number | undefined;
+        let suggestedWeekdayName: string | undefined;
+        for (let altDay = 1; altDay <= totalDays; altDay += 1) {
+          if (altDay === day) continue;
+          const altDow = resolveTripDayDate(preferences.startDate, altDay).getDay();
+          if (!place.closedDays.includes(altDow)) {
+            suggestedDay = altDay;
+            suggestedWeekdayName = WEEKDAY_NAMES[altDow];
+            break;
+          }
+        }
+
         advisories.push({
           id: `adv_closed_${day}_${place.id}`,
           severity: 'warning',
           day,
+          placeId: place.id,
+          issueType: 'closed',
+          suggestedDay,
+          actionType: 'rearrange',
+          actionLabel: 'Rearrange',
           title: `${place.name} may be closed on Day ${day}`,
-          description: `Typically closed on ${WEEKDAY_NAMES[dayOfWeek]}s — consider moving this stop to another day.`,
+          description: suggestedDay
+            ? `Typically closed on ${WEEKDAY_NAMES[dayOfWeek]}s — tap Rearrange to move it to Day ${suggestedDay} (${suggestedWeekdayName}).`
+            : `Typically closed on ${WEEKDAY_NAMES[dayOfWeek]}s — tap Rearrange to move this stop to another day or adjust timing.`,
+        });
+      }
+    }
+  }
+
+  // 4. Live Timing Conflicts (after closing, before opening, or day overrun) with Rearrange option
+  const seenIds = new Set(advisories.map((a) => a.id));
+  for (const w of warnings ?? []) {
+    if (w.day === undefined) continue;
+    if (w.type === 'ARRIVES_AFTER_CLOSING' && w.placeId) {
+      const placeName = placesMap.get(w.placeId)?.name ?? 'Stop';
+      const id = `adv_timing_close_${w.day}_${w.placeId}`;
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        advisories.push({
+          id,
+          severity: 'warning',
+          day: w.day,
+          placeId: w.placeId,
+          issueType: 'after_closing',
+          actionType: 'rearrange',
+          actionLabel: 'Rearrange',
+          title: `Timing conflict on Day ${w.day}: ${placeName}`,
+          description: `${w.message} Tap Rearrange to adjust Day ${w.day} or move to another day.`,
+        });
+      }
+    } else if (w.type === 'BEFORE_OPENING' && w.placeId) {
+      const placeName = placesMap.get(w.placeId)?.name ?? 'Stop';
+      const id = `adv_timing_open_${w.day}_${w.placeId}`;
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        advisories.push({
+          id,
+          severity: 'warning',
+          day: w.day,
+          placeId: w.placeId,
+          issueType: 'before_opening',
+          actionType: 'rearrange',
+          actionLabel: 'Rearrange',
+          title: `Early arrival on Day ${w.day}: ${placeName}`,
+          description: `${w.message} Tap Rearrange to optimize Day ${w.day} opening hours.`,
+        });
+      }
+    } else if (w.type === 'DAY_TIME_EXCEEDED') {
+      const id = `adv_timing_day_${w.day}`;
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        advisories.push({
+          id,
+          severity: 'warning',
+          day: w.day,
+          issueType: 'day_exceeded',
+          actionType: 'rearrange',
+          actionLabel: 'Rearrange',
+          title: `Day ${w.day} schedule runs past end time`,
+          description: `${w.message} Tap Rearrange to reorder Day ${w.day} or move a stop to another day.`,
         });
       }
     }
