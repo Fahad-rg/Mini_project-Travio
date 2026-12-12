@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { TravioEmblem } from '@/components/TravioLogo';
+import { AuthShowcase } from '@/components/AuthShowcase';
 import { ResponsiveContainer } from '@/components/ui/ResponsiveContainer';
 import { SUPABASE_AUTH_ENABLED } from '@/constants/config';
 import { FontFamily, Radius, Shadows, Spacing, Typography, useThemeColors } from '@/constants/theme';
@@ -132,17 +132,6 @@ export default function AuthScreen() {
           <ResponsiveContainer style={styles.innerContainer}>
             {/* Brand Header */}
             <View style={styles.brandHeader}>
-              <LinearGradient
-                colors={isDark ? ['#134E4A', '#064E3B'] : ['#0F968C', '#0A5C56']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.logoBadge}
-              >
-                <View style={styles.logoBadgeInner}>
-                  <TravioEmblem size={42} tone="dark" />
-                </View>
-              </LinearGradient>
-
               <Text style={[styles.brandWordmark, { color: colors.textPrimary }]}>
                 Travio<Text style={{ color: colors.accent }}>.</Text>
               </Text>
@@ -150,6 +139,9 @@ export default function AuthScreen() {
                 Your places. Your budget. Your plan.
               </Text>
             </View>
+
+            {/* Animated Interactive App Showcase Tab */}
+            <AuthShowcase />
 
             {/* Auth Card */}
             <View
@@ -563,32 +555,7 @@ const styles = StyleSheet.create({
   },
   brandHeader: {
     alignItems: 'center',
-    marginBottom: Spacing.lg,
-  },
-  logoBadge: {
-    width: 74,
-    height: 74,
-    borderRadius: Radius.xl,
-    padding: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.sm + 2,
-    borderWidth: 1,
-    borderColor: 'rgba(15, 118, 110, 0.35)',
-    shadowColor: '#0F766E',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.22,
-    shadowRadius: 14,
-    elevation: 6,
-  },
-  logoBadgeInner: {
-    width: '100%',
-    height: '100%',
-    borderRadius: Radius.lg,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.72)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    marginBottom: Spacing.sm + 4,
   },
   brandWordmark: {
     fontFamily: FontFamily.extraBold,
