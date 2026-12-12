@@ -26,7 +26,6 @@ import {
 } from '@/lib/auth';
 import { triggerHaptic } from '@/lib/haptics';
 import { useAuthStore } from '@/store/authStore';
-import { useTripStore } from '@/store/tripStore';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -38,9 +37,6 @@ export default function AuthScreen() {
 
   const setUser = useAuthStore((state) => state.setUser);
   const continueAsGuest = useAuthStore((state) => state.continueAsGuest);
-  const hasConfiguredPreferences = useTripStore(
-    (state) => state.hasConfiguredPreferences
-  );
 
   const [mode, setMode] = useState<AuthMode>('signin');
   const [fullName, setFullName] = useState('');
@@ -56,7 +52,7 @@ export default function AuthScreen() {
   const isLocked = !SUPABASE_AUTH_ENABLED;
 
   const navigateNext = () => {
-    router.replace(hasConfiguredPreferences ? '/(tabs)/discover' : '/preferences');
+    router.replace('/preferences');
   };
 
   const handleModeSwitch = (nextMode: AuthMode) => {
