@@ -426,37 +426,40 @@ export default function AnalyticsScreen() {
               </View>
             ) : (
               <View style={styles.horizontalBarsContainer}>
-                {visitTimeBars.map((bar, idx) => (
-                  <View key={`${bar.fullName}-${bar.day}-${idx}`} style={styles.barRow}>
-                    <View style={styles.barLabelGroup}>
-                      <Text
-                        style={[styles.barPlaceName, { color: colors.textPrimary }]}
-                        numberOfLines={1}
-                      >
-                        {bar.fullName}
-                      </Text>
-                      <Text style={[styles.barPlaceDay, { color: colors.textMuted }]}>
-                        Day {bar.day}
+                {visitTimeBars.map((bar, idx) => {
+                  const barDuration = bar.value;
+                  return (
+                    <View key={`${bar.fullName}-${bar.day}-${idx}`} style={styles.barRow}>
+                      <View style={styles.barLabelGroup}>
+                        <Text
+                          style={[styles.barPlaceName, { color: colors.textPrimary }]}
+                          numberOfLines={1}
+                        >
+                          {bar.fullName}
+                        </Text>
+                        <Text style={[styles.barPlaceDay, { color: colors.textMuted }]}>
+                          Day {bar.day}
+                        </Text>
+                      </View>
+
+                      <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
+                        <View
+                          style={[
+                            styles.barFill,
+                            {
+                              backgroundColor: bar.frontColor,
+                              width: `${getVisitBarWidthPercent(barDuration)}%`,
+                            },
+                          ]}
+                        />
+                      </View>
+
+                      <Text style={[styles.barValueText, { color: colors.textSecondary }]}>
+                        {barDuration}m
                       </Text>
                     </View>
-
-                    <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
-                      <View
-                        style={[
-                          styles.barFill,
-                          {
-                            backgroundColor: bar.frontColor,
-                            width: `${getVisitBarWidthPercent(bar.value)}%`,
-                          },
-                        ]}
-                      />
-                    </View>
-
-                    <Text style={[styles.barValueText, { color: colors.textSecondary }]}>
-                      {bar.value}m
-                    </Text>
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             )}
           </View>

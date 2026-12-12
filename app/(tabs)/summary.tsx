@@ -287,18 +287,21 @@ export default function SummaryScreen() {
 
             <View style={[styles.stackedBar, { backgroundColor: colors.surfaceAlt }]}>
               {summary.totalCost > 0 ? (
-                costSlices.map((slice) => (
-                  <View
-                    key={slice.label}
-                    style={[
-                      styles.stackedSegment,
-                      {
-                        flex: slice.value,
-                        backgroundColor: slice.color,
-                      },
-                    ]}
-                  />
-                ))
+                costSlices.map((slice) => {
+                  const segmentFlex = slice.value;
+                  return (
+                    <View
+                      key={slice.label}
+                      style={[
+                        styles.stackedSegment,
+                        {
+                          flex: segmentFlex,
+                          backgroundColor: slice.color,
+                        },
+                      ]}
+                    />
+                  );
+                })
               ) : null}
             </View>
 
